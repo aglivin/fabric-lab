@@ -77,14 +77,12 @@ def test_notebooks_have_header_and_parameters_cell(folder):
 def test_pipeline_references_notebook_and_library_variable():
     pipeline = load("pl_api_weather.DataPipeline/pipeline-content.json")["properties"]
     activities = {activity["name"]: activity for activity in pipeline["activities"]}
-    copy = activities["for_each_city"]["typeProperties"]["activities"][0]
-    assert copy["type"] == "Copy"
-    assert copy["typeProperties"]["source"]["type"] == "RestSource"
-    assert copy["typeProperties"]["source"]["datasetSettings"]["externalReferences"]["connection"]
-    sink = copy["typeProperties"]["sink"]["datasetSettings"]
-    assert sink["linkedService"]["properties"]["typeProperties"]["rootFolder"] == "Files"
-    notebook = activities["weather_to_table"]["typeProperties"]
+    inner = activities["for_each_city"]["typeProperties"]["activities"]
+    assert [activity["type"] for activity in inner] == ["TridentNotebook"]
+    assert not any(activity["type"] == "Copy" for activity in inner)
+    notebook = inner[0]["typeProperties"]
     assert notebook["notebookId"] == logical_id("nb_07_api_weather_load.Notebook")
+    assert {"city", "latitude", "longitude", "past_days", "run_date"} <= set(notebook["parameters"])
     assert pipeline["libraryVariables"]["environment"]["libraryName"] == "vl_settings"
     variables = {variable["name"] for variable in load("vl_settings.VariableLibrary/variables.json")["variables"]}
     assert {entry["variableName"] for entry in pipeline["libraryVariables"].values()} <= variables
@@ -101,8 +99,8 @@ def test_eventstream_graph_is_consistent():
     assert source_types == {"CustomEndpoint", "SampleData"}
     sample = next(source for source in stream["sources"] if source["type"] == "SampleData")
     assert sample["properties"]["type"] in {"Bicycles", "YellowTaxi", "StockMarket", "Buses"}
-    destinations = {destination["type"]: destination for destination in stream["destinations"]}
-    assert destinations["Activator"]["properties"]["itemId"] == logical_id("act_orders_spike.Reflex")
+    assert not {destination["type"] for destination in stream["destinations"]} - {"Eventhouse"}
+    assert "act_orders_spike" not in json.dumps(stream)
     for destination in stream["destinations"]:
         if destination["type"] == "Eventhouse":
             assert destination["properties"]["dataIngestionMode"] == "ProcessedIngestion"

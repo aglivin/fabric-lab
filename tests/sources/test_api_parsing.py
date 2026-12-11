@@ -10,6 +10,7 @@ from notebook_cells import load_cell
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FX = load_cell("nb_07_api_fx_rates.Notebook", "parse_ecb_csv")
 WEATHER = load_cell("nb_07_api_weather_load.Notebook", "parse_open_meteo")
+WEATHER_FETCH = load_cell("nb_07_api_weather_load.Notebook", "get_with_retry")
 ADMIN = load_cell("nb_08_api_fabric_admin.Notebook", "paginate")
 
 
@@ -130,12 +131,18 @@ def test_parse_open_meteo_keeps_null_measurements():
     assert WEATHER["parse_open_meteo"](payload, "vienna")[0]["precipitation_mm"] is None
 
 
-def test_city_from_landing_path_and_latest_wins():
-    path = "abfss://ws@onelake.dfs.fabric.microsoft.com/lh_bronze.Lakehouse/Files/api/weather/Vienna/2026-12-11.json"
-    assert WEATHER["city_from_path"](path) == "vienna"
-    older = {"city": "vienna", "obs_date": date(2026, 12, 10), "temp_max_c": 1.0}
-    newer = {"city": "vienna", "obs_date": date(2026, 12, 10), "temp_max_c": 2.0}
-    assert WEATHER["latest_per_key"]([older, newer]) == [newer]
+def test_weather_fetch_honours_retry_after_then_succeeds():
+    sleeps = []
+    session = session_returning(response(429, headers={"Retry-After": "9"}), response(200, payload={}))
+    result = WEATHER_FETCH["get_with_retry"](session, "https://x", sleep=sleeps.append)
+    assert result.status_code == 200
+    assert sleeps == [9.0]
+
+
+def test_weather_fetch_params_request_one_forecast_day_in_utc():
+    params = WEATHER_FETCH["open_meteo_params"](48.21, 16.37, 7)
+    assert params["past_days"] == 7 and params["forecast_days"] == 1 and params["timezone"] == "UTC"
+    assert params["daily"] == "temperature_2m_max,temperature_2m_min,precipitation_sum"
 
 
 def test_fabric_admin_paginates_with_continuation_uri():

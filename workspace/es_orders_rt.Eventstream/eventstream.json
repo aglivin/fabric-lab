@@ -57,25 +57,6 @@
           "name": "bicycles_stream"
         }
       ]
-    },
-    {
-      "name": "act_orders_spike",
-      "type": "Activator",
-      "properties": {
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "itemId": "9d52b4d7-55ac-4639-97c6-4c7a17a99790",
-        "inputSerialization": {
-          "type": "Json",
-          "properties": {
-            "encoding": "UTF8"
-          }
-        }
-      },
-      "inputNodes": [
-        {
-          "name": "orders_per_minute"
-        }
-      ]
     }
   ],
   "streams": [
@@ -123,23 +104,6 @@
       "inputNodes": [
         {
           "name": "filter_bicycles"
-        }
-      ]
-    },
-    {
-      "name": "orders_per_minute",
-      "type": "DerivedStream",
-      "properties": {
-        "inputSerialization": {
-          "type": "Json",
-          "properties": {
-            "encoding": "UTF8"
-          }
-        }
-      },
-      "inputNodes": [
-        {
-          "name": "group_orders_1m"
         }
       ]
     }
@@ -197,60 +161,6 @@
             }
           }
         ]
-      }
-    },
-    {
-      "name": "group_orders_1m",
-      "type": "GroupBy",
-      "inputNodes": [
-        {
-          "name": "orders_stream"
-        }
-      ],
-      "properties": {
-        "aggregations": [
-          {
-            "aggregateFunction": "Sum",
-            "column": {
-              "expressionType": "ColumnReference",
-              "node": null,
-              "columnName": "net_sales_eur",
-              "columnPathSegments": []
-            },
-            "alias": "net_sales_eur_1m"
-          },
-          {
-            "aggregateFunction": "Sum",
-            "column": {
-              "expressionType": "ColumnReference",
-              "node": null,
-              "columnName": "quantity_kg",
-              "columnPathSegments": []
-            },
-            "alias": "quantity_kg_1m"
-          }
-        ],
-        "groupBy": [
-          {
-            "expressionType": "ColumnReference",
-            "node": null,
-            "columnName": "company_code",
-            "columnPathSegments": []
-          }
-        ],
-        "window": {
-          "type": "Tumbling",
-          "properties": {
-            "duration": {
-              "value": 1,
-              "unit": "Minute"
-            },
-            "offset": {
-              "value": 0,
-              "unit": "Minute"
-            }
-          }
-        }
       }
     }
   ],

@@ -17,12 +17,17 @@
 
 # MARKDOWN ********************
 
-# # Open-Meteo weather: files to table
-# Second half of `pl_api_weather`: the pipeline Copy activity lands raw Open-Meteo JSON in `Files/api/weather/<city>/<yyyy-MM-dd>.json`; this notebook validates the payloads and merges them into `lh_bronze.dbo.weather_daily` on (`city`, `obs_date`).
+# # Open-Meteo weather: fetch and merge one city
+# Called by `pl_api_weather` once per city (ForEach). The notebook fetches Open-Meteo with `requests` (timeout, retry with backoff, `Retry-After`), keeps the raw JSON in `Files/api/weather/<city>/<yyyy-MM-dd>.json` and merges the daily rows into `lh_bronze.dbo.weather_daily` on (`city`, `obs_date`).
 
 # PARAMETERS CELL ********************
 
-source_folder = "Files/api/weather"
+city = "vienna"
+latitude = 48.21
+longitude = 16.37
+past_days = 7
+run_date = ""
+landing_folder = "api/weather"
 environment = "dev"
 run_id = "manual"
 
@@ -36,14 +41,50 @@ run_id = "manual"
 # CELL ********************
 
 import json
+import random
+import time
 from datetime import date
 
+import requests
+
+OPEN_METEO_API = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_DAILY_FIELDS = ("time", "temperature_2m_max", "temperature_2m_min", "precipitation_sum")
+RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 
-def city_from_path(path):
-    parts = [part for part in path.replace("\\", "/").split("/") if part]
-    return parts[-2].lower()
+def backoff_seconds(attempt, base=2.0, cap=60.0, jitter=random.random):
+    return min(cap, base**attempt) + jitter()
+
+
+def retry_delay(response, attempt):
+    retry_after = response.headers.get("Retry-After", "")
+    return float(retry_after) if retry_after.isdigit() else backoff_seconds(attempt)
+
+
+def get_with_retry(session, url, params=None, attempts=5, sleep=time.sleep):
+    for attempt in range(1, attempts + 1):
+        last = attempt == attempts
+        try:
+            response = session.get(url, params=params, timeout=30)
+        except (requests.ConnectionError, requests.Timeout):
+            if last:
+                raise
+            sleep(backoff_seconds(attempt))
+            continue
+        if response.status_code not in RETRYABLE_STATUS or last:
+            return response
+        sleep(retry_delay(response, attempt))
+
+
+def open_meteo_params(latitude, longitude, past_days):
+    return {
+        "latitude": latitude,
+        "longitude": longitude,
+        "daily": ",".join(OPEN_METEO_DAILY_FIELDS[1:]),
+        "timezone": "UTC",
+        "forecast_days": 1,
+        "past_days": past_days,
+    }
 
 
 def optional_float(value):
@@ -75,12 +116,26 @@ def parse_open_meteo(payload, city):
         )
     ]
 
+# METADATA ********************
 
-def latest_per_key(rows):
-    latest = {}
-    for row in rows:
-        latest[(row["city"], row["obs_date"])] = row
-    return list(latest.values())
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
+city_key = city.lower()
+landing_date = run_date or date.today().isoformat()
+
+response = get_with_retry(requests.Session(), OPEN_METEO_API, open_meteo_params(latitude, longitude, past_days))
+response.raise_for_status()
+payload = response.json()
+rows = parse_open_meteo(payload, city_key)
+
+raw_path = f"Files/{landing_folder}/{city_key}/{landing_date}.json"
+notebookutils.fs.put(raw_path, json.dumps(payload), True)
+print(f"{city_key}: {len(rows)} city-days, raw JSON in {raw_path}")
 
 # METADATA ********************
 
@@ -117,45 +172,22 @@ spark.sql(
     "_environment STRING) USING DELTA"
 )
 
-files = (
-    spark.read.option("wholetext", True)
-    .option("recursiveFileLookup", True)
-    .text(source_folder)
-    .withColumn("path", F.input_file_name())
-    .orderBy("path")
-    .collect()
+updates = (
+    spark.createDataFrame(rows, WEATHER_SCHEMA)
+    .withColumn("_ingested_at", F.current_timestamp())
+    .withColumn("_run_id", F.lit(run_id))
+    .withColumn("_environment", F.lit(environment))
 )
-rows = latest_per_key(
-    [row for file in files for row in parse_open_meteo(json.loads(file["value"]), city_from_path(file["path"]))]
+(
+    DeltaTable.forName(spark, target)
+    .alias("t")
+    .merge(updates.alias("s"), "t.city = s.city AND t.obs_date = s.obs_date")
+    .whenMatchedUpdateAll()
+    .whenNotMatchedInsertAll()
+    .execute()
 )
-print(f"Parsed {len(rows)} city-days from {len(files)} files")
 
-# METADATA ********************
-
-# META {
-# META   "language": "python",
-# META   "language_group": "synapse_pyspark"
-# META }
-
-# CELL ********************
-
-if rows:
-    updates = (
-        spark.createDataFrame(rows, WEATHER_SCHEMA)
-        .withColumn("_ingested_at", F.current_timestamp())
-        .withColumn("_run_id", F.lit(run_id))
-        .withColumn("_environment", F.lit(environment))
-    )
-    (
-        DeltaTable.forName(spark, target)
-        .alias("t")
-        .merge(updates.alias("s"), "t.city = s.city AND t.obs_date = s.obs_date")
-        .whenMatchedUpdateAll()
-        .whenNotMatchedInsertAll()
-        .execute()
-    )
-
-notebookutils.notebook.exit(json.dumps({"files": len(files), "rows": len(rows)}))
+notebookutils.notebook.exit(json.dumps({"city": city_key, "rows": len(rows), "raw_path": raw_path}))
 
 # METADATA ********************
 

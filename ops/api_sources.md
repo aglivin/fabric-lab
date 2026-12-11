@@ -7,10 +7,10 @@ All sources are public or synthetic. No source needs a key in the repo. The only
 | Source | Item(s) | Auth | Target | Load pattern |
 | --- | --- | --- | --- | --- |
 | ECB Data Portal, daily FX reference rates | `nb_07_api_fx_rates.Notebook` | none (public) | `lh_bronze.dbo.fx_rates` | incremental by `rate_date`, `MERGE` |
-| Open-Meteo forecast API, daily weather | `pl_api_weather.DataPipeline` → `nb_07_api_weather_load.Notebook` | none (public), Fabric connection *Anonymous* | `lh_bronze` `Files/api/weather/<city>/<date>.json` → `dbo.weather_daily` | Copy activity per city (ForEach), then `MERGE` on (`city`, `obs_date`) |
+| Open-Meteo forecast API, daily weather | `pl_api_weather.DataPipeline` → `nb_07_api_weather_load.Notebook` | none (public) | `lh_bronze` `Files/api/weather/<city>/<date>.json` → `dbo.weather_daily` | ForEach city → notebook fetches with `requests`, `MERGE` on (`city`, `obs_date`) |
 | Fabric REST API | `nb_08_api_fabric_admin.Notebook` | token of the running identity, `notebookutils.credentials.getToken("pbi")` | `lh_bronze.dbo.audit_workspaces`, `audit_items`, `audit_job_instances` | append snapshot per run |
 | Eventstream sample data (Bicycles) | `es_orders_rt.Eventstream` | none (built in) | `eh_telemetry.bicycles_rt` | streaming |
-| Synthetic orders (`ops/stream_producer.py`) | `es_orders_rt.Eventstream` custom endpoint | Event Hub SAS connection string from env var `FABRIC_ES_CONNECTION_STRING` | `eh_telemetry.orders_rt` → update policy → `orders_rt_clean` → materialized views `orders_rt_1m`, `orders_rt_latest`; per-minute group-by → `act_orders_spike.Reflex` | streaming |
+| Synthetic orders (`ops/stream_producer.py`) | `es_orders_rt.Eventstream` custom endpoint | Event Hub SAS connection string from env var `FABRIC_ES_CONNECTION_STRING` | `eh_telemetry.orders_rt` → update policy → `orders_rt_clean` → materialized views `orders_rt_1m`, `orders_rt_latest`; streaming |
 
 ## ECB Data Portal (FX rates)
 
@@ -26,12 +26,14 @@ All sources are public or synthetic. No source needs a key in the repo. The only
 
 - Endpoint: `https://api.open-meteo.com/v1/forecast?latitude=..&longitude=..&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=UTC&past_days=N&forecast_days=1`.
 - Auth: none.
-- Limits: the free tier is for non-commercial use; fair use about 10 000 calls per day, 5 000 per hour, 600 per minute. The pipeline makes one call per city per run (4 cities by default).
+- Limits: the free tier is for non-commercial use; fair use about 10 000 calls per day, 5 000 per hour, 600 per minute. The pipeline runs `nb_07_api_weather_load` once per city (4 cities by default, sequential), one call each; the notebook sets a 30 s timeout and retries 429/5xx with exponential backoff and `Retry-After`.
 - Reference: https://open-meteo.com/en/docs and https://open-meteo.com/en/terms
 
-### Fabric connection for the Copy activity
+### Fabric connection (Copy option, not used by the pipeline)
 
-The Copy activity in `pl_api_weather` reads through a Fabric cloud connection. The connection is not an item and has no Git format. Terraform creates it in `infra/fabric/connections.tf` (`fabric_connection.open_meteo`, output `open_meteo_connection_id`); fabric-cicd injects its id at deploy time.
+The Copy activity with a REST connection failed: Open-Meteo answers with a zlib `deflate` body and the Copy `RestSource` cannot decode it (`RestResourceReadFailed`). `pl_api_weather` therefore calls the notebook, and `requests` decodes the body. The connection stays in Terraform for reference and is not used by the pipeline.
+
+The connection is not an item and has no Git format. Terraform creates it in `infra/fabric/connections.tf` (`fabric_connection.open_meteo`, output `open_meteo_connection_id`); fabric-cicd injects its id at deploy time.
 
 | Setting | Value |
 | --- | --- |
@@ -59,7 +61,7 @@ The Copy activity in `pl_api_weather` reads through a Fabric cloud connection. T
 
 - `es_orders_rt` has two sources: the built-in `SampleData` source `Bicycles` and a `CustomEndpoint` source `orders_endpoint`.
 - Two filters split the default stream: `event_type == "order"` → `orders_stream`, `BikepointID != "0"` → `bicycles_stream`.
-- Destinations: Eventhouse `eh_telemetry` (`orders_rt`, `bicycles_rt`, processed ingestion) and Activator `act_orders_spike` (input: 1-minute tumbling group-by of net sales per company code).
+- Destinations: Eventhouse `eh_telemetry` (`orders_rt`, `bicycles_rt`, processed ingestion). The Activator rule is created on the Eventstream/KQL in the UI and exported; `act_orders_spike.Reflex` stays in the repo as reference only, because an Eventstream destination that points to it makes a circular logicalId reference that fabric-cicd cannot deploy.
 - KQL objects: `workspace/kql/03_realtime.kql` (run it in `eh_telemetry` before you start the producer).
 
 ### Producer
@@ -72,7 +74,7 @@ uv run python ops/stream_producer.py --count 3 --dry-run
 
 - Get the connection string in the Eventstream UI: custom endpoint source → *Event Hub* protocol → *Keys* → connection string (primary key). It contains `EntityPath`.
 - The script reads the connection string only from `FABRIC_ES_CONNECTION_STRING`. It has no CLI option and reads no file. Store the value in the macOS Keychain or a CI secret, never in `.env` or the repo.
-- `--rate` is events per second, `--count` the number of events, `--spike-every N` makes every Nth order 10 times larger so the Activator rule fires.
+- `--rate` is events per second, `--count` the number of events, `--spike-every N` makes every Nth order 10 times larger so the spike function and the Activator rule fire.
 - Limits: Eventstream throughput level `Low` (set in `eventstreamProperties.json`); event size up to 1 MB; retention 1 day. The producer sends one event per batch, which is enough for a demo rate of tens of events per second.
 - Rotate the key in the Eventstream UI if it leaks; the producer picks up the new value on the next run.
 

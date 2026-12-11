@@ -1,6 +1,6 @@
 {
   "properties": {
-    "description": "Open-Meteo daily weather per city: REST Copy to lh_bronze Files/api/weather, then nb_07_api_weather_load merges into dbo.weather_daily.",
+    "description": "Open-Meteo daily weather per city: ForEach city runs nb_07_api_weather_load, which fetches the API with requests, keeps raw JSON in lh_bronze Files and merges into dbo.weather_daily.",
     "activities": [
       {
         "name": "for_each_city",
@@ -11,133 +11,83 @@
             "value": "@pipeline().parameters.cities",
             "type": "Expression"
           },
-          "isSequential": false,
-          "batchCount": 4,
+          "isSequential": true,
           "activities": [
             {
-              "name": "copy_open_meteo_city",
-              "type": "Copy",
+              "name": "weather_city_load",
+              "type": "TridentNotebook",
               "dependsOn": [],
               "policy": {
                 "timeout": "0.00:30:00",
-                "retry": 3,
+                "retry": 1,
                 "retryIntervalInSeconds": 60,
                 "secureOutput": false,
                 "secureInput": false
               },
               "typeProperties": {
-                "source": {
-                  "type": "RestSource",
-                  "httpRequestTimeout": "00:01:40",
-                  "requestInterval": "00.00:00:01.000",
-                  "requestMethod": "GET",
-                  "sourceRetryCount": 3,
-                  "sourceRetryWait": "00:00:30",
-                  "datasetSettings": {
-                    "type": "RestResource",
-                    "annotations": [],
-                    "typeProperties": {
-                      "relativeUrl": {
-                        "value": "@concat('v1/forecast?latitude=', item().latitude, '&longitude=', item().longitude, '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=UTC&forecast_days=1&past_days=', string(pipeline().parameters.past_days))",
-                        "type": "Expression"
-                      }
+                "notebookId": "1771036e-60a5-4b8e-b874-f81643a7b984",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "parameters": {
+                  "city": {
+                    "value": {
+                      "value": "@item().name",
+                      "type": "Expression"
                     },
-                    "schema": [],
-                    "externalReferences": {
-                      "connection": "a0a0a0a0-0000-4000-8000-00000000c0a1"
-                    }
-                  }
-                },
-                "sink": {
-                  "type": "JsonSink",
-                  "storeSettings": {
-                    "type": "LakehouseWriteSettings"
+                    "type": "string"
                   },
-                  "formatSettings": {
-                    "type": "JsonWriteSettings",
-                    "filePattern": "setOfObjects"
+                  "latitude": {
+                    "value": {
+                      "value": "@item().latitude",
+                      "type": "Expression"
+                    },
+                    "type": "float"
                   },
-                  "datasetSettings": {
-                    "type": "Json",
-                    "annotations": [],
-                    "linkedService": {
-                      "name": "lh_bronze",
-                      "properties": {
-                        "type": "Lakehouse",
-                        "annotations": [],
-                        "typeProperties": {
-                          "workspaceId": "00000000-0000-0000-0000-000000000000",
-                          "artifactId": "00000000-0000-0000-0000-000000000001",
-                          "rootFolder": "Files"
-                        }
-                      }
+                  "longitude": {
+                    "value": {
+                      "value": "@item().longitude",
+                      "type": "Expression"
                     },
-                    "typeProperties": {
-                      "location": {
-                        "type": "LakehouseLocation",
-                        "folderPath": {
-                          "value": "@concat(pipeline().parameters.landing_folder, '/', toLower(item().name))",
-                          "type": "Expression"
-                        },
-                        "fileName": {
-                          "value": "@concat(formatDateTime(pipeline().TriggerTime, 'yyyy-MM-dd'), '.json')",
-                          "type": "Expression"
-                        }
-                      }
+                    "type": "float"
+                  },
+                  "past_days": {
+                    "value": {
+                      "value": "@pipeline().parameters.past_days",
+                      "type": "Expression"
                     },
-                    "schema": {}
+                    "type": "int"
+                  },
+                  "run_date": {
+                    "value": {
+                      "value": "@formatDateTime(pipeline().TriggerTime, 'yyyy-MM-dd')",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "landing_folder": {
+                    "value": {
+                      "value": "@pipeline().parameters.landing_folder",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "environment": {
+                    "value": {
+                      "value": "@pipeline().libraryVariables.environment",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "run_id": {
+                    "value": {
+                      "value": "@pipeline().RunId",
+                      "type": "Expression"
+                    },
+                    "type": "string"
                   }
-                },
-                "enableStaging": false
+                }
               }
             }
           ]
-        }
-      },
-      {
-        "name": "weather_to_table",
-        "type": "TridentNotebook",
-        "dependsOn": [
-          {
-            "activity": "for_each_city",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "policy": {
-          "timeout": "0.00:30:00",
-          "retry": 1,
-          "retryIntervalInSeconds": 60,
-          "secureOutput": false,
-          "secureInput": false
-        },
-        "typeProperties": {
-          "notebookId": "1771036e-60a5-4b8e-b874-f81643a7b984",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "parameters": {
-            "source_folder": {
-              "value": {
-                "value": "@concat('Files/', pipeline().parameters.landing_folder)",
-                "type": "Expression"
-              },
-              "type": "string"
-            },
-            "environment": {
-              "value": {
-                "value": "@pipeline().libraryVariables.environment",
-                "type": "Expression"
-              },
-              "type": "string"
-            },
-            "run_id": {
-              "value": {
-                "value": "@pipeline().RunId",
-                "type": "Expression"
-              },
-              "type": "string"
-            }
-          }
         }
       }
     ],
