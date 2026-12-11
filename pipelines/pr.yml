@@ -10,19 +10,18 @@ variables:
   - name: gitleaksVersion
     value: 8.28.0
 
-pool:
-  name: ${{ variables.agentPool }}
-  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
-    vmImage: ${{ variables.vmImage }}
-
 jobs:
-  - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/items,tests/ops,tests/reports,tests/sql', ',') }}:
+  - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/governance,tests/integration,tests/items,tests/ops,tests/reports,tests/sources,tests/sql,tests/unit', ',') }}:
     - job: pytest_${{ replace(replace(suite, '/', '_'), '-', '_') }}
       displayName: pytest ${{ suite }}
+      pool:
+        name: ${{ variables.agentPool }}
+        ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+          vmImage: ${{ variables.vmImage }}
       steps:
         - checkout: self
         - template: setup-tools.yml
-        - bash: uv run --with-requirements deploy/requirements.txt --with pyyaml pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml ${{ suite }}
+        - bash: uv run --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml ${{ suite }}
           displayName: pytest
         - task: PublishTestResults@2
           condition: succeededOrFailed()
@@ -31,9 +30,13 @@ jobs:
             testResultsFiles: $(Common.TestResultsDirectory)/pytest.xml
             testRunTitle: ${{ suite }}
 
-  - ${{ each stack in split('infra/azure,infra/bootstrap,infra/devops,infra/fabric,infra/release', ',') }}:
+  - ${{ each stack in split('infra/azure,infra/bootstrap,infra/devops,infra/fabric,infra/governance,infra/release', ',') }}:
     - job: terraform_${{ replace(stack, '/', '_') }}
       displayName: terraform ${{ stack }}
+      pool:
+        name: ${{ variables.agentPool }}
+        ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+          vmImage: ${{ variables.vmImage }}
       steps:
         - checkout: self
         - template: setup-tools.yml
@@ -48,6 +51,10 @@ jobs:
 
   - job: dbt_parse
     displayName: dbt parse
+    pool:
+      name: ${{ variables.agentPool }}
+      ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+        vmImage: ${{ variables.vmImage }}
     steps:
       - checkout: self
       - template: setup-tools.yml
@@ -63,6 +70,10 @@ jobs:
 
   - job: secret_scan
     displayName: gitleaks
+    pool:
+      name: ${{ variables.agentPool }}
+      ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+        vmImage: ${{ variables.vmImage }}
     steps:
       - checkout: self
         fetchDepth: 0

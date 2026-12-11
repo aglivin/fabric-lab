@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run --with-requirements deploy/requirements.txt --with pyyaml pytest -q
+      - run: uv run --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q
 
   terraform:
     runs-on: ubuntu-latest

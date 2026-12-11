@@ -8,20 +8,19 @@ pr: none
 variables:
   - template: pool.yml
 
-pool:
-  name: ${{ variables.agentPool }}
-  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
-    vmImage: ${{ variables.vmImage }}
-
 jobs:
   - job: test
     displayName: pytest
+    pool:
+      name: ${{ variables.agentPool }}
+      ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+        vmImage: ${{ variables.vmImage }}
     steps:
       - checkout: self
       - template: setup-tools.yml
       - bash: uv sync --frozen
         displayName: uv sync
-      - bash: uv run pytest --junitxml=$(Common.TestResultsDirectory)/pytest.xml
+      - bash: uv run --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml
         displayName: pytest
       - task: PublishTestResults@2
         condition: succeededOrFailed()
@@ -32,6 +31,10 @@ jobs:
 
   - job: terraform
     displayName: terraform validate
+    pool:
+      name: ${{ variables.agentPool }}
+      ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+        vmImage: ${{ variables.vmImage }}
     steps:
       - checkout: self
       - template: setup-tools.yml
