@@ -1,0 +1,80 @@
+name: integration
+
+on:
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  checks: write
+
+concurrency:
+  group: integration-test
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --with pytest pytest -q tests/integration
+      - run: >
+          uv run python tests/integration/run_sql_assertions.py --dry-run
+          --assertions tests/integration/warehouse --suite warehouse-dry-run
+
+  test:
+    needs: dry-run
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Warehouse assertions (wh_gold)
+        run: >
+          uv run --with azure-identity --with mssql-python
+          python tests/integration/run_sql_assertions.py
+          --server "${{ vars.FABRIC_WH_SQL_ENDPOINT_TEST }}" --database wh_gold
+          --assertions tests/integration/warehouse
+          --suite warehouse --junit reports/warehouse.xml
+
+      - name: SQL database tests (sqldb_app)
+        if: ${{ !cancelled() }}
+        run: >
+          uv run --with azure-identity --with mssql-python
+          python tests/integration/run_sql_assertions.py
+          --server "${{ vars.FABRIC_SQLDB_SERVER_TEST }}" --database "${{ vars.FABRIC_SQLDB_DATABASE_TEST }}"
+          --setup tests/integration/sqldb/test_app.sql
+          --assertions tests/integration/sqldb/run_tests.sql
+          --suite sqldb --junit reports/sqldb.xml
+
+      - name: Fabric test notebook (nb_90_tests)
+        if: ${{ !cancelled() }}
+        run: >
+          uv run --with-requirements ops/requirements.txt
+          python ops/run_item.py notebook nb_90_tests --workspace ws-novademo-test
+
+      - name: Publish JUnit
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        with:
+          report_paths: reports/*.xml
+          check_name: integration (test)
+          require_tests: true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: integration-junit
+          path: reports/
