@@ -9,7 +9,7 @@
 
 ## Порядок
 
-1. Войти в tenant lab как `admin@contoso.onmicrosoft.com`:
+1. Войти в tenant lab как `admin@<tenant>.onmicrosoft.com`:
    ```sh
    az login --tenant 6f6343d0-358e-4001-990f-296c3a8f588c --allow-no-subscriptions
    ```

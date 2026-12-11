@@ -33,8 +33,8 @@ variable "budget_start_date" {
 }
 
 variable "budget_contact_email" {
-  type    = string
-  default = "admin@contoso.onmicrosoft.com"
+  type        = string
+  description = "E-mail that receives budget alerts, set in terraform.tfvars"
 }
 
 variable "sql_admin_login" {

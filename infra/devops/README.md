@@ -38,7 +38,7 @@
 
 ## Порядок
 
-1. Создать org на `https://dev.azure.com` как `admin@contoso.onmicrosoft.com` в tenant lab.
+1. Создать org на `https://dev.azure.com` как `admin@<tenant>.onmicrosoft.com` в tenant lab.
 2. Войти в Azure CLI:
    ```sh
    export AZURE_CONFIG_DIR=$HOME/.azure-fabric-lab

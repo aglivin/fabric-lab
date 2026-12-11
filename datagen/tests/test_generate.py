@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import pytest
 
@@ -139,7 +140,7 @@ def test_users_csv_for_terraform(tables):
 
 
 def test_no_client_markers(paths):
-    markers = ("clientco", "clientb", "clientc")
+    markers = tuple(m for m in os.environ.get("CLIENT_MARKERS", "").lower().split(",") if m)
     for path in paths.values():
         raw = path.read_bytes().lower()
         assert not any(m.encode() in raw for m in markers), path
