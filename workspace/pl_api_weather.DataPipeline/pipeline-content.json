@@ -1,0 +1,188 @@
+{
+  "properties": {
+    "description": "Open-Meteo daily weather per city: REST Copy to lh_bronze Files/api/weather, then nb_07_api_weather_load merges into dbo.weather_daily.",
+    "activities": [
+      {
+        "name": "for_each_city",
+        "type": "ForEach",
+        "dependsOn": [],
+        "typeProperties": {
+          "items": {
+            "value": "@pipeline().parameters.cities",
+            "type": "Expression"
+          },
+          "isSequential": false,
+          "batchCount": 4,
+          "activities": [
+            {
+              "name": "copy_open_meteo_city",
+              "type": "Copy",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.00:30:00",
+                "retry": 3,
+                "retryIntervalInSeconds": 60,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "source": {
+                  "type": "RestSource",
+                  "httpRequestTimeout": "00:01:40",
+                  "requestInterval": "00.00:00:01.000",
+                  "requestMethod": "GET",
+                  "sourceRetryCount": 3,
+                  "sourceRetryWait": "00:00:30",
+                  "datasetSettings": {
+                    "type": "RestResource",
+                    "annotations": [],
+                    "typeProperties": {
+                      "relativeUrl": {
+                        "value": "@concat('v1/forecast?latitude=', item().latitude, '&longitude=', item().longitude, '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=UTC&forecast_days=1&past_days=', string(pipeline().parameters.past_days))",
+                        "type": "Expression"
+                      }
+                    },
+                    "schema": [],
+                    "externalReferences": {
+                      "connection": "a0a0a0a0-0000-4000-8000-00000000c0a1"
+                    }
+                  }
+                },
+                "sink": {
+                  "type": "JsonSink",
+                  "storeSettings": {
+                    "type": "LakehouseWriteSettings"
+                  },
+                  "formatSettings": {
+                    "type": "JsonWriteSettings",
+                    "filePattern": "setOfObjects"
+                  },
+                  "datasetSettings": {
+                    "type": "Json",
+                    "annotations": [],
+                    "linkedService": {
+                      "name": "lh_bronze",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "annotations": [],
+                        "typeProperties": {
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "artifactId": "00000000-0000-0000-0000-000000000001",
+                          "rootFolder": "Files"
+                        }
+                      }
+                    },
+                    "typeProperties": {
+                      "location": {
+                        "type": "LakehouseLocation",
+                        "folderPath": {
+                          "value": "@concat(pipeline().parameters.landing_folder, '/', toLower(item().name))",
+                          "type": "Expression"
+                        },
+                        "fileName": {
+                          "value": "@concat(formatDateTime(pipeline().TriggerTime, 'yyyy-MM-dd'), '.json')",
+                          "type": "Expression"
+                        }
+                      }
+                    },
+                    "schema": {}
+                  }
+                },
+                "enableStaging": false
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "weather_to_table",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "for_each_city",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "1771036e-60a5-4b8e-b874-f81643a7b984",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "source_folder": {
+              "value": {
+                "value": "@concat('Files/', pipeline().parameters.landing_folder)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "environment": {
+              "value": {
+                "value": "@pipeline().libraryVariables.environment",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "run_id": {
+              "value": {
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "cities": {
+        "type": "array",
+        "defaultValue": [
+          {
+            "name": "vienna",
+            "latitude": 48.21,
+            "longitude": 16.37
+          },
+          {
+            "name": "berlin",
+            "latitude": 52.52,
+            "longitude": 13.41
+          },
+          {
+            "name": "zurich",
+            "latitude": 47.37,
+            "longitude": 8.54
+          },
+          {
+            "name": "warsaw",
+            "latitude": 52.23,
+            "longitude": 21.01
+          }
+        ]
+      },
+      "past_days": {
+        "type": "int",
+        "defaultValue": 7
+      },
+      "landing_folder": {
+        "type": "string",
+        "defaultValue": "api/weather"
+      }
+    },
+    "libraryVariables": {
+      "environment": {
+        "libraryName": "vl_settings",
+        "variableName": "environment",
+        "type": "String"
+      }
+    },
+    "annotations": []
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Reflex",
+    "displayName": "act_orders_spike"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9d52b4d7-55ac-4639-97c6-4c7a17a99790"
+  }
+}

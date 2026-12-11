@@ -1,0 +1,111 @@
+.create-merge table orders_rt (
+    event_type: string,
+    order_id: string,
+    event_time: datetime,
+    company_code: string,
+    sales_org: string,
+    sales_office: string,
+    customer_id: string,
+    material_id: string,
+    quantity_kg: real,
+    net_sales_eur: real
+)
+
+.create-merge table orders_rt_clean (
+    order_id: string,
+    event_time: datetime,
+    event_minute: datetime,
+    company_code: string,
+    sales_org: string,
+    sales_office: string,
+    customer_id: string,
+    material_id: string,
+    quantity_kg: real,
+    net_sales_eur: real,
+    ingested_at: datetime,
+    latency_sec: real,
+    is_valid: bool
+)
+
+.create-merge table bicycles_rt (
+    BikepointID: string,
+    Street: string,
+    Neighbourhood: string,
+    Latitude: real,
+    Longitude: real,
+    No_Bikes: long,
+    No_Empty_Docks: long
+)
+
+.create-or-alter function with (folder = "realtime", docstring = "Types and validates raw order events from es_orders_rt")
+orders_rt_transform() {
+    orders_rt
+    | where event_type == "order"
+    | extend ingested_at = ingestion_time()
+    | project
+        order_id,
+        event_time,
+        event_minute = bin(event_time, 1m),
+        company_code,
+        sales_org,
+        sales_office,
+        customer_id,
+        material_id,
+        quantity_kg,
+        net_sales_eur,
+        ingested_at,
+        latency_sec = todouble(datetime_diff("millisecond", ingested_at, event_time)) / 1000.0,
+        is_valid = isnotempty(order_id) and isnotempty(company_code) and quantity_kg > 0 and net_sales_eur >= 0
+}
+
+.alter table orders_rt_clean policy update
+    @'[{"IsEnabled": true, "Source": "orders_rt", "Query": "orders_rt_transform()", "IsTransactional": true, "PropagateIngestionProperties": false}]'
+
+.alter-merge table orders_rt policy retention softdelete = 3d
+
+.alter-merge table orders_rt_clean policy retention softdelete = 30d
+
+.alter-merge table bicycles_rt policy retention softdelete = 3d
+
+.create-or-alter materialized-view with (backfill = true, docString = "Per-minute order aggregates per company code") orders_rt_1m on table orders_rt_clean {
+    orders_rt_clean
+    | where is_valid
+    | summarize
+        orders = count(),
+        distinct_orders = dcount(order_id),
+        net_sales_eur = sum(net_sales_eur),
+        quantity_kg = sum(quantity_kg),
+        max_latency_sec = max(latency_sec)
+        by company_code, event_minute
+}
+
+.create-or-alter materialized-view with (backfill = true, docString = "Latest event per order id, removes producer retries") orders_rt_latest on table orders_rt_clean {
+    orders_rt_clean
+    | summarize arg_max(ingested_at, *) by order_id
+}
+
+.create-or-alter function with (folder = "realtime", docstring = "Per-minute bike availability per neighbourhood from the Bicycles sample")
+bicycles_rt_1m(lookback: timespan = 1h) {
+    bicycles_rt
+    | extend minute = bin(ingestion_time(), 1m)
+    | where minute > ago(lookback)
+    | summarize bikes = sum(No_Bikes), empty_docks = sum(No_Empty_Docks), stations = dcount(BikepointID) by Neighbourhood, minute
+}
+
+.create-or-alter function with (folder = "realtime", docstring = "Minutes where net sales per company code are anomalous")
+orders_rt_spikes(lookback: timespan = 6h, threshold: real = 2.5) {
+    orders_rt_1m
+    | where event_minute > ago(lookback)
+    | make-series net_sales_eur = sum(net_sales_eur) default = 0 on event_minute from ago(lookback) to now() step 1m by company_code
+    | extend (anomaly, score, baseline) = series_decompose_anomalies(net_sales_eur, threshold)
+    | mv-expand event_minute to typeof(datetime), net_sales_eur to typeof(real), anomaly to typeof(int), score to typeof(real), baseline to typeof(real)
+    | where anomaly == 1
+    | project company_code, event_minute, net_sales_eur, baseline, score
+}
+
+.create-or-alter function with (folder = "realtime", docstring = "Freshness of the order stream per company code")
+orders_rt_freshness() {
+    orders_rt_clean
+    | summarize last_event = max(event_time), last_ingest = max(ingested_at), p95_latency_sec = percentile(latency_sec, 95) by company_code
+    | extend minutes_since_last = datetime_diff("minute", now(), last_event)
+}

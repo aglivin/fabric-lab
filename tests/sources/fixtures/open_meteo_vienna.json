@@ -1,0 +1,41 @@
+{
+  "latitude": 48.205967,
+  "longitude": 16.351799,
+  "generationtime_ms": 0.11372566223144531,
+  "utc_offset_seconds": 3600,
+  "timezone": "Europe/Vienna",
+  "timezone_abbreviation": "GMT+1",
+  "elevation": 194.0,
+  "daily_units": {
+    "time": "iso8601",
+    "temperature_2m_max": "°C",
+    "temperature_2m_min": "°C",
+    "precipitation_sum": "mm"
+  },
+  "daily": {
+    "time": [
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11"
+    ],
+    "temperature_2m_max": [
+      2.0,
+      4.4,
+      8.4,
+      9.1
+    ],
+    "temperature_2m_min": [
+      -2.6,
+      1.7,
+      3.3,
+      3.1
+    ],
+    "precipitation_sum": [
+      3.3,
+      4.6,
+      4.4,
+      0.9
+    ]
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "schema_version": "75",
+  "title": "kqldash_ops",
+  "autoRefresh": {
+    "enabled": true,
+    "defaultInterval": "30s",
+    "minInterval": "30s"
+  },
+  "tiles": [
+    {
+      "id": "e7a0b1c2-0201-4d5e-8f10-000000000201",
+      "title": "Net sales per minute",
+      "visualType": "line",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 12,
+        "height": 7
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0101-4d5e-8f10-000000000101"
+      },
+      "visualOptions": {
+        "xColumn": "event_minute",
+        "yColumns": [
+          "net_sales_eur"
+        ],
+        "seriesColumns": [
+          "company_code"
+        ]
+      }
+    },
+    {
+      "id": "e7a0b1c2-0202-4d5e-8f10-000000000202",
+      "title": "Orders per minute",
+      "visualType": "column",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 12,
+        "y": 0,
+        "width": 12,
+        "height": 7
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0102-4d5e-8f10-000000000102"
+      },
+      "visualOptions": {
+        "xColumn": "event_minute",
+        "yColumns": [
+          "orders"
+        ],
+        "seriesColumns": null
+      }
+    },
+    {
+      "id": "e7a0b1c2-0203-4d5e-8f10-000000000203",
+      "title": "Detected spikes",
+      "visualType": "table",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 0,
+        "y": 7,
+        "width": 12,
+        "height": 7
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0103-4d5e-8f10-000000000103"
+      },
+      "visualOptions": {}
+    },
+    {
+      "id": "e7a0b1c2-0204-4d5e-8f10-000000000204",
+      "title": "Stream freshness",
+      "visualType": "table",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 12,
+        "y": 7,
+        "width": 12,
+        "height": 7
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0104-4d5e-8f10-000000000104"
+      },
+      "visualOptions": {}
+    },
+    {
+      "id": "e7a0b1c2-0205-4d5e-8f10-000000000205",
+      "title": "Invalid events",
+      "visualType": "card",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 0,
+        "y": 14,
+        "width": 6,
+        "height": 4
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0105-4d5e-8f10-000000000105"
+      },
+      "visualOptions": {}
+    },
+    {
+      "id": "e7a0b1c2-0206-4d5e-8f10-000000000206",
+      "title": "Bike availability (sample source)",
+      "visualType": "line",
+      "pageId": "e7a0b1c2-0002-4d5e-8f10-000000000002",
+      "layout": {
+        "x": 6,
+        "y": 14,
+        "width": 18,
+        "height": 7
+      },
+      "queryRef": {
+        "kind": "query",
+        "queryId": "e7a0b1c2-0106-4d5e-8f10-000000000106"
+      },
+      "visualOptions": {
+        "xColumn": "minute",
+        "yColumns": [
+          "bikes"
+        ],
+        "seriesColumns": null
+      }
+    }
+  ],
+  "baseQueries": [],
+  "parameters": [
+    {
+      "kind": "duration",
+      "id": "e7a0b1c2-0003-4d5e-8f10-000000000003",
+      "displayName": "Time range",
+      "description": "",
+      "beginVariableName": "_startTime",
+      "endVariableName": "_endTime",
+      "defaultValue": {
+        "kind": "dynamic",
+        "count": 1,
+        "unit": "hours"
+      },
+      "showOnPages": {
+        "kind": "all"
+      }
+    }
+  ],
+  "dataSources": [
+    {
+      "kind": "kusto-trident",
+      "clusterUri": "",
+      "name": "eh_telemetry",
+      "databaseArtifactId": "00000000-0000-0000-0000-000000000004",
+      "database": "00000000-0000-0000-0000-000000000004",
+      "workspace": "00000000-0000-0000-0000-000000000000",
+      "id": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+    }
+  ],
+  "pages": [
+    {
+      "name": "Real-time orders",
+      "id": "e7a0b1c2-0002-4d5e-8f10-000000000002"
+    }
+  ],
+  "queries": [
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "orders_rt_1m\r\n| where event_minute between (_startTime .. _endTime)\r\n| summarize net_sales_eur = sum(net_sales_eur) by event_minute, company_code\r\n| order by event_minute asc",
+      "id": "e7a0b1c2-0101-4d5e-8f10-000000000101",
+      "usedVariables": [
+        "_endTime",
+        "_startTime"
+      ]
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "orders_rt_1m\r\n| where event_minute between (_startTime .. _endTime)\r\n| summarize orders = sum(orders) by event_minute\r\n| order by event_minute asc",
+      "id": "e7a0b1c2-0102-4d5e-8f10-000000000102",
+      "usedVariables": [
+        "_endTime",
+        "_startTime"
+      ]
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "orders_rt_spikes(_endTime - _startTime)",
+      "id": "e7a0b1c2-0103-4d5e-8f10-000000000103",
+      "usedVariables": [
+        "_endTime",
+        "_startTime"
+      ]
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "orders_rt_freshness()",
+      "id": "e7a0b1c2-0104-4d5e-8f10-000000000104",
+      "usedVariables": []
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "orders_rt_clean\r\n| where ingested_at between (_startTime .. _endTime)\r\n| summarize invalid = countif(not(is_valid))",
+      "id": "e7a0b1c2-0105-4d5e-8f10-000000000105",
+      "usedVariables": [
+        "_endTime",
+        "_startTime"
+      ]
+    },
+    {
+      "dataSource": {
+        "kind": "inline",
+        "dataSourceId": "e7a0b1c2-0001-4d5e-8f10-000000000001"
+      },
+      "text": "bicycles_rt_1m(_endTime - _startTime)\r\n| summarize bikes = sum(bikes) by minute\r\n| order by minute asc",
+      "id": "e7a0b1c2-0106-4d5e-8f10-000000000106",
+      "usedVariables": [
+        "_endTime",
+        "_startTime"
+      ]
+    }
+  ]
+}

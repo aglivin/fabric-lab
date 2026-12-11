@@ -1,0 +1,34 @@
+{
+  "properties": {
+    "type": "Airflow",
+    "typeProperties": {
+      "airflowProperties": {
+        "airflowConfigurationOverrides": {},
+        "airflowEnvironment": "FabricAirflowJob-1.0.0",
+        "airflowRequirements": [
+          "astronomer-cosmos>=1.9,<2",
+          "dbt-fabric>=1.9,<2"
+        ],
+        "airflowVersion": "2.10.5",
+        "enableAADIntegration": true,
+        "enableTriggerers": false,
+        "environmentVariables": {
+          "DBT_PROFILE": "fabric_lab",
+          "DBT_TARGET": "dev",
+          "FABRIC_WAREHOUSE_HOST": "",
+          "FABRIC_WAREHOUSE_DATABASE": "wh_gold",
+          "FABRIC_WAREHOUSE_SCHEMA": "dbo"
+        },
+        "packageProviderPath": "plugins",
+        "pythonVersion": "3.12"
+      },
+      "computeProperties": {
+        "computePool": "StarterPool",
+        "computeSize": "Small",
+        "enableAutoscale": false,
+        "enableAvailabilityZones": false,
+        "extraNodes": 0
+      }
+    }
+  }
+}

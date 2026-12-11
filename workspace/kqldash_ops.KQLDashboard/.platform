@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "KQLDashboard",
+    "displayName": "kqldash_ops"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "40c0bce9-7143-4d3f-8de7-8b4a48762ab7"
+  }
+}

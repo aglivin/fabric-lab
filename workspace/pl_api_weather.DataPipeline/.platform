@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataPipeline",
+    "displayName": "pl_api_weather"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "aa3e5395-340e-44b9-b54e-c57347dacd41"
+  }
+}

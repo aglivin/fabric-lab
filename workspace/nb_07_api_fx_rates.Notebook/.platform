@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_07_api_fx_rates"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "d65f42a3-7961-4147-aa52-09dfe89c2585"
+  }
+}
