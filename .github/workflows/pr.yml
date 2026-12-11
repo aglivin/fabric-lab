@@ -1,0 +1,76 @@
+name: pr
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - datagen/tests
+          - tests/cicd
+          - tests/deploy
+          - tests/items
+          - tests/ops
+          - tests/reports
+          - tests/sql
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --with-requirements deploy/requirements.txt --with pyyaml pytest -q ${{ matrix.suite }}
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack:
+          - infra/azure
+          - infra/bootstrap
+          - infra/devops
+          - infra/fabric
+          - infra/release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - run: terraform fmt -check -recursive
+        working-directory: ${{ matrix.stack }}
+      - run: terraform init -backend=false -input=false
+        working-directory: ${{ matrix.stack }}
+      - run: terraform validate
+        working-directory: ${{ matrix.stack }}
+
+  dbt-parse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: dbt parse
+        run: |
+          if [ ! -f dbt/dbt_project.yml ]; then
+            echo "no dbt project"
+            exit 0
+          fi
+          uv run --with dbt-fabric dbt deps --project-dir dbt --profiles-dir dbt
+          uv run --with dbt-fabric dbt parse --project-dir dbt --profiles-dir dbt
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

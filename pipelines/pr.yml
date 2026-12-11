@@ -1,0 +1,79 @@
+trigger: none
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  - template: pool.yml
+  - name: gitleaksVersion
+    value: 8.28.0
+
+pool:
+  name: ${{ variables.agentPool }}
+  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+    vmImage: ${{ variables.vmImage }}
+
+jobs:
+  - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/items,tests/ops,tests/reports,tests/sql', ',') }}:
+    - job: pytest_${{ replace(replace(suite, '/', '_'), '-', '_') }}
+      displayName: pytest ${{ suite }}
+      steps:
+        - checkout: self
+        - template: setup-tools.yml
+        - bash: uv run --with-requirements deploy/requirements.txt --with pyyaml pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml ${{ suite }}
+          displayName: pytest
+        - task: PublishTestResults@2
+          condition: succeededOrFailed()
+          inputs:
+            testResultsFormat: JUnit
+            testResultsFiles: $(Common.TestResultsDirectory)/pytest.xml
+            testRunTitle: ${{ suite }}
+
+  - ${{ each stack in split('infra/azure,infra/bootstrap,infra/devops,infra/fabric,infra/release', ',') }}:
+    - job: terraform_${{ replace(stack, '/', '_') }}
+      displayName: terraform ${{ stack }}
+      steps:
+        - checkout: self
+        - template: setup-tools.yml
+          parameters:
+            terraform: true
+        - bash: |
+            set -euo pipefail
+            terraform -chdir=${{ stack }} fmt -check -recursive
+            terraform -chdir=${{ stack }} init -backend=false -input=false
+            terraform -chdir=${{ stack }} validate
+          displayName: terraform fmt and validate
+
+  - job: dbt_parse
+    displayName: dbt parse
+    steps:
+      - checkout: self
+      - template: setup-tools.yml
+      - bash: |
+          set -euo pipefail
+          if [ ! -f dbt/dbt_project.yml ]; then
+            echo "no dbt project"
+            exit 0
+          fi
+          uv run --with dbt-fabric dbt deps --project-dir dbt --profiles-dir dbt
+          uv run --with dbt-fabric dbt parse --project-dir dbt --profiles-dir dbt
+        displayName: dbt parse
+
+  - job: secret_scan
+    displayName: gitleaks
+    steps:
+      - checkout: self
+        fetchDepth: 0
+      - bash: |
+          set -euo pipefail
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) arch=x64 ;;
+            aarch64|arm64) arch=arm64 ;;
+          esac
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v$(gitleaksVersion)/gitleaks_$(gitleaksVersion)_${os}_${arch}.tar.gz" | tar -xz -C "$(Agent.TempDirectory)" gitleaks
+          "$(Agent.TempDirectory)/gitleaks" git --no-banner --redact .
+        displayName: gitleaks
