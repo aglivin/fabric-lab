@@ -11,4 +11,8 @@ resource "fabric_workspace" "lab" {
 
   display_name = each.value
   capacity_id  = data.fabric_capacity.trial.id
+
+  identity = {
+    type = "SystemAssigned"
+  }
 }
