@@ -29,3 +29,13 @@ find_replace:
       dev: "$items.Warehouse.wh_gold.$id"
       test: "$items.Warehouse.wh_gold.$id"
       prod: "$items.Warehouse.wh_gold.$id"
+  - find_value: "00000000-0000-0000-0000-000000000006"
+    replace_value:
+      dev: "$items.SQLDatabase.sqldb_app.$id"
+      test: "$items.SQLDatabase.sqldb_app.$id"
+      prod: "$items.SQLDatabase.sqldb_app.$id"
+  - find_value: "00000000-0000-0000-0000-000000000007"
+    replace_value:
+      dev: "$items.SemanticModel.sm_sales.$id"
+      test: "$items.SemanticModel.sm_sales.$id"
+      prod: "$items.SemanticModel.sm_sales.$id"
