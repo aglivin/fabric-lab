@@ -1,0 +1,119 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - dbt
+      - pipelines/dbt.yml
+
+pr:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - dbt
+      - pipelines/dbt.yml
+
+variables:
+  - template: pool.yml
+  - name: serviceConnection
+    value: sc-fabric-lab-cicd
+  - name: DBT_PROFILES_DIR
+    value: $(Build.SourcesDirectory)/dbt
+  - name: DBT_FABRIC_AUTH
+    value: CLI
+  - name: dbtSpec
+    value: dbt-fabric>=1.12,<2
+  - name: UV_PYTHON
+    value: "3.12"
+
+pool:
+  name: ${{ variables.agentPool }}
+  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+    vmImage: ${{ variables.vmImage }}
+
+stages:
+  - stage: validate
+    displayName: dbt parse and unit tests
+    jobs:
+      - job: parse
+        displayName: dbt parse
+        steps:
+          - checkout: self
+          - template: setup-tools.yml
+          - bash: |
+              set -euo pipefail
+              uv run --with "$(dbtSpec)" dbt deps
+              uv run --with "$(dbtSpec)" dbt parse --no-partial-parse
+              uv run --with "$(dbtSpec)" dbt ls --resource-type unit_test --output name
+            workingDirectory: dbt
+            displayName: dbt parse
+
+      - job: unit_tests
+        displayName: dbt unit tests on dev
+        dependsOn: parse
+        condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+        variables:
+          DBT_TARGET: dev
+          DBT_SCHEMA: pr_$(System.PullRequest.PullRequestId)
+        steps:
+          - checkout: self
+          - template: setup-tools.yml
+          - bash: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
+            displayName: Install driver dependencies
+          - task: AzureCLI@2
+            displayName: dbt unit tests
+            inputs:
+              azureSubscription: ${{ variables.serviceConnection }}
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: dbt
+              inlineScript: |
+                set -euo pipefail
+                uv run --with "$(dbtSpec)" dbt deps
+                uv run --with "$(dbtSpec)" dbt run --empty --vars '{apply_security: false, apply_grants: false}'
+                status=0
+                uv run --with "$(dbtSpec)" dbt test --select test_type:unit || status=$?
+                uv run --with "$(dbtSpec)" dbt run-operation drop_ci_schemas
+                exit $status
+
+  - ${{ each stage in split('test,prod', ',') }}:
+    - stage: build_${{ stage }}
+      displayName: dbt build ${{ stage }}
+      condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+      variables:
+        - group: fabric-lab-${{ stage }}
+        - name: DBT_TARGET
+          value: ${{ stage }}
+      jobs:
+        - deployment: build
+          displayName: dbt build ${{ stage }}
+          environment: ${{ stage }}
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - checkout: self
+                  - template: setup-tools.yml
+                  - bash: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
+                    displayName: Install driver dependencies
+                  - task: AzureCLI@2
+                    displayName: dbt build ${{ stage }}
+                    inputs:
+                      azureSubscription: ${{ variables.serviceConnection }}
+                      scriptType: bash
+                      scriptLocation: inlineScript
+                      workingDirectory: dbt
+                      inlineScript: |
+                        set -euo pipefail
+                        export FABRIC_WS_${{ upper(stage) }}="$(FABRIC_WS_ID)"
+                        uv run --with "$(dbtSpec)" dbt deps
+                        uv run --with "$(dbtSpec)" dbt build
+                        uv run --with "$(dbtSpec)" dbt docs generate
+                  - task: PublishPipelineArtifact@1
+                    condition: succeededOrFailed()
+                    inputs:
+                      targetPath: dbt/target
+                      artifact: dbt-${{ stage }}-target

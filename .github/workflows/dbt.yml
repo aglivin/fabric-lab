@@ -1,0 +1,144 @@
+name: dbt
+
+on:
+  pull_request:
+    paths:
+      - "dbt/**"
+      - ".github/workflows/dbt.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dbt/**"
+      - ".github/workflows/dbt.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+  DBT_FABRIC_AUTH: CLI
+  DBT_VERSION_SPEC: dbt-fabric>=1.12,<2
+  UV_PYTHON: "3.12"
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt deps
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt parse --no-partial-parse
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt ls --resource-type unit_test --output name
+
+  unit-tests:
+    if: github.event_name == 'pull_request'
+    needs: parse
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency:
+      group: dbt-dev-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      DBT_TARGET: dev
+      DBT_SCHEMA: pr_${{ github.event.pull_request.number }}
+      FABRIC_WS_DEV: ${{ vars.FABRIC_WS_DEV }}
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt deps
+      - name: Create empty relations in the PR schemas
+        run: |
+          uv run --with "$DBT_VERSION_SPEC" dbt run --empty --vars '{apply_security: false, apply_grants: false}'
+      - name: dbt unit tests
+        run: uv run --with "$DBT_VERSION_SPEC" dbt test --select test_type:unit
+      - name: Drop the PR schemas
+        if: always()
+        run: uv run --with "$DBT_VERSION_SPEC" dbt run-operation drop_ci_schemas
+
+  test:
+    if: github.event_name != 'pull_request'
+    needs: parse
+    runs-on: ubuntu-latest
+    environment: test
+    concurrency:
+      group: dbt-test
+      cancel-in-progress: false
+    env:
+      DBT_TARGET: test
+      FABRIC_WS_TEST: ${{ vars.FABRIC_WS_TEST }}
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt deps
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt build
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt docs generate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dbt-test-artifacts
+          path: |
+            dbt/target/manifest.json
+            dbt/target/run_results.json
+            dbt/target/catalog.json
+            dbt/target/index.html
+            dbt/logs/dbt.log
+
+  prod:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: prod
+    concurrency:
+      group: dbt-prod
+      cancel-in-progress: false
+    env:
+      DBT_TARGET: prod
+      FABRIC_WS_PROD: ${{ vars.FABRIC_WS_PROD }}
+    defaults:
+      run:
+        working-directory: dbt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt deps
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt build
+      - run: uv run --with "$DBT_VERSION_SPEC" dbt docs generate
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: dbt-prod-artifacts
+          path: |
+            dbt/target/manifest.json
+            dbt/target/run_results.json
+            dbt/target/catalog.json
+            dbt/target/index.html
+            dbt/logs/dbt.log

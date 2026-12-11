@@ -1,0 +1,39 @@
+novademo:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: fabric
+      workspace_id: "{{ env_var('FABRIC_WS_DEV', '') }}"
+      workspace_name: ws-novademo-dev
+      host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
+      database: wh_gold
+      schema: "{{ env_var('DBT_SCHEMA', 'dbt_dev') }}"
+      authentication: "{{ env_var('DBT_FABRIC_AUTH', 'CLI') }}"
+      tenant_id: "{{ env_var('AZURE_TENANT_ID', '') }}"
+      client_id: "{{ env_var('AZURE_CLIENT_ID', '') }}"
+      threads: "{{ env_var('DBT_THREADS', '1') | as_number }}"
+      retries: 3
+    test:
+      type: fabric
+      workspace_id: "{{ env_var('FABRIC_WS_TEST', '') }}"
+      workspace_name: ws-novademo-test
+      host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
+      database: wh_gold
+      schema: dbo
+      authentication: "{{ env_var('DBT_FABRIC_AUTH', 'CLI') }}"
+      tenant_id: "{{ env_var('AZURE_TENANT_ID', '') }}"
+      client_id: "{{ env_var('AZURE_CLIENT_ID', '') }}"
+      threads: "{{ env_var('DBT_THREADS', '1') | as_number }}"
+      retries: 3
+    prod:
+      type: fabric
+      workspace_id: "{{ env_var('FABRIC_WS_PROD', '') }}"
+      workspace_name: ws-novademo-prod
+      host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
+      database: wh_gold
+      schema: dbo
+      authentication: "{{ env_var('DBT_FABRIC_AUTH', 'CLI') }}"
+      tenant_id: "{{ env_var('AZURE_TENANT_ID', '') }}"
+      client_id: "{{ env_var('AZURE_CLIENT_ID', '') }}"
+      threads: "{{ env_var('DBT_THREADS', '1') | as_number }}"
+      retries: 3

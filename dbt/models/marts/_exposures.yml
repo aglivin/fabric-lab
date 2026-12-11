@@ -1,0 +1,29 @@
+version: 2
+
+exposures:
+  - name: rpt_sales
+    label: Sales report
+    type: dashboard
+    maturity: medium
+    url: https://app.fabric.microsoft.com
+    description: >
+      Power BI report `rpt_sales.Report` on semantic model `sm_sales`. The lab model reads
+      `lh_gold` in Direct Lake mode; the dbt marts are the governed SQL alternative for the
+      same numbers and are reconciled against `lh_gold.dbo.sales_agg`.
+    depends_on:
+      - ref('fct_sales')
+      - ref('mart_kpi_by_company')
+      - ref('dim_company')
+    owner:
+      name: Sales controlling
+  - name: rpt_dq
+    label: Data quality report
+    type: dashboard
+    maturity: medium
+    url: https://app.fabric.microsoft.com
+    description: Power BI report `rpt_dq.Report` with data-quality pass rates per company and rule type.
+    depends_on:
+      - ref('fct_dq_results')
+      - ref('mart_dq_kpi')
+    owner:
+      name: Data quality stewards

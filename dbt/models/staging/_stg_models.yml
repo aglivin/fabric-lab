@@ -1,0 +1,154 @@
+version: 2
+
+models:
+  - name: stg_sales
+    description: Sales order lines from `lh_gold.dbo.sales` with bounded types for the warehouse.
+    columns:
+      - name: order_id
+        description: Sales order number, the grain of the table.
+        data_tests: [unique, not_null]
+      - name: order_date
+        description: Order date.
+        data_tests: [not_null]
+      - name: company_code
+        description: SAP company code, for example `AT01`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [AT01, CH01, DE01, DE02, PL01, US01]
+      - name: sales_org
+        description: SAP sales organization.
+        data_tests: [not_null]
+      - name: sales_office
+        description: SAP sales office.
+        data_tests: [not_null]
+      - name: customer_id
+        description: Customer number. Masked by dynamic data masking in the phase 1 warehouse scripts.
+      - name: material_id
+        description: Material number.
+      - name: quantity_kg
+        description: Quantity in kilograms.
+        data_tests:
+          - non_negative
+      - name: net_sales_eur
+        description: Net sales in EUR.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: cost_of_sales_eur
+        description: Cost of sales in EUR.
+        data_tests: [not_null]
+      - name: material_margin_eur
+        description: Material margin in EUR as delivered by the source.
+        data_tests: [not_null]
+
+  - name: stg_sales_agg
+    description: Monthly sales aggregate computed in Spark, used only to reconcile the dbt marts.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_month, company_code, sales_org, sales_office]
+
+  - name: stg_dq_result
+    description: Data-quality results per run date, rule and company code.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [run_date, rule_id, company_code]
+      - tsql_expression_is_true:
+          arguments:
+            expression: "records_failed <= records_checked"
+    columns:
+      - name: rule_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_dq_rule')
+                field: rule_id
+
+  - name: stg_dq_rule
+    description: Data-quality rule catalogue.
+    columns:
+      - name: rule_id
+        data_tests: [unique, not_null]
+      - name: rule_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [condition, check_table, movement, reusable]
+
+  - name: stg_dq_kpi
+    description: Pass rate per run date, company code and rule type, computed in Spark.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [run_date, company_code, rule_type]
+
+  - name: stg_auth_permissions
+    description: >
+      Authorization rules with clean column names. `criterion` is `CompanyCode`, `SalesOrg`,
+      `SalesOffice` or `KPI`; `operator` is `EQ` (equals), `BT` (between first and second value)
+      or `CP` (pattern, `*` is a wildcard).
+    columns:
+      - name: permission_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        description: >
+          Business user id. Rules for users missing from the directory are ignored by RLS;
+          the relationship test warns about them.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_user_directory')
+                field: user_id
+              config:
+                severity: warn
+      - name: criterion
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [CompanyCode, SalesOrg, SalesOffice, KPI]
+      - name: operator
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [EQ, BT, CP]
+      - name: second_value
+        description: Upper bound for `BT`; empty otherwise.
+        data_tests:
+          - not_null:
+              config:
+                where: "operator = 'BT'"
+
+  - name: stg_auth_user_usergroups
+    description: User to Entra security group membership.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [user_id, usergroup]
+    columns:
+      - name: usergroup
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [g-controlling-all, g-dq-stewards, g-sales-at, g-sales-de, g-viewers]
+
+  - name: stg_auth_fact_view
+    description: Which group may open which fact view.
+    columns:
+      - name: fact_view
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [V_SALES, V_SALES_AGG, V_DQ_RESULT, V_DQ_KPI]
+
+  - name: stg_user_directory
+    description: Business user id to lower-case Entra UPN.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: upn
+        data_tests: [unique, not_null]

@@ -1,0 +1,288 @@
+version: 2
+
+models:
+  - name: fct_sales
+    description: >
+      Sales fact, one row per order line. Protected by the dynamic RLS policy on company code,
+      sales org and sales office, by KPI column denies, and opened per group through fact view `V_SALES`.
+    config:
+      meta:
+        fact_view: V_SALES
+        row_scope:
+          company_code: company_code
+          sales_org: sales_org
+          sales_office: sales_office
+    constraints:
+      - type: primary_key
+        name: pk_fct_sales
+        columns: [order_id]
+    data_tests:
+      - has_rows
+    columns:
+      - name: order_id
+        description: Sales order number.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: order_date
+        description: Order date.
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: order_month
+        description: First day of the order month.
+        data_type: date
+      - name: company_code
+        description: SAP company code.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_code
+      - name: sales_org
+        description: SAP sales organization.
+        data_type: varchar(20)
+      - name: sales_office
+        description: SAP sales office.
+        data_type: varchar(20)
+      - name: customer_id
+        description: Customer number.
+        data_type: varchar(20)
+      - name: material_id
+        description: Material number.
+        data_type: varchar(20)
+      - name: quantity_kg
+        description: Quantity in kilograms.
+        data_type: decimal(18,3)
+      - name: net_sales_eur
+        description: Net sales in EUR.
+        data_type: decimal(18,2)
+      - name: cost_of_sales_eur
+        description: Cost of sales in EUR. Denied to groups without the `COST_OF_SALES` KPI.
+        data_type: decimal(18,2)
+        config:
+          meta:
+            kpi: COST_OF_SALES
+      - name: material_margin_eur
+        description: Material margin in EUR. Denied to groups without the `MATERIAL_MARGIN` KPI.
+        data_type: decimal(18,2)
+        config:
+          meta:
+            kpi: MATERIAL_MARGIN
+      - name: margin_pct
+        description: Margin divided by net sales. Denied with `MATERIAL_MARGIN`.
+        data_type: decimal(9,4)
+        config:
+          meta:
+            kpi: MATERIAL_MARGIN
+
+  - name: dim_company
+    description: One row per company code with country and activity window.
+    config:
+      meta:
+        fact_view: V_SALES_AGG
+        row_scope:
+          company_code: company_code
+    constraints:
+      - type: primary_key
+        name: pk_dim_company
+        columns: [company_code]
+    columns:
+      - name: company_code
+        description: SAP company code.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests: [unique, not_null]
+      - name: country_code
+        description: ISO country code, the first two letters of the company code.
+        data_type: varchar(2)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [AT, CH, DE, PL, US]
+      - name: sales_org_count
+        description: Number of sales organizations with orders.
+        data_type: int
+      - name: sales_office_count
+        description: Number of sales offices with orders.
+        data_type: int
+      - name: first_order_date
+        description: First order date.
+        data_type: date
+      - name: last_order_date
+        description: Last order date.
+        data_type: date
+
+  - name: mart_kpi_by_company
+    description: >
+      Monthly sales KPIs per company code, sales org and sales office. The grain keeps sales org
+      and sales office so that the RLS policy filters exactly like on `fct_sales`.
+    config:
+      meta:
+        fact_view: V_SALES_AGG
+        row_scope:
+          company_code: company_code
+          sales_org: sales_org
+          sales_office: sales_office
+    constraints:
+      - type: primary_key
+        name: pk_mart_kpi_by_company
+        columns: [order_month, company_code, sales_org, sales_office]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_month, company_code, sales_org, sales_office]
+    columns:
+      - name: order_month
+        description: First day of the month.
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: company_code
+        description: SAP company code.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: sales_org
+        description: SAP sales organization.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: sales_office
+        description: SAP sales office.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: order_count
+        description: Number of order lines.
+        data_type: int
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: quantity_kg
+        description: Quantity in kilograms.
+        data_type: decimal(28,3)
+      - name: net_sales_eur
+        description: Net sales in EUR.
+        data_type: decimal(28,2)
+      - name: cost_of_sales_eur
+        description: Cost of sales in EUR.
+        data_type: decimal(28,2)
+        config:
+          meta:
+            kpi: COST_OF_SALES
+      - name: material_margin_eur
+        description: Material margin in EUR.
+        data_type: decimal(28,2)
+        config:
+          meta:
+            kpi: MATERIAL_MARGIN
+      - name: margin_pct
+        description: Weighted margin percentage, sum of margin divided by sum of net sales.
+        data_type: decimal(9,4)
+        config:
+          meta:
+            kpi: MATERIAL_MARGIN
+
+  - name: fct_dq_results
+    description: Data-quality results with rule attributes and pass rate. RLS on company code.
+    config:
+      meta:
+        fact_view: V_DQ_RESULT
+        row_scope:
+          company_code: company_code
+    constraints:
+      - type: primary_key
+        name: pk_fct_dq_results
+        columns: [run_date, rule_id, company_code]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [run_date, rule_id, company_code]
+    columns:
+      - name: run_date
+        description: Data-quality run date.
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: rule_id
+        description: Data-quality rule.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: rule_type
+        description: Rule type.
+        data_type: varchar(50)
+      - name: field
+        description: Checked field.
+        data_type: varchar(100)
+      - name: owner_group
+        description: Group that owns the rule.
+        data_type: varchar(100)
+      - name: company_code
+        description: SAP company code.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: records_checked
+        description: Records checked.
+        data_type: bigint
+      - name: records_failed
+        description: Records that failed the rule.
+        data_type: bigint
+      - name: pass_rate
+        description: "`1 - records_failed / records_checked`, null when nothing was checked."
+        data_type: decimal(9,6)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+
+  - name: mart_dq_kpi
+    description: Pass rate per run date, company code and rule type. RLS on company code.
+    config:
+      meta:
+        fact_view: V_DQ_KPI
+        row_scope:
+          company_code: company_code
+    constraints:
+      - type: primary_key
+        name: pk_mart_dq_kpi
+        columns: [run_date, company_code, rule_type]
+    columns:
+      - name: run_date
+        description: Data-quality run date.
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: company_code
+        description: SAP company code.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+      - name: rule_type
+        description: Rule type.
+        data_type: varchar(50)
+        constraints:
+          - type: not_null
+      - name: records_checked
+        description: Records checked.
+        data_type: bigint
+      - name: records_failed
+        description: Records that failed.
+        data_type: bigint
+      - name: pass_rate
+        description: Pass rate between 0 and 1.
+        data_type: decimal(9,6)
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1

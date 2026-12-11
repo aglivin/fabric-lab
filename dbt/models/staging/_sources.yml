@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: lh_gold
+    description: >
+      Gold layer of the lakehouse `lh_gold`, built by the Spark notebook `nb_03_gold`.
+      Read from `wh_gold` with cross-database three-part names (`lh_gold.dbo.<table>`)
+      through the lakehouse SQL analytics endpoint. Table names are lower case because
+      the endpoint uses a case-sensitive collation.
+    database: lh_gold
+    schema: dbo
+    quoting:
+      database: false
+      schema: false
+      identifier: false
+    tables:
+      - name: sales
+        description: One row per sales order line, synthetic SAP-style sales data.
+        columns:
+          - name: order_id
+            description: Sales order number.
+            data_tests: [not_null, unique]
+          - name: company_code
+            data_tests: [not_null]
+      - name: sales_agg
+        description: Monthly aggregate of `sales` per company code, sales org and sales office.
+      - name: dq_result
+        description: One row per data-quality run date, rule and company code.
+        columns:
+          - name: rule_id
+            data_tests: [not_null]
+      - name: dq_rule
+        description: Data-quality rule catalogue.
+        columns:
+          - name: rule_id
+            data_tests: [not_null, unique]
+      - name: dq_kpi
+        description: Pass rate per run date, company code and rule type, computed in Spark.
+      - name: tr_auth_permissions
+        description: >
+          Row-level authorization rules. One row per user, restriction and criterion
+          (`CompanyCode`, `SalesOrg`, `SalesOffice`, `KPI`) with operator `EQ`, `BT` or `CP`.
+      - name: tr_auth_permissions_user_usergroups
+        description: Membership of users in Entra security groups.
+      - name: tr_auth_permissions_fact_view
+        description: Which group may open which fact view (`V_SALES`, `V_SALES_AGG`, `V_DQ_RESULT`, `V_DQ_KPI`).
+      - name: user_directory
+        description: Maps the business user id to the Entra user principal name.
+        columns:
+          - name: user_id
+            data_tests: [not_null, unique]
+          - name: upn
+            data_tests: [not_null, unique]

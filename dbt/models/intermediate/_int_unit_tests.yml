@@ -1,0 +1,168 @@
+version: 2
+
+unit_tests:
+  - name: test_scope_operators_eq_bt_cp
+    description: EQ matches one value, BT matches an inclusive string range, CP treats `*` as a wildcard.
+    model: int_user_scope
+    given:
+      - input: ref('int_org_units')
+        rows:
+          - {company_code: AT01, sales_org: AT10, sales_office: AT101}
+          - {company_code: AT01, sales_org: AT10, sales_office: AT102}
+          - {company_code: DE01, sales_org: DE10, sales_office: DE101}
+          - {company_code: DE02, sales_org: DE20, sales_office: DE201}
+          - {company_code: US01, sales_org: US10, sales_office: US101}
+      - input: ref('stg_auth_permissions')
+        rows:
+          - {user_id: U_EQ, restriction: R1, criterion: CompanyCode, operator: EQ, first_value: DE01, second_value: null}
+          - {user_id: U_BT, restriction: R2, criterion: SalesOffice, operator: BT, first_value: AT102, second_value: DE101}
+          - {user_id: U_CP, restriction: R3, criterion: SalesOrg, operator: CP, first_value: "AT*", second_value: null}
+      - input: ref('stg_auth_user_usergroups')
+        format: sql
+        rows: select cast(null as varchar(20)) as user_id, cast(null as varchar(100)) as usergroup where 1 = 0
+      - input: ref('stg_user_directory')
+        rows:
+          - {user_id: U_EQ, upn: eq@example.com}
+          - {user_id: U_BT, upn: bt@example.com}
+          - {user_id: U_CP, upn: cp@example.com}
+    expect:
+      rows:
+        - {user_id: U_EQ, company_code: DE01, sales_office: DE101, grant_source: restriction}
+        - {user_id: U_BT, company_code: AT01, sales_office: AT102, grant_source: restriction}
+        - {user_id: U_BT, company_code: DE01, sales_office: DE101, grant_source: restriction}
+        - {user_id: U_CP, company_code: AT01, sales_office: AT101, grant_source: restriction}
+        - {user_id: U_CP, company_code: AT01, sales_office: AT102, grant_source: restriction}
+
+  - name: test_scope_and_within_restriction_or_across
+    description: Criteria inside one restriction are AND-ed; two restrictions of one user are OR-ed.
+    model: int_user_scope
+    given:
+      - input: ref('int_org_units')
+        rows:
+          - {company_code: AT01, sales_org: AT10, sales_office: AT101}
+          - {company_code: DE01, sales_org: DE10, sales_office: DE101}
+          - {company_code: DE02, sales_org: DE20, sales_office: DE201}
+          - {company_code: US01, sales_org: US10, sales_office: US101}
+      - input: ref('stg_auth_permissions')
+        rows:
+          - {user_id: U_AND, restriction: R1, criterion: CompanyCode, operator: EQ, first_value: DE02, second_value: null}
+          - {user_id: U_AND, restriction: R1, criterion: SalesOrg, operator: CP, first_value: "AT*", second_value: null}
+          - {user_id: U_OR, restriction: R2, criterion: CompanyCode, operator: EQ, first_value: US01, second_value: null}
+          - {user_id: U_OR, restriction: R3, criterion: SalesOrg, operator: CP, first_value: "DE1*", second_value: null}
+      - input: ref('stg_auth_user_usergroups')
+        format: sql
+        rows: select cast(null as varchar(20)) as user_id, cast(null as varchar(100)) as usergroup where 1 = 0
+      - input: ref('stg_user_directory')
+        rows:
+          - {user_id: U_AND, upn: and@example.com}
+          - {user_id: U_OR, upn: or@example.com}
+    expect:
+      rows:
+        - {user_id: U_OR, company_code: DE01, sales_org: DE10}
+        - {user_id: U_OR, company_code: US01, sales_org: US10}
+
+  - name: test_scope_empty_returns_zero_rows
+    description: >
+      A user with only KPI rules, or a user missing from the directory, sees nothing. Mirrors
+      `test_rls_empty_scope_returns_zero` from phase 1.
+    model: int_user_scope
+    given:
+      - input: ref('int_org_units')
+        rows:
+          - {company_code: AT01, sales_org: AT10, sales_office: AT101}
+      - input: ref('stg_auth_permissions')
+        rows:
+          - {user_id: U_KPI, restriction: R1, criterion: KPI, operator: EQ, first_value: NET_SALES, second_value: null}
+          - {user_id: U_GHOST, restriction: R2, criterion: CompanyCode, operator: CP, first_value: "*", second_value: null}
+      - input: ref('stg_auth_user_usergroups')
+        rows:
+          - {user_id: U_KPI, usergroup: g-viewers}
+      - input: ref('stg_user_directory')
+        rows:
+          - {user_id: U_KPI, upn: kpi@example.com}
+    expect:
+      format: sql
+      rows: >
+        select cast(null as varchar(20)) as user_id, cast(null as varchar(256)) as upn,
+               cast(null as varchar(20)) as company_code, cast(null as varchar(20)) as sales_org,
+               cast(null as varchar(20)) as sales_office, cast(null as varchar(15)) as grant_source
+        where 1 = 0
+
+  - name: test_scope_controlling_all_sees_all
+    description: Members of `g-controlling-all` see every org unit without any org rule.
+    model: int_user_scope
+    given:
+      - input: ref('int_org_units')
+        rows:
+          - {company_code: AT01, sales_org: AT10, sales_office: AT101}
+          - {company_code: US01, sales_org: US10, sales_office: US101}
+      - input: ref('stg_auth_permissions')
+        format: sql
+        rows: >
+          select cast(null as varchar(20)) as user_id, cast(null as varchar(50)) as restriction,
+                 cast(null as varchar(20)) as criterion, cast(null as varchar(2)) as operator,
+                 cast(null as varchar(50)) as first_value, cast(null as varchar(50)) as second_value
+          where 1 = 0
+      - input: ref('stg_auth_user_usergroups')
+        rows:
+          - {user_id: U_ALL, usergroup: g-controlling-all}
+      - input: ref('stg_user_directory')
+        rows:
+          - {user_id: U_ALL, upn: all@example.com}
+    expect:
+      rows:
+        - {user_id: U_ALL, company_code: AT01, grant_source: controlling_all}
+        - {user_id: U_ALL, company_code: US01, grant_source: controlling_all}
+
+  - name: test_margin_is_net_minus_cost
+    description: Margin, margin percentage and difference to the source margin.
+    model: int_sales_margin
+    given:
+      - input: ref('stg_sales')
+        rows:
+          - {order_id: SO1, order_date: "2024-03-15", company_code: AT01, sales_org: AT10, sales_office: AT101, net_sales_eur: 1000.00, cost_of_sales_eur: 750.00, material_margin_eur: 250.00}
+          - {order_id: SO2, order_date: "2024-03-31", company_code: AT01, sales_org: AT10, sales_office: AT101, net_sales_eur: 300.00, cost_of_sales_eur: 400.00, material_margin_eur: -100.00}
+          - {order_id: SO3, order_date: "2024-04-01", company_code: AT01, sales_org: AT10, sales_office: AT101, net_sales_eur: 200.00, cost_of_sales_eur: 50.00, material_margin_eur: 149.00}
+    expect:
+      rows:
+        - {order_id: SO1, order_month: "2024-03-01", material_margin_calc_eur: 250.00, margin_difference_eur: 0.00, margin_pct: 0.2500}
+        - {order_id: SO2, order_month: "2024-03-01", material_margin_calc_eur: -100.00, margin_difference_eur: 0.00, margin_pct: -0.3333}
+        - {order_id: SO3, order_month: "2024-04-01", material_margin_calc_eur: 150.00, margin_difference_eur: -1.00, margin_pct: 0.7500}
+
+  - name: test_margin_pct_null_when_no_net_sales
+    description: Zero net sales give a null margin percentage instead of a division error.
+    model: int_sales_margin
+    given:
+      - input: ref('stg_sales')
+        rows:
+          - {order_id: SO9, order_date: "2024-01-02", net_sales_eur: 0.00, cost_of_sales_eur: 10.00, material_margin_eur: -10.00}
+    expect:
+      rows:
+        - {order_id: SO9, material_margin_calc_eur: -10.00, margin_pct: null}
+
+  - name: test_group_kpi_denied_unless_all_members_have_it
+    description: >
+      Same rule as `gen_grants.py`: a group keeps a KPI column only when every member has the KPI.
+      A group without any KPI rule loses every protected column.
+    model: int_group_denied_kpis
+    given:
+      - input: ref('stg_auth_user_usergroups')
+        rows:
+          - {user_id: U1, usergroup: g-full}
+          - {user_id: U2, usergroup: g-full}
+          - {user_id: U1, usergroup: g-mixed}
+          - {user_id: U3, usergroup: g-mixed}
+          - {user_id: U4, usergroup: g-none}
+      - input: ref('stg_auth_permissions')
+        rows:
+          - {user_id: U1, criterion: KPI, operator: EQ, first_value: COST_OF_SALES}
+          - {user_id: U1, criterion: KPI, operator: EQ, first_value: MATERIAL_MARGIN}
+          - {user_id: U2, criterion: KPI, operator: EQ, first_value: COST_OF_SALES}
+          - {user_id: U2, criterion: KPI, operator: EQ, first_value: MATERIAL_MARGIN}
+          - {user_id: U3, criterion: KPI, operator: EQ, first_value: MATERIAL_MARGIN}
+          - {user_id: U4, criterion: KPI, operator: EQ, first_value: NET_SALES}
+    expect:
+      rows:
+        - {usergroup: g-mixed, kpi_name: COST_OF_SALES, column_name: cost_of_sales_eur}
+        - {usergroup: g-none, kpi_name: COST_OF_SALES, column_name: cost_of_sales_eur}
+        - {usergroup: g-none, kpi_name: MATERIAL_MARGIN, column_name: material_margin_eur}

@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: int_org_units
+    description: Distinct company code, sales org and sales office combinations that occur in sales.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_code, sales_org, sales_office]
+
+  - name: int_sales_margin
+    description: Sales lines with order month, recomputed margin and margin percentage.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: material_margin_calc_eur
+        description: "`net_sales_eur - cost_of_sales_eur`."
+      - name: margin_difference_eur
+        description: Source margin minus recomputed margin. Checked by `assert_margin_matches_net_minus_cost`.
+      - name: margin_pct
+        description: Margin divided by net sales, rounded to 4 decimals. Null when net sales are 0.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -1
+                max_value: 1
+              config:
+                where: "margin_pct is not null"
+
+  - name: int_user_scope
+    description: >
+      Entitlement matrix: one row per user and org unit the user may see. Same rule as the
+      warehouse RLS function: a user sees an org unit when the user is in `g-controlling-all`,
+      or when one restriction of the user matches on every criterion it defines
+      (criteria inside one restriction are AND-ed, restrictions are OR-ed). A user with no
+      org rule sees nothing.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [user_id, company_code, sales_org, sales_office]
+    columns:
+      - name: upn
+        data_tests: [not_null]
+      - name: grant_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [controlling_all, restriction]
+
+  - name: int_group_denied_kpis
+    description: >
+      KPI columns denied to a group. A KPI is granted to a group only when every member of the
+      group has an `EQ` rule for it (same rule as `workspace/warehouse/gen_grants.py`).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [usergroup, kpi_name]

@@ -1,0 +1,30 @@
+version: 2
+
+unit_tests:
+  - name: test_kpi_margin_pct_is_weighted
+    description: Margin percentage of a month is sum of margin over sum of net sales, not an average of line percentages.
+    model: mart_kpi_by_company
+    given:
+      - input: ref('int_sales_margin')
+        rows:
+          - {order_month: "2024-03-01", company_code: AT01, sales_org: AT10, sales_office: AT101, quantity_kg: 1.000, net_sales_eur: 900.00, cost_of_sales_eur: 450.00, material_margin_eur: 450.00}
+          - {order_month: "2024-03-01", company_code: AT01, sales_org: AT10, sales_office: AT101, quantity_kg: 2.000, net_sales_eur: 100.00, cost_of_sales_eur: 90.00, material_margin_eur: 10.00}
+    expect:
+      rows:
+        - {order_month: "2024-03-01", company_code: AT01, order_count: 2, quantity_kg: 3.000, net_sales_eur: 1000.00, material_margin_eur: 460.00, margin_pct: 0.4600}
+
+  - name: test_dq_pass_rate
+    description: Pass rate is 1 - failed / checked and null when nothing was checked.
+    model: fct_dq_results
+    given:
+      - input: ref('stg_dq_result')
+        rows:
+          - {run_date: "2025-12-30", rule_id: R001, company_code: AT01, records_checked: 200, records_failed: 5}
+          - {run_date: "2025-12-30", rule_id: R001, company_code: DE01, records_checked: 0, records_failed: 0}
+      - input: ref('stg_dq_rule')
+        rows:
+          - {rule_id: R001, rule_type: condition}
+    expect:
+      rows:
+        - {company_code: AT01, rule_type: condition, pass_rate: 0.975000}
+        - {company_code: DE01, rule_type: condition, pass_rate: null}

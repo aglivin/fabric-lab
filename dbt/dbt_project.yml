@@ -1,0 +1,54 @@
+name: novademo
+version: 1.0.0
+config-version: 2
+profile: novademo
+require-dbt-version: [">=1.8.0", "<2.0.0"]
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+clean-targets: [target, dbt_packages]
+
+vars:
+  apply_security: true
+  apply_grants: true
+  kpi_columns:
+    COST_OF_SALES: cost_of_sales_eur
+    MATERIAL_MARGIN: material_margin_eur
+  controlling_all_group: g-controlling-all
+  margin_tolerance_eur: 0.01
+
+on-run-start:
+  - "{{ drop_scope_security() }}"
+on-run-end:
+  - "{{ apply_scope_security() }}"
+  - "{{ apply_kpi_grants() }}"
+
+models:
+  novademo:
+    +persist_docs:
+      relation: false
+      columns: false
+    staging:
+      +schema: staging
+      +materialized: view
+      +tags: [staging]
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+      +tags: [intermediate]
+    security:
+      +schema: security
+      +materialized: table
+      +tags: [security]
+    marts:
+      +schema: marts
+      +materialized: table
+      +tags: [marts]
+      +contract:
+        enforced: true
+
+data_tests:
+  novademo:
+    +severity: error
+    +store_failures: false

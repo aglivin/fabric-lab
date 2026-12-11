@@ -5,3 +5,9 @@ __pycache__/
 .env
 data/*.parquet
 tfplan
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+*.tfvars
+.env.*
+**/*.parquet

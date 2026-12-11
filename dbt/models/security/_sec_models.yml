@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: sec_user_directory
+    description: Copy of the user directory inside `wh_gold`, required by the schema-bound RLS function.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: upn
+        data_tests: [unique, not_null]
+  - name: sec_auth_permissions
+    description: Copy of the authorization rules inside `wh_gold` for the RLS function.
+    columns:
+      - name: permission_id
+        data_tests: [unique, not_null]
+  - name: sec_auth_user_usergroups
+    description: Copy of group membership inside `wh_gold` for the RLS function.
