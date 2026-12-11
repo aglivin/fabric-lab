@@ -1,0 +1,21 @@
+find_replace:
+  - find_value: "00000000-0000-0000-0000-000000000001"
+    replace_value:
+      dev: "$items.Lakehouse.lh_bronze.$id"
+      test: "$items.Lakehouse.lh_bronze.$id"
+      prod: "$items.Lakehouse.lh_bronze.$id"
+  - find_value: "00000000-0000-0000-0000-000000000002"
+    replace_value:
+      dev: "$items.Lakehouse.lh_silver.$id"
+      test: "$items.Lakehouse.lh_silver.$id"
+      prod: "$items.Lakehouse.lh_silver.$id"
+  - find_value: "00000000-0000-0000-0000-000000000003"
+    replace_value:
+      dev: "$items.Lakehouse.lh_gold.$id"
+      test: "$items.Lakehouse.lh_gold.$id"
+      prod: "$items.Lakehouse.lh_gold.$id"
+  - find_value: "00000000-0000-0000-0000-000000000000"
+    replace_value:
+      dev: "$workspace.$id"
+      test: "$workspace.$id"
+      prod: "$workspace.$id"

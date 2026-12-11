@@ -1,0 +1,126 @@
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ops"))
+
+import run_item
+import scan
+import upload_landing
+
+API = "https://api.example/admin"
+
+
+def response(payload=None, headers=None):
+    mock = MagicMock()
+    mock.json.return_value = payload
+    mock.headers = headers or {}
+    return mock
+
+
+def test_landing_url():
+    url = upload_landing.landing_url("ws-novademo-dev", "lh_bronze", "sales.csv")
+    assert url == (
+        "https://onelake.dfs.fabric.microsoft.com/ws-novademo-dev/"
+        "lh_bronze.Lakehouse/Files/landing/sales.csv"
+    )
+
+
+def test_upload_file_sends_create_append_flush():
+    session = MagicMock()
+    upload_landing.upload_file(session, "u", b"abc")
+    assert session.put.call_args.kwargs["params"] == {"resource": "file"}
+    assert session.patch.call_args_list[0].kwargs["params"]["action"] == "append"
+    assert session.patch.call_args_list[1].kwargs["params"] == {"action": "flush", "position": 3}
+
+
+def test_upload_all_only_csv(tmp_path):
+    (tmp_path / "a.csv").write_text("x")
+    (tmp_path / "b.parquet").write_text("x")
+    urls = upload_landing.upload_all(MagicMock(), "ws", "lh", tmp_path)
+    assert len(urls) == 1 and urls[0].endswith("/a.csv")
+
+
+def test_chunked():
+    assert [len(c) for c in scan.chunked(list(range(250)))] == [100, 100, 50]
+
+
+def test_wait_for_scan_polls_until_succeeded():
+    session = MagicMock()
+    session.get.side_effect = [
+        response({"status": "Running"}),
+        response({"status": "Running"}),
+        response({"status": "Succeeded"}),
+    ]
+    sleeps = []
+    scan.wait_for_scan(session, "s1", API, sleep=sleeps.append)
+    assert len(sleeps) == 2
+    assert session.get.call_args.args[0] == f"{API}/workspaces/scanStatus/s1"
+
+
+def test_wait_for_scan_failed():
+    session = MagicMock()
+    session.get.return_value = response({"status": "Failed"})
+    with pytest.raises(RuntimeError):
+        scan.wait_for_scan(session, "s1", API, sleep=lambda _: None)
+
+
+def test_wait_for_scan_timeout():
+    session = MagicMock()
+    session.get.return_value = response({"status": "Running"})
+    with pytest.raises(TimeoutError):
+        scan.wait_for_scan(session, "s1", API, attempts=3, sleep=lambda _: None)
+
+
+def test_scan_workspaces_merges_batches():
+    session = MagicMock()
+    session.post.side_effect = [response({"id": "a"}), response({"id": "b"})]
+    session.get.side_effect = [
+        response({"status": "Succeeded"}),
+        response({"workspaces": [{"name": "w1"}]}),
+        response({"status": "Succeeded"}),
+        response({"workspaces": [{"name": "w2"}]}),
+    ]
+    ids = [str(i) for i in range(101)]
+    result = scan.scan_workspaces(session, ids, API, sleep=lambda _: None)
+    assert [w["name"] for w in result["workspaces"]] == ["w1", "w2"]
+    assert len(session.post.call_args_list[0].kwargs["json"]["workspaces"]) == 100
+
+
+def test_summarize():
+    result = {
+        "workspaces": [
+            {
+                "name": "w1",
+                "Lakehouse": [{}, {}],
+                "Notebook": [{}],
+                "users": [{"emailAddress": "a@x", "groupUserAccessRight": "Admin"}],
+            }
+        ]
+    }
+    summary = scan.summarize(result)
+    assert summary["items"] == {"Lakehouse": 2, "Notebook": 1}
+    assert summary["principals"] == {"a@x": [("w1", "Admin")]}
+
+
+def test_start_job_returns_location():
+    session = MagicMock()
+    session.post.return_value = response(headers={"Location": "loc"})
+    assert run_item.start_job(session, "w", "i", "Pipeline") == "loc"
+    assert session.post.call_args.args[0].endswith("/workspaces/w/items/i/jobs/instances")
+
+
+def test_wait_for_job_until_terminal():
+    session = MagicMock()
+    session.get.side_effect = [response({"status": "InProgress"}), response({"status": "Completed"})]
+    body = run_item.wait_for_job(session, "loc", sleep=lambda _: None)
+    assert body["status"] == "Completed"
+
+
+def test_find_item_missing():
+    session = MagicMock()
+    session.get.return_value = response({"value": []})
+    with pytest.raises(LookupError):
+        run_item.find_item(session, "w", "x", "Notebook")

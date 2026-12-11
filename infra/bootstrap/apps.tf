@@ -8,6 +8,7 @@ locals {
   github_subjects = {
     main = "repo:${var.github_repo}:ref:refs/heads/main"
     prod = "repo:${var.github_repo}:environment:prod"
+    test = "repo:${var.github_repo}:environment:test"
   }
 }
 
