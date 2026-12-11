@@ -1,0 +1,24 @@
+{
+  "$schema": "1.0.0",
+  "artifactId": "00000000-0000-0000-0000-000000000003",
+  "workspaceId": "00000000-0000-0000-0000-000000000000",
+  "displayName": "lh_gold",
+  "type": "lakehouse_tables",
+  "userDescription": "Gold lakehouse with monthly sales aggregates and the sales forecast",
+  "dataSourceInstructions": "Use sales_agg for actuals and sales_forecast for predicted net sales per company code.",
+  "elements": [
+    {
+      "display_name": "dbo",
+      "type": "lakehouse_tables.schema",
+      "is_selected": true,
+      "children": [
+        {"display_name": "sales_agg", "type": "lakehouse_tables.table", "is_selected": true, "description": "One row per month, company code, sales org and sales office"},
+        {"display_name": "sales_forecast", "type": "lakehouse_tables.table", "is_selected": true, "description": "Forecast of monthly net sales in EUR per company code"},
+        {"display_name": "sales", "type": "lakehouse_tables.table", "is_selected": false},
+        {"display_name": "TR_AUTH_PERMISSIONS", "type": "lakehouse_tables.table", "is_selected": false},
+        {"display_name": "TR_AUTH_PERMISSIONS_USER_USERGROUPS", "type": "lakehouse_tables.table", "is_selected": false},
+        {"display_name": "user_directory", "type": "lakehouse_tables.table", "is_selected": false}
+      ]
+    }
+  ]
+}

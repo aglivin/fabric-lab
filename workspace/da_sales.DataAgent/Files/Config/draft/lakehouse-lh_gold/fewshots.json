@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/dataAgent/definition/fewShots/1.0.0/schema.json",
+  "fewShots": [
+    {
+      "id": "3b1f6d0a-5c2e-4f7a-9d38-1a2b3c4d5e6f",
+      "question": "What is the forecast net sales per company code for next month?",
+      "query": "SELECT company_code, forecast_month, net_sales_eur_forecast FROM sales_forecast WHERE forecast_month = (SELECT MIN(forecast_month) FROM sales_forecast) ORDER BY company_code"
+    },
+    {
+      "id": "9e4a7c21-8b3d-4a6f-b5c0-2d3e4f5a6b7c",
+      "question": "Net sales per company code by month",
+      "query": "SELECT order_month, company_code, SUM(net_sales_eur) AS net_sales_eur FROM sales_agg GROUP BY order_month, company_code ORDER BY order_month, company_code"
+    }
+  ]
+}

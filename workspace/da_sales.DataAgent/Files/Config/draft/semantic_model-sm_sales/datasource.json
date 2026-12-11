@@ -1,0 +1,9 @@
+{
+  "$schema": "1.0.0",
+  "artifactId": "00000000-0000-0000-0000-000000000007",
+  "workspaceId": "00000000-0000-0000-0000-000000000000",
+  "displayName": "sm_sales",
+  "type": "semantic_model",
+  "userDescription": "Sales semantic model with net sales, cost of sales and material margin by month, company code, sales org and sales office",
+  "dataSourceInstructions": "Prefer the model measures over summing columns."
+}

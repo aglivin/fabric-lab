@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "bar_fail_rule_type",
+  "position": {
+    "x": 20,
+    "y": 70,
+    "z": 1000,
+    "height": 250,
+    "width": 410,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "rule_type"
+                }
+              },
+              "queryRef": "dq_kpi.rule_type",
+              "nativeQueryRef": "rule_type"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "RecordsFailed"
+                }
+              },
+              "queryRef": "dq_kpi.RecordsFailed",
+              "nativeQueryRef": "RecordsFailed"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dq_kpi"
+                  }
+                },
+                "Property": "RecordsFailed"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Records failed by rule_type'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "line_trend_run_date",
+  "position": {
+    "x": 20,
+    "y": 340,
+    "z": 1000,
+    "height": 240,
+    "width": 840,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "run_date"
+                }
+              },
+              "queryRef": "dq_kpi.run_date",
+              "nativeQueryRef": "run_date"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "PassRate"
+                }
+              },
+              "queryRef": "dq_kpi.PassRate",
+              "nativeQueryRef": "PassRate"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pass rate by run_date'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
