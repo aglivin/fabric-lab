@@ -20,7 +20,7 @@
 # # OneLake security sync
 # OneLake security roles are static, so this notebook rebuilds them from `TR_AUTH_PERMISSIONS`, `TR_AUTH_PERMISSIONS_USER_USERGROUPS` and `user_directory` on every run.
 # Rules (same as `sec.fn_scope`): criteria inside one restriction are AND, restrictions are OR, `g-controlling-all` sees everything, a user without `user_directory` mapping or without dimension rows gets no role.
-# `KPI` rows become column constraints. `CP` patterns are expanded to the current values in `sales`. The PUT replaces all roles of `lh_gold`, `DefaultReader` included.
+# `KPI` rows become column constraints. `BT` ranges and `CP` patterns are expanded to the current values in `sales` (OneLake rejects `>=`/`<=` on strings). The PUT replaces all roles of `lh_gold`, `DefaultReader` included.
 
 # PARAMETERS CELL ********************
 
@@ -101,11 +101,14 @@ def value_condition(column: str, row: dict) -> str:
     if row["Operator"] == "EQ":
         return f"{column} = {quote(row['First Value'])}"
     if row["Operator"] == "BT":
-        return f"({column} >= {quote(row['First Value'])} AND {column} <= {quote(row['Second Values'])})"
-    if row["Operator"] == "CP":
+        matches = [value for value in dimension_values[column] if row["First Value"] <= value <= row["Second Values"]]
+    elif row["Operator"] == "CP":
         matches = [value for value in dimension_values[column] if fnmatch.fnmatchcase(value, row["First Value"])]
-        return f"{column} IN ({', '.join(quote(value) for value in matches)})" if matches else "1 = 0"
-    raise ValueError(f"Unknown operator {row['Operator']} in {row['Permission-ID']}")
+    else:
+        raise ValueError(f"Unknown operator {row['Operator']} in {row['Permission-ID']}")
+    if not matches:
+        return f"({column} IS NULL AND {column} IS NOT NULL)"
+    return f"{column} IN ({', '.join(quote(value) for value in matches)})"
 
 
 def restriction_condition(rows: list) -> str:
@@ -183,7 +186,7 @@ for user_id in sorted(set(restrictions) - bypass_users):
     predicate = user_predicate(user_id)
     constraints = {
         "rows": [
-            {"tablePath": f"/Tables/dbo/{table}", "value": f"SELECT * FROM {table} WHERE {predicate}"}
+            {"tablePath": f"/Tables/dbo/{table}", "value": f"SELECT * FROM dbo.{table} WHERE {predicate}"}
             for table in SCOPED_TABLES
         ],
         "columns": [

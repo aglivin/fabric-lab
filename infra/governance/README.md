@@ -24,8 +24,9 @@ Users without a `user_directory` row are listed in output `unmapped_users`; user
 ### Role rendering (`modules/onelake_roles`)
 
 - Criteria inside one Restriction are AND; rows of the same criterion are OR (same rule as `sec.fn_scope` and `nb_05_security_sync`).
-- `EQ` → `col = 'v'`; `BT` → `(col >= 'a' AND col <= 'b')`; `CP` → `col IN (...)`.
-  OneLake RLS has no `LIKE` (supported: `= <> > >= < <= IN NOT AND OR TRUE FALSE IS NULL`), so `CP` patterns (`*`, `+`) are expanded against `dimension_values.json`. A pattern with no match renders `FALSE`. A pytest fails when `dimension_values.json` drifts from `data/sales.csv`.
+- `EQ` → `col = 'v'`; `BT` and `CP` → `col IN (...)`, expanded against `dimension_values.json`.
+  The OneLake API rejects `>`, `>=`, `<`, `<=` on string columns, a bare `FALSE` and `LIKE` with `InvalidRLSPredicate` (checked with `dryRun=true`, 12/2026), although [the syntax reference](https://learn.microsoft.com/en-us/fabric/onelake/security/row-level-security-syntax) lists them.
+  `BT` keeps the known values between both bounds (inclusive), `CP` patterns (`*`, `+`) keep the matching values. No match renders `(col IS NULL AND col IS NOT NULL)`. A pytest fails when `dimension_values.json` drifts from `data/sales.csv`.
 - `KPI` rows become a column constraint: base columns plus `cost_of_sales_eur` for `COST_OF_SALES` and `material_margin_eur` for `MATERIAL_MARGIN`. Everything else is hidden.
 - If all users of a Restriction have identical rows, there is one role `Gov<Restriction>` and its member is the `gov-` group.
   If the rows differ per user (in this data: `R_VIEWER_OFFICE`, each user has another office range), a group cannot carry the difference. The module then renders one role per distinct row set (`Gov<Restriction><first User-ID>`) with the users as direct members. The `gov-` group still exists for audit and workspace access.
@@ -105,5 +106,5 @@ cd tests/governance && terraform init -backend=false && terraform test
 uv run pytest tests/governance
 ```
 
-- `terraform test` (mock providers, plan only): one group per Restriction, `BT` renders a range, `CP` expands to `IN`, unmapped and missing users are excluded, KPI rows hide columns, FactView Viewer assignments.
+- `terraform test` (mock providers, plan only): one group per Restriction, `BT` expands to `IN` with no range operator, `CP` expands to `IN`, unmapped and missing users are excluded, KPI rows hide columns, FactView Viewer assignments.
 - `pytest`: runs `nb_05_security_sync` cells with stubs and compares effective rows (on `data/sales.csv`) and columns per user with the Terraform-rendered roles.

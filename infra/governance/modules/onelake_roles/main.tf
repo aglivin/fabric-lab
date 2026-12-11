@@ -44,19 +44,27 @@ locals {
       for criterion in sort(keys(var.dimension_columns)) : format("(%s)", join(" OR ", [
         for row in spec.rows : (
           row["Operator"] == "EQ" ? format("%s = '%s'", var.dimension_columns[criterion], replace(row["First Value"], "'", "''")) :
-          row["Operator"] == "BT" ? format("(%s >= '%s' AND %s <= '%s')", var.dimension_columns[criterion], replace(row["First Value"], "'", "''"), var.dimension_columns[criterion], replace(row["Second Values"], "'", "''")) :
-          length([
-            for value in var.dimension_values[var.dimension_columns[criterion]] : value
-            if can(regex(format("^%s$", replace(replace(replace(row["First Value"], ".", "\\."), "*", ".*"), "+", ".")), value))
-          ]) == 0 ? "FALSE" :
+          length(local.matched_values[criterion][jsonencode(row)]) == 0 ? format("(%s IS NULL AND %s IS NOT NULL)", var.dimension_columns[criterion], var.dimension_columns[criterion]) :
           format("%s IN (%s)", var.dimension_columns[criterion], join(", ", [
-            for value in var.dimension_values[var.dimension_columns[criterion]] : format("'%s'", replace(value, "'", "''"))
-            if can(regex(format("^%s$", replace(replace(replace(row["First Value"], ".", "\\."), "*", ".*"), "+", ".")), value))
+            for value in local.matched_values[criterion][jsonencode(row)] : format("'%s'", replace(value, "'", "''"))
           ]))
         ) if row["Criterion"] == criterion
       ]))
       if anytrue([for row in spec.rows : row["Criterion"] == criterion])
     ])
+  }
+
+  matched_values = {
+    for criterion, column in var.dimension_columns : criterion => {
+      for row in var.permissions : jsonencode(row) => [
+        for value in var.dimension_values[column] : value
+        if(
+          row["Operator"] == "BT"
+          ? sort([row["First Value"], value])[0] == row["First Value"] && sort([value, row["Second Values"]])[0] == value
+          : can(regex(format("^%s$", replace(replace(replace(row["First Value"], ".", "\\."), "*", ".*"), "+", ".")), value))
+        )
+      ] if row["Criterion"] == criterion && row["Operator"] != "EQ"
+    }
   }
 
   kpis_by_role = {

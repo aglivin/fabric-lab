@@ -48,7 +48,7 @@ run "one_group_per_restriction" {
   }
 }
 
-run "between_renders_range" {
+run "between_expands_to_known_values" {
   command = plan
 
   module {
@@ -58,8 +58,17 @@ run "between_renders_range" {
   expect_failures = [check.onelake_role_combination]
 
   assert {
-    condition     = strcontains(module.onelake_roles.roles["GovRSalesDe"].rows["/Tables/dbo/sales"], "(company_code >= 'DE01' AND company_code <= 'DE02')")
-    error_message = "BT must render as an inclusive range."
+    condition     = strcontains(module.onelake_roles.roles["GovRSalesDe"].rows["/Tables/dbo/sales"], "(company_code IN ('DE01', 'DE02'))")
+    error_message = "BT must expand to an IN list of known values inside the inclusive range."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in module.onelake_roles.roles : alltrue([
+        for rule in values(role.rows) : length(regexall("[<>]", rule)) == 0 && !strcontains(rule, "FALSE")
+      ])
+    ])
+    error_message = "OneLake rejects range operators on strings and a bare FALSE (InvalidRLSPredicate)."
   }
 
   assert {
