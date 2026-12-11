@@ -49,10 +49,10 @@ stages:
                         uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \
-                          --repo-dir workspace --exclude-types GraphQLApi --no-unpublish
+                          --repo-dir workspace --exclude-types GraphQLApi
                         uv run --with requests --with azure-identity --with mssql-python python ops/seed_env.py \
                           "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse
                         uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \
-                          --repo-dir workspace
+                          --repo-dir workspace --only-types GraphQLApi

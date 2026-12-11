@@ -125,3 +125,12 @@ def test_deploy_aborts_before_any_fabric_call_on_empty_repo(tmp_path):
 
 def test_sql_database_is_not_deployed():
     assert "SQLDatabase" not in deploy.ITEM_TYPES
+
+
+def test_only_types_limits_scope():
+    assert deploy.item_types_in_scope(only_types=["GraphQLApi"]) == ["GraphQLApi"]
+
+
+def test_exclude_types_removes_from_full_scope():
+    scope = deploy.item_types_in_scope(exclude_types=["GraphQLApi"])
+    assert "GraphQLApi" not in scope and "UserDataFunction" in scope

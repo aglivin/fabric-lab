@@ -59,11 +59,17 @@ def parse_args(argv=None):
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--repo-dir", default="workspace")
     parser.add_argument("--exclude-types", nargs="*", default=[], choices=ITEM_TYPES)
+    parser.add_argument("--only-types", nargs="*", default=[], choices=ITEM_TYPES)
     parser.add_argument("--no-unpublish", action="store_true")
     return parser.parse_args(argv)
 
 
-def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True):
+def item_types_in_scope(exclude_types=(), only_types=()):
+    selected = only_types or ITEM_TYPES
+    return [t for t in ITEM_TYPES if t in selected and t not in exclude_types]
+
+
+def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True, only_types=()):
     ensure_repo_populated(repo_dir)
     from azure.identity import AzureCliCredential
     from fabric_cicd import FabricWorkspace, publish_all_items, unpublish_all_orphan_items
@@ -72,7 +78,7 @@ def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True
         workspace_id=workspace_id,
         environment=environment,
         repository_directory=repo_dir,
-        item_type_in_scope=[t for t in ITEM_TYPES if t not in exclude_types],
+        item_type_in_scope=item_types_in_scope(exclude_types, only_types),
         token_credential=AzureCliCredential(),
         parameter_file_path=str(PARAMETER_FILE),
     )
@@ -83,7 +89,7 @@ def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True
 
 def main(argv=None):
     args = parse_args(argv)
-    deploy(args.environment, args.workspace_id, args.repo_dir, args.exclude_types, not args.no_unpublish)
+    deploy(args.environment, args.workspace_id, args.repo_dir, args.exclude_types, not args.no_unpublish, args.only_types)
     return 0
 
 
