@@ -6,6 +6,8 @@ trigger:
     include:
       - workspace
       - deploy
+      - ops
+      - data
       - pipelines/deploy.yml
 
 pr: none
@@ -44,6 +46,12 @@ stages:
                       inlineScript: |
                         set -euo pipefail
                         az account show --query "{tenant:tenantId, user:user.name}" -o table
+                        uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
+                          --environment "$(FABRIC_ENVIRONMENT)" \
+                          --workspace-id "$(FABRIC_WS_ID)" \
+                          --repo-dir workspace --exclude-types GraphQLApi --no-unpublish
+                        uv run --with requests --with azure-identity --with mssql-python python ops/seed_env.py \
+                          "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse
                         uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \

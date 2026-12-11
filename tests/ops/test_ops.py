@@ -143,3 +143,72 @@ def test_find_workspace_follows_continuation_token():
         response({"value": [{"displayName": "b", "id": "2"}]}),
     ]
     assert run_item.find_workspace(session, "b") == "2"
+
+
+def test_split_batches_on_go_lines():
+    import seed_env
+
+    script = "SELECT 1;\nGO\n\nSELECT 2;\ngo\n"
+    assert seed_env.split_batches(script) == ["SELECT 1;", "SELECT 2;"]
+
+
+def test_apply_sql_files_runs_batches_in_file_order(tmp_path):
+    import seed_env
+
+    (tmp_path / "01_b.sql").write_text("B1\nGO\nB2")
+    (tmp_path / "00_a.sql").write_text("A1")
+    (tmp_path / "gen_grants.py").write_text("x")
+    connection = MagicMock()
+    applied = seed_env.apply_sql_files(connection, tmp_path)
+    assert applied == ["00_a.sql", "01_b.sql"]
+    executed = [call.args[0] for call in connection.cursor.return_value.execute.call_args_list]
+    assert executed == ["A1", "B1", "B2"]
+
+
+def test_run_pipeline_retries_on_spark_busy(monkeypatch):
+    import seed_env
+
+    monkeypatch.setattr(seed_env.run_item, "find_item", lambda *args: "item")
+    monkeypatch.setattr(seed_env.run_item, "start_job", lambda *args: "loc")
+    results = iter([{"status": "Failed", "failureReason": "HTTP 430"}, {"status": "Completed"}])
+    monkeypatch.setattr(seed_env.run_item, "wait_for_job", lambda *args, **kwargs: next(results))
+    sleeps = []
+    result = seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=sleeps.append)
+    assert result["status"] == "Completed"
+    assert sleeps == [seed_env.SPARK_RETRY_WAIT_SECONDS]
+
+
+def test_run_pipeline_gives_up_after_three_busy_attempts(monkeypatch):
+    import seed_env
+
+    monkeypatch.setattr(seed_env.run_item, "find_item", lambda *args: "item")
+    monkeypatch.setattr(seed_env.run_item, "start_job", lambda *args: "loc")
+    monkeypatch.setattr(
+        seed_env.run_item, "wait_for_job", lambda *args, **kwargs: {"status": "Failed", "failureReason": "430"}
+    )
+    with pytest.raises(RuntimeError):
+        seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=lambda _: None)
+
+
+def test_run_pipeline_does_not_retry_other_failures(monkeypatch):
+    import seed_env
+
+    monkeypatch.setattr(seed_env.run_item, "find_item", lambda *args: "item")
+    monkeypatch.setattr(seed_env.run_item, "start_job", lambda *args: "loc")
+    calls = []
+
+    def wait(*args, **kwargs):
+        calls.append(1)
+        return {"status": "Failed", "failureReason": "boom"}
+
+    monkeypatch.setattr(seed_env.run_item, "wait_for_job", wait)
+    with pytest.raises(RuntimeError):
+        seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=lambda _: None)
+    assert len(calls) == 1
+
+
+def test_is_spark_busy_matches_retriable_marker():
+    import seed_env
+
+    assert seed_env.is_spark_busy("[Retriable:true] getToken failed")
+    assert not seed_env.is_spark_busy("boom")

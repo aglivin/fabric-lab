@@ -6,6 +6,7 @@ on:
     paths:
       - "workspace/**"
       - "deploy/**"
+      - "ops/**"
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,13 @@ jobs:
       - run: >
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment test --workspace-id "${{ vars.FABRIC_WS_TEST }}" --repo-dir workspace
+          --exclude-types GraphQLApi --no-unpublish
+      - run: >
+          uv run --with-requirements ops/requirements.txt --with mssql-python python ops/seed_env.py
+          "${{ vars.FABRIC_WS_TEST }}" --data-dir data --sql-dir workspace/warehouse
+      - run: >
+          uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
+          --environment test --workspace-id "${{ vars.FABRIC_WS_TEST }}" --repo-dir workspace
 
   prod:
     needs: test
@@ -44,6 +52,13 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
+      - run: >
+          uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
+          --environment prod --workspace-id "${{ vars.FABRIC_WS_PROD }}" --repo-dir workspace
+          --exclude-types GraphQLApi --no-unpublish
+      - run: >
+          uv run --with-requirements ops/requirements.txt --with mssql-python python ops/seed_env.py
+          "${{ vars.FABRIC_WS_PROD }}" --data-dir data --sql-dir workspace/warehouse
       - run: >
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment prod --workspace-id "${{ vars.FABRIC_WS_PROD }}" --repo-dir workspace

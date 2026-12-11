@@ -1,13 +1,16 @@
 import argparse
+import re
 from pathlib import Path
 
 from fabric_auth import STORAGE_SCOPE, build_session
 
+GUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 ONELAKE_DFS = "https://onelake.dfs.fabric.microsoft.com"
 
 
 def landing_url(workspace, lakehouse, file_name, endpoint=ONELAKE_DFS):
-    return f"{endpoint}/{workspace}/{lakehouse}.Lakehouse/Files/landing/{file_name}"
+    item = lakehouse if GUID.fullmatch(lakehouse) else f"{lakehouse}.Lakehouse"
+    return f"{endpoint}/{workspace}/{item}/Files/landing/{file_name}"
 
 
 def upload_file(session, url, content):
