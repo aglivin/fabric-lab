@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/variables/1.0.0/schema.json",
+  "variables": [
+    {
+      "name": "environment",
+      "type": "String",
+      "value": "dev"
+    },
+    {
+      "name": "tenant_id",
+      "type": "String",
+      "value": "6f6343d0-358e-4001-990f-296c3a8f588c"
+    },
+    {
+      "name": "landing_path",
+      "type": "String",
+      "value": "Files/landing"
+    },
+    {
+      "name": "lh_bronze",
+      "type": "String",
+      "value": "lh_bronze"
+    },
+    {
+      "name": "lh_silver",
+      "type": "String",
+      "value": "lh_silver"
+    },
+    {
+      "name": "lh_gold",
+      "type": "String",
+      "value": "lh_gold"
+    },
+    {
+      "name": "dq_max_fail_pct",
+      "type": "Number",
+      "value": 5
+    },
+    {
+      "name": "security_sync_dry_run",
+      "type": "Boolean",
+      "value": true
+    }
+  ]
+}

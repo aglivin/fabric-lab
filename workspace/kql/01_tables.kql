@@ -1,0 +1,56 @@
+.create-merge table orders_raw (payload: dynamic, enqueued_at: datetime)
+
+.create-merge table orders_stream (
+    order_id: string,
+    event_time: datetime,
+    company_code: string,
+    sales_org: string,
+    sales_office: string,
+    customer_id: string,
+    material_id: string,
+    quantity_kg: real,
+    net_sales_eur: real
+)
+
+.create-or-alter table orders_raw ingestion json mapping "orders_raw_mapping"
+    '[{"column":"payload","path":"$","datatype":"dynamic"},{"column":"enqueued_at","path":"$.EventEnqueuedUtcTime","datatype":"datetime"}]'
+
+.create-or-alter function with (folder = "etl", docstring = "Expands raw order events")
+expand_orders() {
+    orders_raw
+    | project
+        order_id = tostring(payload.order_id),
+        event_time = todatetime(payload.event_time),
+        company_code = tostring(payload.company_code),
+        sales_org = tostring(payload.sales_org),
+        sales_office = tostring(payload.sales_office),
+        customer_id = tostring(payload.customer_id),
+        material_id = tostring(payload.material_id),
+        quantity_kg = toreal(payload.quantity_kg),
+        net_sales_eur = toreal(payload.net_sales_eur)
+}
+
+.alter table orders_stream policy update
+    @'[{"IsEnabled": true, "Source": "orders_raw", "Query": "expand_orders()", "IsTransactional": true}]'
+
+.alter-merge table orders_raw policy retention softdelete = 7d
+
+.alter-merge table orders_stream policy retention softdelete = 365d
+
+.create-or-alter materialized-view with (backfill = true) orders_5m on table orders_stream {
+    orders_stream
+    | summarize orders = count(), net_sales_eur = sum(net_sales_eur), quantity_kg = sum(quantity_kg)
+        by company_code, sales_org, bin(event_time, 5m)
+}
+
+.create-or-alter function with (folder = "dq", docstring = "Orders that break streaming DQ rules")
+dq_stream_violations(lookback: timespan = 1h) {
+    orders_stream
+    | where event_time > ago(lookback)
+    | extend violation = case(
+        isempty(company_code), "missing_company_code",
+        net_sales_eur < 0, "negative_net_sales",
+        quantity_kg <= 0, "non_positive_quantity",
+        "")
+    | where isnotempty(violation)
+}

@@ -1,0 +1,19 @@
+table TR_AUTH_PERMISSIONS_USER_USERGROUPS
+	isHidden
+
+	column User
+		dataType: string
+		summarizeBy: none
+		sourceColumn: User
+
+	column Usergroup
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Usergroup
+
+	partition TR_AUTH_PERMISSIONS_USER_USERGROUPS = entity
+		mode: directLake
+		source
+			entityName: TR_AUTH_PERMISSIONS_USER_USERGROUPS
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'

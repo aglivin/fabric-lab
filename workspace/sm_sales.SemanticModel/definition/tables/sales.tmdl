@@ -1,0 +1,112 @@
+table sales
+
+	measure NetSales = SUM ( sales[net_sales_eur] )
+		formatString: #,0.00
+
+	measure QuantityKg = SUM ( sales[quantity_kg] )
+		formatString: #,0.0
+
+	measure CostOfSales = IF ( [CanSeeCostOfSales], SUM ( sales[cost_of_sales_eur] ) )
+		formatString: #,0.00
+
+	measure MaterialMargin = IF ( [CanSeeMaterialMargin], SUM ( sales[material_margin_eur] ) )
+		formatString: #,0.00
+
+	measure MaterialMarginPct = DIVIDE ( [MaterialMargin], [NetSales] )
+		formatString: 0.0%
+
+	measure CanSeeCostOfSales = ```
+				VAR CurrentUserId =
+				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
+				RETURN
+				    NOT ISEMPTY (
+				        FILTER (
+				            ALL ( TR_AUTH_PERMISSIONS ),
+				            TR_AUTH_PERMISSIONS[User-ID] = CurrentUserId
+				                && TR_AUTH_PERMISSIONS[Criterion] = "KPI"
+				                && TR_AUTH_PERMISSIONS[First Value] = "COST_OF_SALES"
+				        )
+				    )
+				```
+		isHidden
+
+	measure CanSeeMaterialMargin = ```
+				VAR CurrentUserId =
+				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
+				RETURN
+				    NOT ISEMPTY (
+				        FILTER (
+				            ALL ( TR_AUTH_PERMISSIONS ),
+				            TR_AUTH_PERMISSIONS[User-ID] = CurrentUserId
+				                && TR_AUTH_PERMISSIONS[Criterion] = "KPI"
+				                && TR_AUTH_PERMISSIONS[First Value] = "MATERIAL_MARGIN"
+				        )
+				    )
+				```
+		isHidden
+
+	column order_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column company_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: company_code
+
+	column sales_org
+		dataType: string
+		summarizeBy: none
+		sourceColumn: sales_org
+
+	column sales_office
+		dataType: string
+		summarizeBy: none
+		sourceColumn: sales_office
+
+	column customer_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column material_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: material_id
+
+	column quantity_kg
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: quantity_kg
+
+	column net_sales_eur
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: net_sales_eur
+
+	column cost_of_sales_eur
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: cost_of_sales_eur
+
+	column material_margin_eur
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: material_margin_eur
+
+	partition sales = entity
+		mode: directLake
+		source
+			entityName: sales
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'

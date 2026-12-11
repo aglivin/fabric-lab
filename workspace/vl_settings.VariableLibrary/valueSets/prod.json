@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/valueSet/1.0.0/schema.json",
+  "name": "prod",
+  "variableOverrides": [
+    {
+      "name": "environment",
+      "value": "prod"
+    },
+    {
+      "name": "dq_max_fail_pct",
+      "value": 2
+    },
+    {
+      "name": "security_sync_dry_run",
+      "value": false
+    }
+  ]
+}

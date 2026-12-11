@@ -19,3 +19,13 @@ find_replace:
       dev: "$workspace.$id"
       test: "$workspace.$id"
       prod: "$workspace.$id"
+  - find_value: "00000000-0000-0000-0000-000000000004"
+    replace_value:
+      dev: "$items.Eventhouse.eh_telemetry.$id"
+      test: "$items.Eventhouse.eh_telemetry.$id"
+      prod: "$items.Eventhouse.eh_telemetry.$id"
+  - find_value: "00000000-0000-0000-0000-000000000005"
+    replace_value:
+      dev: "$items.Warehouse.wh_gold.$id"
+      test: "$items.Warehouse.wh_gold.$id"
+      prod: "$items.Warehouse.wh_gold.$id"

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Reflex",
+    "displayName": "act_dq_alert"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "50ca2456-3454-56f1-928f-b194b3c905f5"
+  }
+}

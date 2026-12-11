@@ -1,0 +1,19 @@
+table user_directory
+	isHidden
+
+	column user_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: user_id
+
+	column upn
+		dataType: string
+		summarizeBy: none
+		sourceColumn: upn
+
+	partition user_directory = entity
+		mode: directLake
+		source
+			entityName: user_directory
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'

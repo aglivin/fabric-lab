@@ -1,0 +1,74 @@
+[
+  {
+    "uniqueIdentifier": "a1f0c3d2-0001-4c1e-9a10-000000000001",
+    "payload": {
+      "name": "act_dq_alert",
+      "type": "kqlQueries"
+    },
+    "type": "container-v1"
+  },
+  {
+    "uniqueIdentifier": "a1f0c3d2-0002-4c1e-9a10-000000000002",
+    "payload": {
+      "name": "negative_sales events",
+      "parentContainer": {
+        "targetUniqueIdentifier": "a1f0c3d2-0001-4c1e-9a10-000000000001"
+      },
+      "definition": {
+        "type": "Event"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "a1f0c3d2-0003-4c1e-9a10-000000000003",
+    "payload": {
+      "name": "Order",
+      "parentContainer": {
+        "targetUniqueIdentifier": "a1f0c3d2-0001-4c1e-9a10-000000000001"
+      },
+      "definition": {
+        "type": "Object"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "a1f0c3d2-0004-4c1e-9a10-000000000004",
+    "payload": {
+      "name": "net_sales_eur",
+      "parentObject": {
+        "targetUniqueIdentifier": "a1f0c3d2-0003-4c1e-9a10-000000000003"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "a1f0c3d2-0001-4c1e-9a10-000000000001"
+      },
+      "definition": {
+        "type": "Attribute",
+        "instance": "{\"templateId\":\"BasicEventAttribute\",\"templateVersion\":\"1.1\",\"steps\":[{\"name\":\"EventSelectStep\",\"id\":\"b2e1d4c3-0001-4d2f-8b21-000000000001\",\"rows\":[{\"name\":\"EventSelector\",\"kind\":\"Event\",\"arguments\":[{\"kind\":\"EventReference\",\"type\":\"complex\",\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"a1f0c3d2-0002-4c1e-9a10-000000000002\"}],\"name\":\"event\"}]},{\"name\":\"EventFieldSelector\",\"kind\":\"EventField\",\"arguments\":[{\"name\":\"fieldName\",\"type\":\"string\",\"value\":\"net_sales_eur\"}]}]},{\"name\":\"EventComputeStep\",\"id\":\"b2e1d4c3-0002-4d2f-8b21-000000000002\",\"rows\":[{\"name\":\"TypeAssertion\",\"kind\":\"TypeAssertion\",\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"Number\"},{\"name\":\"format\",\"type\":\"string\",\"value\":\"\"}]}]}]}"
+      }
+    },
+    "type": "timeSeriesView-v1"
+  },
+  {
+    "uniqueIdentifier": "a1f0c3d2-0005-4c1e-9a10-000000000005",
+    "payload": {
+      "name": "Negative net sales",
+      "parentObject": {
+        "targetUniqueIdentifier": "a1f0c3d2-0003-4c1e-9a10-000000000003"
+      },
+      "parentContainer": {
+        "targetUniqueIdentifier": "a1f0c3d2-0001-4c1e-9a10-000000000001"
+      },
+      "definition": {
+        "type": "Rule",
+        "instance": "{\"templateId\":\"AttributeTrigger\",\"templateVersion\":\"1.1\",\"steps\":[{\"name\":\"ScalarSelectStep\",\"id\":\"b2e1d4c3-0003-4d2f-8b21-000000000003\",\"rows\":[{\"name\":\"AttributeSelector\",\"kind\":\"Attribute\",\"arguments\":[{\"kind\":\"AttributeReference\",\"type\":\"complex\",\"arguments\":[{\"name\":\"entityId\",\"type\":\"string\",\"value\":\"a1f0c3d2-0004-4c1e-9a10-000000000004\"}],\"name\":\"attribute\"}]}]},{\"name\":\"ScalarDetectStep\",\"id\":\"b2e1d4c3-0004-4d2f-8b21-000000000004\",\"rows\":[{\"name\":\"NumberBecomes\",\"kind\":\"NumberBecomes\",\"arguments\":[{\"name\":\"op\",\"type\":\"string\",\"value\":\"BecomesLessThan\"},{\"name\":\"value\",\"type\":\"number\",\"value\":0.0}]},{\"name\":\"OccurrenceOption\",\"kind\":\"EachTime\",\"arguments\":[]}]},{\"name\":\"ActStep\",\"id\":\"b2e1d4c3-0005-4d2f-8b21-000000000005\",\"rows\":[{\"name\":\"EmailBinding\",\"kind\":\"EmailMessage\",\"arguments\":[{\"name\":\"messageLocale\",\"type\":\"string\",\"value\":\"\"},{\"name\":\"sentTo\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"admin@contoso.onmicrosoft.com\"}]},{\"name\":\"copyTo\",\"type\":\"array\",\"values\":[]},{\"name\":\"bCCTo\",\"type\":\"array\",\"values\":[]},{\"name\":\"subject\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"DQ alert: negative net sales in order stream\"}]},{\"name\":\"headline\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"Order with negative net_sales_eur\"}]},{\"name\":\"optionalMessage\",\"type\":\"array\",\"values\":[{\"type\":\"string\",\"value\":\"Streaming DQ rule negative_net_sales fired. Check eh_telemetry dq_stream_violations().\"}]},{\"name\":\"additionalInformation\",\"type\":\"array\",\"values\":[]}]}]}]}",
+        "settings": {
+          "shouldRun": false,
+          "shouldApplyRuleOnUpdate": false
+        }
+      }
+    },
+    "type": "timeSeriesView-v1"
+  }
+]

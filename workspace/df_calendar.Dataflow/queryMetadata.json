@@ -1,0 +1,22 @@
+{
+  "formatVersion": "202502",
+  "computeEngineSettings": {
+    "allowFastCopy": true,
+    "maxConcurrency": 1
+  },
+  "name": "df_calendar",
+  "queryGroups": [],
+  "documentLocale": "en-US",
+  "gatewayObjectId": null,
+  "queriesMetadata": {
+    "calendar": {
+      "queryId": "4f2b2a6e-6a43-4d0f-9a65-1c1c1f0d9a01",
+      "queryName": "calendar",
+      "loadEnabled": true
+    }
+  },
+  "connections": [],
+  "fastCombine": false,
+  "allowNativeQueries": true,
+  "skipAutomaticTypeAndHeaderDetection": false
+}

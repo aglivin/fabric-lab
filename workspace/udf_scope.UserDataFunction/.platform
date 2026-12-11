@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "UserDataFunction",
+    "displayName": "udf_scope"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "d3d2611d-08b2-539b-8399-396870e7a976"
+  }
+}

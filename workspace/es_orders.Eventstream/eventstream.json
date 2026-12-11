@@ -1,0 +1,111 @@
+{
+  "sources": [
+    {
+      "name": "orders_endpoint",
+      "type": "CustomEndpoint",
+      "properties": {}
+    }
+  ],
+  "destinations": [
+    {
+      "name": "eh_orders_raw",
+      "type": "Eventhouse",
+      "properties": {
+        "dataIngestionMode": "ProcessedIngestion",
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "itemId": "00000000-0000-0000-0000-000000000004",
+        "databaseName": "eh_telemetry",
+        "tableName": "orders_raw",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "es_orders-stream"
+        }
+      ]
+    },
+    {
+      "name": "act_negative_sales",
+      "type": "Activator",
+      "properties": {
+        "workspaceId": "00000000-0000-0000-0000-000000000000",
+        "itemId": "50ca2456-3454-56f1-928f-b194b3c905f5",
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "negative_sales"
+        }
+      ]
+    }
+  ],
+  "streams": [
+    {
+      "name": "es_orders-stream",
+      "type": "DefaultStream",
+      "properties": {},
+      "inputNodes": [
+        {
+          "name": "orders_endpoint"
+        }
+      ]
+    },
+    {
+      "name": "negative_sales",
+      "type": "DerivedStream",
+      "properties": {
+        "inputSerialization": {
+          "type": "Json",
+          "properties": {
+            "encoding": "UTF8"
+          }
+        }
+      },
+      "inputNodes": [
+        {
+          "name": "filter_negative_sales"
+        }
+      ]
+    }
+  ],
+  "operators": [
+    {
+      "name": "filter_negative_sales",
+      "type": "Filter",
+      "inputNodes": [
+        {
+          "name": "es_orders-stream"
+        }
+      ],
+      "properties": {
+        "conditions": [
+          {
+            "column": {
+              "expressionType": "ColumnReference",
+              "node": null,
+              "columnName": "net_sales_eur",
+              "columnPathSegments": []
+            },
+            "operatorType": "LessThan",
+            "value": {
+              "expressionType": "Literal",
+              "dataType": "Float",
+              "value": "0"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "compatibilityLevel": "1.0"
+}

@@ -1,0 +1,13 @@
+orders_5m
+| where event_time > ago(1d)
+| summarize net_sales_eur = sum(net_sales_eur) by company_code, bin(event_time, 1h)
+| render timechart
+
+dq_stream_violations(1h)
+| summarize violations = count() by violation, company_code
+| order by violations desc
+
+orders_stream
+| where event_time > ago(15m)
+| summarize last_event = max(event_time), orders = count() by company_code
+| extend minutes_since_last = datetime_diff("minute", now(), last_event)

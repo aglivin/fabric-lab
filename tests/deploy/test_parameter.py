@@ -10,8 +10,7 @@ sys.path.insert(0, str(ROOT / "deploy"))
 
 import deploy  # noqa: E402
 
-GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
-TENANT_ID = "6f6343d0-358e-4001-990f-296c3a8f588c"
+PLACEHOLDER = re.compile(r"00000000-0000-0000-0000-0000000000[0-9a-fA-F]{2}")
 TARGET_ENVIRONMENTS = ("test", "prod")
 
 
@@ -24,8 +23,8 @@ def workspace_guids():
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        found.update(g.lower() for g in GUID.findall(text))
-    return found - {TENANT_ID}
+        found.update(g.lower() for g in PLACEHOLDER.findall(text))
+    return found
 
 
 def parameter_entries():

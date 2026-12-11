@@ -1,0 +1,49 @@
+table TR_AUTH_PERMISSIONS
+	isHidden
+
+	column 'Permission-ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Permission-ID
+
+	column 'User-ID'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: User-ID
+
+	column Restriction
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Restriction
+
+	column Criterion
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Criterion
+
+	column Operator
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Operator
+
+	column 'First Value'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: First Value
+
+	column 'Second Values'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Second Values
+
+	column Comment
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Comment
+
+	partition TR_AUTH_PERMISSIONS = entity
+		mode: directLake
+		source
+			entityName: TR_AUTH_PERMISSIONS
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'

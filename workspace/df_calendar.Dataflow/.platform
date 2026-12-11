@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Dataflow",
+    "displayName": "df_calendar"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b7a75da9-2ea5-5216-9b3e-299105eafc5e"
+  }
+}

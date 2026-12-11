@@ -1,0 +1,11 @@
+{
+  "executableFile": "main.py",
+  "defaultLakehouseArtifactId": "00000000-0000-0000-0000-000000000003",
+  "mainClass": "",
+  "additionalLakehouseIds": [],
+  "retryPolicy": null,
+  "commandLineArguments": "lh_gold sales sales_agg dq_kpi dq_result",
+  "additionalLibraryUris": [],
+  "language": "Python",
+  "environmentArtifactId": null
+}

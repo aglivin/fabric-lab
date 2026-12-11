@@ -1,0 +1,47 @@
+table dq_kpi
+
+	measure RecordsChecked = SUM ( dq_kpi[records_checked] )
+		formatString: #,0
+
+	measure RecordsFailed = SUM ( dq_kpi[records_failed] )
+		formatString: #,0
+
+	measure PassRate = 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] )
+		formatString: 0.00%
+
+	column run_date
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: run_date
+
+	column company_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: company_code
+
+	column rule_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rule_type
+
+	column records_checked
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: records_checked
+
+	column records_failed
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: records_failed
+
+	column pass_rate
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: pass_rate
+
+	partition dq_kpi = entity
+		mode: directLake
+		source
+			entityName: dq_kpi
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'

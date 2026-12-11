@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/graphqlApi/definition/1.0.0/schema.json",
+  "datasources": [
+    {
+      "objects": [
+        {
+          "actions": {
+            "Query": "Enabled"
+          },
+          "fieldMappings": {
+            "order_month": "order_month",
+            "company_code": "company_code",
+            "sales_org": "sales_org",
+            "sales_office": "sales_office",
+            "quantity_kg": "quantity_kg",
+            "net_sales_eur": "net_sales_eur"
+          },
+          "graphqlType": "SalesAgg",
+          "relationships": [],
+          "sourceObject": "dbo.V_SALES_AGG",
+          "sourceObjectType": "View"
+        },
+        {
+          "actions": {
+            "Query": "Enabled"
+          },
+          "fieldMappings": {
+            "run_date": "run_date",
+            "company_code": "company_code",
+            "rule_type": "rule_type",
+            "records_checked": "records_checked",
+            "records_failed": "records_failed",
+            "pass_rate": "pass_rate"
+          },
+          "graphqlType": "DqKpi",
+          "relationships": [],
+          "sourceObject": "dbo.V_DQ_KPI",
+          "sourceObjectType": "View"
+        }
+      ],
+      "sourceItemId": "00000000-0000-0000-0000-000000000005",
+      "sourceType": "Warehouse",
+      "sourceWorkspaceId": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
