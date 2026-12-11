@@ -231,3 +231,13 @@ def test_refreshing_session_renews_expiring_token(monkeypatch):
     session.request("GET", "u")
     assert session.headers["Authorization"] == "Bearer b"
     assert credential.get_token.call_count == 2
+
+
+def test_run_pipeline_tolerates_security_sync_failure(monkeypatch):
+    import seed_env
+
+    monkeypatch.setattr(seed_env.run_item, "find_item", lambda *args: "item")
+    monkeypatch.setattr(seed_env.run_item, "start_job", lambda *args: "loc")
+    failed = {"status": "Failed", "failureReason": {"message": "Operation on target security_sync failed: x"}}
+    monkeypatch.setattr(seed_env.run_item, "wait_for_job", lambda *args, **kwargs: failed)
+    assert seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=lambda _: None) is failed
