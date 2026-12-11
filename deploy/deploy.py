@@ -1,4 +1,6 @@
 import argparse
+import re
+import time
 import sys
 from pathlib import Path
 
@@ -18,6 +20,29 @@ ITEM_TYPES = [
     "GraphQLApi",
 ]
 PARAMETER_FILE = Path(__file__).with_name("parameter.yml")
+COOLDOWN_PATTERN = re.compile(r"DeployCooldownBlock.*?wait (\d+) second", re.DOTALL)
+COOLDOWN_MARGIN_SECONDS = 5
+MAX_COOLDOWN_RETRIES = 4
+
+
+def cooldown_seconds(error):
+    causes = [cause for _, cause in getattr(error, "errors", [])] or [error]
+    waits = [COOLDOWN_PATTERN.search(str(cause)) for cause in causes]
+    if not all(waits):
+        return None
+    return max(int(match.group(1)) for match in waits)
+
+
+def publish_with_cooldown_retry(publish, workspace):
+    for _ in range(MAX_COOLDOWN_RETRIES):
+        try:
+            return publish(workspace)
+        except Exception as error:
+            wait = cooldown_seconds(error)
+            if wait is None:
+                raise
+            time.sleep(wait + COOLDOWN_MARGIN_SECONDS)
+    return publish(workspace)
 
 
 def parse_args(argv=None):
@@ -40,7 +65,7 @@ def deploy(environment, workspace_id, repo_dir):
         token_credential=AzureCliCredential(),
         parameter_file_path=str(PARAMETER_FILE),
     )
-    publish_all_items(workspace)
+    publish_with_cooldown_retry(publish_all_items, workspace)
     unpublish_all_orphan_items(workspace)
 
 

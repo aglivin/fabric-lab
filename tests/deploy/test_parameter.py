@@ -59,3 +59,43 @@ def test_parse_args_rejects_unknown_environment():
 def test_parse_args_requires_workspace_id():
     with pytest.raises(SystemExit):
         deploy.parse_args(["--environment", "dev"])
+
+
+def test_cooldown_wait_seconds_parsed_from_error():
+    error = RuntimeError("Error Code: DeployCooldownBlock. Error Message: Please wait 78 second(s) before publishing again.")
+    assert deploy.cooldown_seconds(error) == 78
+
+
+def test_cooldown_wait_none_for_other_errors():
+    assert deploy.cooldown_seconds(RuntimeError("MetadataValidationError")) is None
+
+
+def test_publish_retries_after_cooldown(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def publish(workspace):
+        calls.append(workspace)
+        if len(calls) == 1:
+            raise RuntimeError("DeployCooldownBlock. Please wait 3 second(s) before publishing again.")
+
+    monkeypatch.setattr(deploy.time, "sleep", sleeps.append)
+    deploy.publish_with_cooldown_retry(publish, "ws")
+    assert len(calls) == 2
+    assert sleeps == [8]
+
+
+class FakePublishError(Exception):
+    def __init__(self, errors):
+        super().__init__("Failed to publish item(s)")
+        self.errors = errors
+
+
+def test_cooldown_read_from_aggregated_publish_error():
+    error = FakePublishError([("udf_a", RuntimeError("DeployCooldownBlock. Please wait 78 second(s)")), ("udf_b", RuntimeError("DeployCooldownBlock. Please wait 12 second(s)"))])
+    assert deploy.cooldown_seconds(error) == 78
+
+
+def test_no_retry_when_any_failure_is_not_cooldown():
+    error = FakePublishError([("udf_a", RuntimeError("DeployCooldownBlock. Please wait 78 second(s)")), ("nb", RuntimeError("MetadataValidationError"))])
+    assert deploy.cooldown_seconds(error) is None
