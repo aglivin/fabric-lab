@@ -44,6 +44,6 @@ table TR_AUTH_PERMISSIONS
 	partition TR_AUTH_PERMISSIONS = entity
 		mode: directLake
 		source
-			entityName: TR_AUTH_PERMISSIONS
+			entityName: tr_auth_permissions
 			schemaName: dbo
 			expressionSource: 'DirectLake - lh_gold'

@@ -18,11 +18,11 @@ WHERE LOWER(ud.upn) = LOWER(?) AND g.[Usergroup] = 'g-controlling-all'
 """
 
 
-@udf.connection(argName="warehouse", alias="wh_gold")
-@udf.context(argName="context")
+@udf.connection(argName="warehouse", alias="whgold")
+@udf.context(argName="ctx")
 @udf.function()
-def my_scope(warehouse: fn.FabricSqlConnection, context: fn.UserDataFunctionContext) -> dict:
-    upn = context.executing_user["PreferredUsername"]
+def my_scope(warehouse: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext) -> dict:
+    upn = ctx.executing_user["PreferredUsername"]
     connection = warehouse.connect()
     cursor = connection.cursor()
     cursor.execute(BYPASS_QUERY, upn)

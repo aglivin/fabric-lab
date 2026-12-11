@@ -1,3 +1,7 @@
+DROP SECURITY POLICY IF EXISTS sec.scope_policy;
+DROP FUNCTION IF EXISTS sec.fn_scope;
+GO
+
 DROP TABLE IF EXISTS dbo.sales;
 CREATE TABLE dbo.sales AS
 SELECT order_id, order_date, company_code, sales_org, sales_office, customer_id, material_id,
@@ -34,19 +38,19 @@ DROP TABLE IF EXISTS sec.TR_AUTH_PERMISSIONS;
 CREATE TABLE sec.TR_AUTH_PERMISSIONS AS
 SELECT [Permission-ID], [User-ID], [Restriction], [Criterion], [Operator], [First Value],
        [Second Values], [Comment]
-FROM lh_gold.dbo.TR_AUTH_PERMISSIONS;
+FROM lh_gold.dbo.tr_auth_permissions;
 GO
 
 DROP TABLE IF EXISTS sec.TR_AUTH_PERMISSIONS_FACT_VIEW;
 CREATE TABLE sec.TR_AUTH_PERMISSIONS_FACT_VIEW AS
 SELECT [Usergroup], [FactView], [Comment]
-FROM lh_gold.dbo.TR_AUTH_PERMISSIONS_FACT_VIEW;
+FROM lh_gold.dbo.tr_auth_permissions_fact_view;
 GO
 
 DROP TABLE IF EXISTS sec.TR_AUTH_PERMISSIONS_USER_USERGROUPS;
 CREATE TABLE sec.TR_AUTH_PERMISSIONS_USER_USERGROUPS AS
 SELECT [User], [Usergroup]
-FROM lh_gold.dbo.TR_AUTH_PERMISSIONS_USER_USERGROUPS;
+FROM lh_gold.dbo.tr_auth_permissions_user_usergroups;
 GO
 
 DROP TABLE IF EXISTS sec.user_directory;

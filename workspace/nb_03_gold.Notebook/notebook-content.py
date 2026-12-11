@@ -35,8 +35,18 @@ spark.conf.set("spark.databricks.delta.properties.defaults.minReaderVersion", "2
 spark.conf.set("spark.databricks.delta.properties.defaults.minWriterVersion", "5")
 
 
+COLUMN_MAPPING_CONFS = [
+    "spark.databricks.delta.properties.defaults.columnMapping.mode",
+    "spark.databricks.delta.properties.defaults.minReaderVersion",
+    "spark.databricks.delta.properties.defaults.minWriterVersion",
+]
+
+spark.sql(f"DROP MATERIALIZED LAKE VIEW IF EXISTS {gold}.dbo.mlv_sales_by_company")
+
+
 def write_gold(frame, table: str) -> None:
-    frame.write.mode("overwrite").option("overwriteSchema", True).saveAsTable(f"{gold}.dbo.{table}")
+    spark.sql(f"DROP TABLE IF EXISTS {gold}.dbo.{table}")
+    frame.write.mode("overwrite").saveAsTable(f"{gold}.dbo.{table}")
 
 # METADATA ********************
 
@@ -106,6 +116,18 @@ for table in [
 
 # CELL ********************
 
+for conf in COLUMN_MAPPING_CONFS:
+    spark.conf.unset(conf)
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 # MAGIC %%sql
 # MAGIC CREATE MATERIALIZED LAKE VIEW IF NOT EXISTS lh_gold.dbo.mlv_sales_by_company
 # MAGIC (
@@ -118,8 +140,6 @@ for table in [
 # MAGIC        SUM(material_margin_eur) AS material_margin_eur
 # MAGIC FROM lh_gold.dbo.sales_agg
 # MAGIC GROUP BY company_code, order_month;
-# MAGIC
-# MAGIC REFRESH MATERIALIZED LAKE VIEW lh_gold.dbo.mlv_sales_by_company FULL;
 
 # METADATA ********************
 

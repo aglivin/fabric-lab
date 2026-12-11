@@ -14,6 +14,6 @@ table TR_AUTH_PERMISSIONS_USER_USERGROUPS
 	partition TR_AUTH_PERMISSIONS_USER_USERGROUPS = entity
 		mode: directLake
 		source
-			entityName: TR_AUTH_PERMISSIONS_USER_USERGROUPS
+			entityName: tr_auth_permissions_user_usergroups
 			schemaName: dbo
 			expressionSource: 'DirectLake - lh_gold'

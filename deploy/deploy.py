@@ -12,7 +12,6 @@ ITEM_TYPES = [
     "SemanticModel",
     "Report",
     "Eventstream",
-    "Reflex",
     "UserDataFunction",
     "GraphQLApi",
 ]

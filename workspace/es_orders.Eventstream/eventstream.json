@@ -28,25 +28,6 @@
           "name": "es_orders-stream"
         }
       ]
-    },
-    {
-      "name": "act_negative_sales",
-      "type": "Activator",
-      "properties": {
-        "workspaceId": "00000000-0000-0000-0000-000000000000",
-        "itemId": "50ca2456-3454-56f1-928f-b194b3c905f5",
-        "inputSerialization": {
-          "type": "Json",
-          "properties": {
-            "encoding": "UTF8"
-          }
-        }
-      },
-      "inputNodes": [
-        {
-          "name": "negative_sales"
-        }
-      ]
     }
   ],
   "streams": [

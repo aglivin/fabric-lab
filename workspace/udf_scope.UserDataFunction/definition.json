@@ -3,7 +3,7 @@
   "runtime": "PYTHON",
   "connectedDataSources": [
     {
-      "alias": "wh_gold",
+      "alias": "whgold",
       "artifactId": "00000000-0000-0000-0000-000000000005",
       "artifactType": "Warehouse",
       "workspaceId": "00000000-0000-0000-0000-000000000000"
