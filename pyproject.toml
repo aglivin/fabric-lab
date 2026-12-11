@@ -1,0 +1,15 @@
+[project]
+name = "fabric-lab"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pandas", "pyarrow"]
+
+[dependency-groups]
+dev = ["pytest", "duckdb", "pandas", "pyarrow"]
+
+[tool.pytest.ini_options]
+testpaths = ["datagen/tests", "tests"]
+pythonpath = ["."]
+
+[tool.setuptools]
+packages = ["datagen"]

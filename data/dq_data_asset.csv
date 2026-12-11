@@ -1,0 +1,7 @@
+asset_id,asset_name,domain_id
+A0,sales,D0
+A1,sales_agg,D0
+A2,customer,D2
+A3,material,D2
+A4,cost_center,D1
+A5,dq_result,D1

@@ -1,0 +1,12 @@
+Usergroup,FactView,Comment
+g-sales-at,V_SALES,g-sales-at may open V_SALES
+g-sales-at,V_SALES_AGG,g-sales-at may open V_SALES_AGG
+g-sales-de,V_SALES,g-sales-de may open V_SALES
+g-sales-de,V_SALES_AGG,g-sales-de may open V_SALES_AGG
+g-controlling-all,V_SALES,g-controlling-all may open V_SALES
+g-controlling-all,V_SALES_AGG,g-controlling-all may open V_SALES_AGG
+g-controlling-all,V_DQ_RESULT,g-controlling-all may open V_DQ_RESULT
+g-controlling-all,V_DQ_KPI,g-controlling-all may open V_DQ_KPI
+g-dq-stewards,V_DQ_RESULT,g-dq-stewards may open V_DQ_RESULT
+g-dq-stewards,V_DQ_KPI,g-dq-stewards may open V_DQ_KPI
+g-viewers,V_SALES_AGG,g-viewers may open V_SALES_AGG
