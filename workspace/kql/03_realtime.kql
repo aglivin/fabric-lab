@@ -1,7 +1,7 @@
 .create-merge table orders_rt (
     event_type: string,
     order_id: string,
-    event_time: datetime,
+    event_time: string,
     company_code: string,
     sales_org: string,
     sales_office: string,
@@ -41,7 +41,7 @@
 orders_rt_transform() {
     orders_rt
     | where event_type == "order"
-    | extend ingested_at = ingestion_time()
+    | extend ingested_at = ingestion_time(), event_time = todatetime(event_time)
     | project
         order_id,
         event_time,
@@ -59,7 +59,7 @@ orders_rt_transform() {
 }
 
 .alter table orders_rt_clean policy update
-    @'[{"IsEnabled": true, "Source": "orders_rt", "Query": "orders_rt_transform()", "IsTransactional": true, "PropagateIngestionProperties": false}]'
+    @'[{"IsEnabled": true, "Source": "orders_rt", "Query": "orders_rt_transform()", "IsTransactional": false, "PropagateIngestionProperties": false}]'
 
 .alter-merge table orders_rt policy retention softdelete = 3d
 
@@ -92,15 +92,15 @@ bicycles_rt_1m(lookback: timespan = 1h) {
     | summarize bikes = sum(No_Bikes), empty_docks = sum(No_Empty_Docks), stations = dcount(BikepointID) by Neighbourhood, minute
 }
 
-.create-or-alter function with (folder = "realtime", docstring = "Minutes where net sales per company code are anomalous")
-orders_rt_spikes(lookback: timespan = 6h, threshold: real = 2.5) {
-    orders_rt_1m
-    | where event_minute > ago(lookback)
-    | make-series net_sales_eur = sum(net_sales_eur) default = 0 on event_minute from ago(lookback) to now() step 1m by company_code
-    | extend (anomaly, score, baseline) = series_decompose_anomalies(net_sales_eur, threshold)
-    | mv-expand event_minute to typeof(datetime), net_sales_eur to typeof(real), anomaly to typeof(int), score to typeof(real), baseline to typeof(real)
-    | where anomaly == 1
-    | project company_code, event_minute, net_sales_eur, baseline, score
+.create-or-alter function with (folder = "realtime", docstring = "Minutes where net sales per company code exceed factor times the median minute of the lookback")
+orders_rt_spikes(lookback: timespan = 6h, factor: real = 3.0) {
+    let per_minute = orders_rt_1m
+        | where event_minute > ago(lookback)
+        | summarize net_sales_eur = sum(net_sales_eur), orders = sum(orders) by company_code, event_minute;
+    per_minute
+    | join kind=inner (per_minute | summarize baseline = percentile(net_sales_eur, 50) by company_code) on company_code
+    | where net_sales_eur > factor * baseline
+    | project company_code, event_minute, net_sales_eur, orders, baseline, ratio = net_sales_eur / baseline
 }
 
 .create-or-alter function with (folder = "realtime", docstring = "Freshness of the order stream per company code")

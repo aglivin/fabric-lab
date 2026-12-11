@@ -75,6 +75,8 @@ uv run python ops/stream_producer.py --count 3 --dry-run
 - Get the connection string in the Eventstream UI: custom endpoint source → *Event Hub* protocol → *Keys* → connection string (primary key). It contains `EntityPath`.
 - The script reads the connection string only from `FABRIC_ES_CONNECTION_STRING`. It has no CLI option and reads no file. Store the value in the macOS Keychain or a CI secret, never in `.env` or the repo.
 - `--rate` is events per second, `--count` the number of events, `--spike-every N` makes every Nth order 10 times larger so the spike function and the Activator rule fire.
+- Demo run: `--rate 2 --count 180`, then a burst `--rate 20 --count 500 --spike-every 3`, then `--rate 2 --count 120`. `orders_rt_spikes()` flags a company-minute above 3x the median minute of the lookback; normal minutes (about 120 orders/min) are not flagged, the burst minute is (ratio 13 to 33).
+- The Eventstream writes to the KQL database `eh_telemetry` (item id from `parameter.yml`), not `kqldb_telemetry`; apply `workspace/kql/03_realtime.kql` there.
 - Limits: Eventstream throughput level `Low` (set in `eventstreamProperties.json`); event size up to 1 MB; retention 1 day. The producer sends one event per batch, which is enough for a demo rate of tens of events per second.
 - Rotate the key in the Eventstream UI if it leaks; the producer picks up the new value on the next run.
 
