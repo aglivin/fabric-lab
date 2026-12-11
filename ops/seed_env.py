@@ -70,7 +70,7 @@ def connect(server, database, credential):
     import mssql_python
 
     connection_string = f"Server={server},1433;Database={database};Encrypt=yes;"
-    return mssql_python.connect(connection_string, attrs_before={SQL_COPT_SS_ACCESS_TOKEN: sql_token_struct(credential)})
+    return mssql_python.connect(connection_string, autocommit=True, attrs_before={SQL_COPT_SS_ACCESS_TOKEN: sql_token_struct(credential)})
 
 
 def apply_sql_files(connection, sql_dir):
