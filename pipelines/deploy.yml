@@ -1,0 +1,51 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - workspace
+      - deploy
+      - pipelines/deploy.yml
+
+pr: none
+
+variables:
+  - template: pool.yml
+  - name: serviceConnection
+    value: sc-fabric-lab-cicd
+
+pool:
+  name: ${{ variables.agentPool }}
+  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+    vmImage: ${{ variables.vmImage }}
+
+stages:
+  - ${{ each stage in split('test,prod', ',') }}:
+    - stage: ${{ stage }}
+      displayName: Deploy ${{ stage }}
+      variables:
+        - group: fabric-lab-${{ stage }}
+      jobs:
+        - deployment: publish
+          displayName: fabric-cicd publish to ${{ stage }}
+          environment: ${{ stage }}
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - checkout: self
+                  - template: setup-tools.yml
+                  - task: AzureCLI@2
+                    displayName: deploy.py ${{ stage }}
+                    inputs:
+                      azureSubscription: ${{ variables.serviceConnection }}
+                      scriptType: bash
+                      scriptLocation: inlineScript
+                      inlineScript: |
+                        set -euo pipefail
+                        az account show --query "{tenant:tenantId, user:user.name}" -o table
+                        uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
+                          --environment "$(FABRIC_ENVIRONMENT)" \
+                          --workspace-id "$(FABRIC_WS_ID)" \
+                          --repo-dir workspace

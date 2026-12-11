@@ -1,0 +1,35 @@
+parameters:
+  - name: terraform
+    type: boolean
+    default: false
+  - name: terraformVersion
+    type: string
+    default: 1.16.4
+
+steps:
+  - bash: |
+      set -euo pipefail
+      if ! command -v uv >/dev/null 2>&1; then
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        echo "##vso[task.prependpath]$HOME/.local/bin"
+      fi
+    displayName: Install uv
+
+  - ${{ if parameters.terraform }}:
+    - bash: |
+        set -euo pipefail
+        if command -v terraform >/dev/null 2>&1; then
+          exit 0
+        fi
+        os=$(uname -s | tr '[:upper:]' '[:lower:]')
+        arch=$(uname -m)
+        case "$arch" in
+          x86_64) arch=amd64 ;;
+          aarch64|arm64) arch=arm64 ;;
+        esac
+        dir="$(Agent.ToolsDirectory)/terraform/${{ parameters.terraformVersion }}"
+        mkdir -p "$dir"
+        curl -fsSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${{ parameters.terraformVersion }}/terraform_${{ parameters.terraformVersion }}_${os}_${arch}.zip"
+        unzip -o /tmp/terraform.zip -d "$dir"
+        echo "##vso[task.prependpath]$dir"
+      displayName: Install terraform
