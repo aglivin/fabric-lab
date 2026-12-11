@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "table_detail",
+  "position": {
+    "x": 20,
+    "y": 490,
+    "z": 1000,
+    "height": 210,
+    "width": 1240,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "rule_type"
+                }
+              },
+              "queryRef": "dq_kpi.rule_type",
+              "nativeQueryRef": "rule_type"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "RecordsChecked"
+                }
+              },
+              "queryRef": "dq_kpi.RecordsChecked",
+              "nativeQueryRef": "RecordsChecked"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "RecordsFailed"
+                }
+              },
+              "queryRef": "dq_kpi.RecordsFailed",
+              "nativeQueryRef": "RecordsFailed"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "PassRate"
+                }
+              },
+              "queryRef": "dq_kpi.PassRate",
+              "nativeQueryRef": "PassRate"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top rule types by failures'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

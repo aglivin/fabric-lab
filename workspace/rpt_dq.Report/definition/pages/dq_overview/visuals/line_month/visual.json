@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "line_month",
+  "position": {
+    "x": 450,
+    "y": 250,
+    "z": 1000,
+    "height": 230,
+    "width": 810,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "run_month"
+                }
+              },
+              "queryRef": "dq_kpi.run_month",
+              "nativeQueryRef": "run_month"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "PassRate"
+                }
+              },
+              "queryRef": "dq_kpi.PassRate",
+              "nativeQueryRef": "PassRate"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dq_kpi"
+                  }
+                },
+                "Property": "run_month"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pass rate by month'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

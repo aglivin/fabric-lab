@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "table_detail",
+  "position": {
+    "x": 20,
+    "y": 490,
+    "z": 1000,
+    "height": 210,
+    "width": 1240,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales"
+                    }
+                  },
+                  "Property": "sales_office"
+                }
+              },
+              "queryRef": "sales.sales_office",
+              "nativeQueryRef": "sales_office"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales"
+                    }
+                  },
+                  "Property": "NetSales"
+                }
+              },
+              "queryRef": "sales.NetSales",
+              "nativeQueryRef": "NetSales"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales"
+                    }
+                  },
+                  "Property": "MaterialMargin"
+                }
+              },
+              "queryRef": "sales.MaterialMargin",
+              "nativeQueryRef": "MaterialMargin"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales"
+                    }
+                  },
+                  "Property": "QuantityKg"
+                }
+              },
+              "queryRef": "sales.QuantityKg",
+              "nativeQueryRef": "QuantityKg"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sales by sales office'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

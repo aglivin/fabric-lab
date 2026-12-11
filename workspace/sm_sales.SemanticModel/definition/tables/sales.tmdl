@@ -6,6 +6,11 @@ table sales
 	measure QuantityKg = SUM ( sales[quantity_kg] )
 		formatString: #,0.0
 
+	measure RowCount = COUNTROWS ( sales )
+		formatString: #,0
+
+	measure CurrentUser = USERPRINCIPALNAME ()
+
 	measure CostOfSales = IF ( [CanSeeCostOfSales], SUM ( sales[cost_of_sales_eur] ) )
 		formatString: #,0.00
 
@@ -54,6 +59,12 @@ table sales
 		dataType: dateTime
 		summarizeBy: none
 		sourceColumn: order_date
+
+	column order_month
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: order_month
 
 	column company_code
 		dataType: string

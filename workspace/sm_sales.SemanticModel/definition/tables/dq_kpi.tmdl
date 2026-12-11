@@ -9,10 +9,19 @@ table dq_kpi
 	measure PassRate = 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] )
 		formatString: 0.00%
 
+	measure FailureRate = 1 - [PassRate]
+		formatString: 0.00%
+
 	column run_date
 		dataType: dateTime
 		summarizeBy: none
 		sourceColumn: run_date
+
+	column run_month
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: run_month
 
 	column company_code
 		dataType: string

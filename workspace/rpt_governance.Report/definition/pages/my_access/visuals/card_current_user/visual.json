@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "card_current_user",
+  "position": {
+    "x": 20,
+    "y": 80,
+    "z": 1000,
+    "height": 110,
+    "width": 620,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "sales"
+                    }
+                  },
+                  "Property": "CurrentUser"
+                }
+              },
+              "queryRef": "sales.CurrentUser",
+              "nativeQueryRef": "CurrentUser"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Signed-in user (USERPRINCIPALNAME)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

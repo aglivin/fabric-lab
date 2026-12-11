@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "bar_main",
+  "position": {
+    "x": 20,
+    "y": 250,
+    "z": 1000,
+    "height": 230,
+    "width": 410,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "company_code"
+                }
+              },
+              "queryRef": "dq_kpi.company_code",
+              "nativeQueryRef": "company_code"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dq_kpi"
+                    }
+                  },
+                  "Property": "RecordsFailed"
+                }
+              },
+              "queryRef": "dq_kpi.RecordsFailed",
+              "nativeQueryRef": "RecordsFailed"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dq_kpi"
+                  }
+                },
+                "Property": "RecordsFailed"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Records failed by company'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

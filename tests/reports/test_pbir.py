@@ -10,13 +10,13 @@ from referencing import Registry, Resource
 
 WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
 MODEL = WORKSPACE / "sm_sales.SemanticModel" / "definition" / "tables"
-REPORTS = ["rpt_sales.Report", "rpt_dq.Report"]
+REPORTS = ["rpt_sales.Report", "rpt_dq.Report", "rpt_governance.Report"]
 SCHEMA_HOST = "https://developer.microsoft.com/json-schemas/"
 SCHEMA_RAW = "https://raw.githubusercontent.com/microsoft/json-schemas/main/"
 
 
 def report_files():
-    return sorted(p for r in REPORTS for p in (WORKSPACE / r).rglob("*.json")) + sorted(
+    return sorted(p for r in REPORTS for p in (WORKSPACE / r / "definition").rglob("*.json")) + sorted(
         p for r in REPORTS for p in (WORKSPACE / r).glob(".platform")
     ) + sorted((WORKSPACE / r / "definition.pbir" for r in REPORTS))
 
@@ -116,3 +116,38 @@ def test_every_field_reference_exists_in_tmdl(report):
         for kind, table, name in field_refs(load(visual)):
             assert table in model, f"{visual}: unknown table {table}"
             assert name in model[table][kind], f"{visual}: unknown {kind} {table}[{name}]"
+
+
+VISUAL_TYPES = {
+    "rpt_sales.Report": {"card", "slicer", "clusteredBarChart", "clusteredColumnChart", "lineChart", "tableEx", "pivotTable"},
+    "rpt_dq.Report": {"card", "slicer", "clusteredBarChart", "clusteredColumnChart", "lineChart", "tableEx", "pivotTable"},
+    "rpt_governance.Report": {"card", "tableEx"},
+}
+
+
+def visual_types(report, page=None):
+    pages = WORKSPACE / report / "definition" / "pages"
+    root = pages / page if page else pages
+    return {load(v)["visual"]["visualType"] for v in root.rglob("visual.json")}
+
+
+@pytest.mark.parametrize("report", ["rpt_sales.Report", "rpt_dq.Report"])
+def test_report_has_two_content_pages_with_kpis_charts_and_slicers(report):
+    order = load(WORKSPACE / report / "definition" / "pages" / "pages.json")["pageOrder"]
+    assert len(order) >= 2
+    assert VISUAL_TYPES[report] <= visual_types(report)
+    for page in order[:2]:
+        assert {"card", "slicer", "lineChart"} <= visual_types(report, page)
+
+
+@pytest.mark.parametrize("report", ["rpt_sales.Report", "rpt_dq.Report", "rpt_governance.Report"])
+def test_custom_theme_is_registered_and_present(report):
+    doc = load(WORKSPACE / report / "definition" / "report.json")
+    name = doc["themeCollection"]["customTheme"]["name"]
+    assert (WORKSPACE / report / "StaticResources" / "RegisteredResources" / name).is_file()
+
+
+def test_governance_my_access_page_shows_current_user_and_row_count():
+    measures = {n for k, t, n in field_refs([load(v) for v in (WORKSPACE / "rpt_governance.Report").rglob("visual.json")]) if k == "measure"}
+    assert {"CurrentUser", "RowCount"} <= measures
+    assert "USERPRINCIPALNAME" in (MODEL / "sales.tmdl").read_text()

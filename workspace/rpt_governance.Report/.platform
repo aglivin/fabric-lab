@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "rpt_governance"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2ba33ee5-5a34-4f59-bf20-9fa1816c24bd"
+  }
+}

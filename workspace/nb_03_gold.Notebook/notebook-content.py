@@ -57,12 +57,11 @@ def write_gold(frame, table: str) -> None:
 
 # CELL ********************
 
-sales = spark.table(f"{silver}.dbo.sales").drop("_ingested_at")
+sales = spark.table(f"{silver}.dbo.sales").drop("_ingested_at").withColumn("order_month", F.trunc("order_date", "month"))
 write_gold(sales, "sales")
 
 sales_agg = (
-    sales.withColumn("order_month", F.trunc("order_date", "month"))
-    .groupBy("order_month", "company_code", "sales_org", "sales_office")
+    sales.groupBy("order_month", "company_code", "sales_org", "sales_office")
     .agg(
         F.sum("quantity_kg").alias("quantity_kg"),
         F.sum("net_sales_eur").alias("net_sales_eur"),
@@ -91,6 +90,7 @@ dq_kpi = (
         "pass_rate",
         F.when(F.col("records_checked") > 0, 1 - F.col("records_failed") / F.col("records_checked")).cast("decimal(9,6)"),
     )
+    .withColumn("run_month", F.trunc("run_date", "month"))
 )
 write_gold(dq_result, "dq_result")
 write_gold(dq_kpi, "dq_kpi")
