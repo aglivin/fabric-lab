@@ -53,6 +53,22 @@ resource "azuredevops_build_definition" "deploy" {
   }
 }
 
+resource "azuredevops_build_definition" "pr" {
+  count = var.repo_seeded ? 1 : 0
+
+  project_id      = azuredevops_project.lab.id
+  name            = "fabric-lab-pr"
+  path            = "\\fabric-lab"
+  agent_pool_name = local.pool_name
+
+  repository {
+    repo_type   = "TfsGit"
+    repo_id     = azuredevops_git_repository.lab.id
+    branch_name = local.main_ref
+    yml_path    = "pipelines/pr.yml"
+  }
+}
+
 locals {
   deploy_resources = merge(
     { endpoint = { type = "endpoint", id = azuredevops_serviceendpoint_azurerm.cicd.id } },
@@ -78,4 +94,13 @@ resource "azuredevops_pipeline_authorization" "ci_queue" {
   resource_id = each.value.id
   type        = each.value.type
   pipeline_id = azuredevops_build_definition.ci[0].id
+}
+
+resource "azuredevops_pipeline_authorization" "pr_queue" {
+  for_each = var.repo_seeded ? local.self_hosted_queue : {}
+
+  project_id  = azuredevops_project.lab.id
+  resource_id = each.value.id
+  type        = each.value.type
+  pipeline_id = azuredevops_build_definition.pr[0].id
 }

@@ -123,3 +123,27 @@ def test_every_platform_file_belongs_to_item_folder():
 def test_platform_files_are_valid_json():
     for folder in item_folders():
         json.loads((folder / ".platform").read_text())
+
+
+MIRROR = ROOT / ".github" / "workflows" / "mirror-ado.yml"
+
+
+def mirror_workflow():
+    return yaml.safe_load(MIRROR.read_text())
+
+
+def test_mirror_runs_on_push_to_main():
+    assert mirror_workflow()[True]["push"]["branches"] == ["main"]
+
+
+def test_mirror_actions_are_sha_pinned():
+    for job in mirror_workflow()["jobs"].values():
+        for step in job["steps"]:
+            if "uses" in step:
+                assert SHA_PINNED.match(step["uses"].split(" ")[0]), step["uses"]
+
+
+def test_mirror_push_is_plain_without_force():
+    script = " ".join(step.get("run", "") for step in mirror_workflow()["jobs"]["mirror"]["steps"])
+    assert "git" in script and " push " in script
+    assert "--force" not in script and "+refs" not in script

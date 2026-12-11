@@ -25,5 +25,6 @@ output "pipeline_ids" {
   value = {
     ci     = one(azuredevops_build_definition.ci[*].id)
     deploy = one(azuredevops_build_definition.deploy[*].id)
+    pr     = one(azuredevops_build_definition.pr[*].id)
   }
 }

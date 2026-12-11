@@ -48,7 +48,7 @@ resource "azuredevops_branch_policy_min_reviewers" "main" {
   }
 }
 
-resource "azuredevops_branch_policy_build_validation" "main_ci" {
+resource "azuredevops_branch_policy_build_validation" "main_pr" {
   count = var.repo_seeded ? 1 : 0
 
   project_id = azuredevops_project.lab.id
@@ -56,8 +56,8 @@ resource "azuredevops_branch_policy_build_validation" "main_ci" {
   blocking   = true
 
   settings {
-    display_name        = "CI"
-    build_definition_id = azuredevops_build_definition.ci[0].id
+    display_name        = "PR validation"
+    build_definition_id = azuredevops_build_definition.pr[0].id
     valid_duration      = 720
 
     scope {
@@ -65,5 +65,33 @@ resource "azuredevops_branch_policy_build_validation" "main_ci" {
       repository_ref = local.main_ref
       match_type     = "Exact"
     }
+  }
+}
+
+data "azuredevops_group" "contributors" {
+  project_id = azuredevops_project.lab.id
+  name       = "Contributors"
+}
+
+resource "azuredevops_service_principal_entitlement" "mirror" {
+  origin_id            = local.cicd_object_id
+  origin               = "aad"
+  account_license_type = "express"
+}
+
+resource "azuredevops_group_membership" "mirror_contributor" {
+  group   = data.azuredevops_group.contributors.descriptor
+  members = [azuredevops_service_principal_entitlement.mirror.descriptor]
+  mode    = "add"
+}
+
+resource "azuredevops_git_permissions" "mirror_push" {
+  project_id    = azuredevops_project.lab.id
+  repository_id = azuredevops_git_repository.lab.id
+  principal     = azuredevops_service_principal_entitlement.mirror.descriptor
+  permissions = {
+    GenericRead       = "Allow"
+    GenericContribute = "Allow"
+    PolicyExempt      = "Allow"
   }
 }

@@ -5,6 +5,7 @@ locals {
   hosted_pool_name        = "Azure Pipelines"
   pool_name               = coalesce(var.self_hosted_pool_name, local.hosted_pool_name)
   cicd_client_id          = data.terraform_remote_state.bootstrap.outputs.cicd_sp_client_id
+  cicd_object_id          = data.terraform_remote_state.bootstrap.outputs.cicd_sp_object_id
   workspace_ids           = data.terraform_remote_state.fabric.outputs.workspace_ids
   deploy_stages           = toset(["test", "prod"])
   owner                   = one(data.azuredevops_users.owner.users)

@@ -15,11 +15,6 @@ variables:
   - name: serviceConnection
     value: sc-fabric-lab-cicd
 
-pool:
-  name: ${{ variables.agentPool }}
-  ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
-    vmImage: ${{ variables.vmImage }}
-
 stages:
   - ${{ each stage in split('test,prod', ',') }}:
     - stage: ${{ stage }}
@@ -30,6 +25,10 @@ stages:
         - deployment: publish
           displayName: fabric-cicd publish to ${{ stage }}
           environment: ${{ stage }}
+          pool:
+            name: ${{ variables.agentPool }}
+            ${{ if eq(variables.agentPool, 'Azure Pipelines') }}:
+              vmImage: ${{ variables.vmImage }}
           strategy:
             runOnce:
               deploy:

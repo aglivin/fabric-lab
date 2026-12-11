@@ -1,5 +1,14 @@
+resource "fabric_tenant_setting" "git_cross_geo" {
+  count = var.repo_seeded ? 1 : 0
+
+  setting_name = "GitIntegrationCrossGeoTenantSwitch"
+  enabled      = true
+}
+
 resource "fabric_workspace_git" "ado" {
   count = var.repo_seeded ? 1 : 0
+
+  depends_on = [fabric_tenant_setting.git_cross_geo]
 
   workspace_id            = local.workspace_ids["ado"]
   initialization_strategy = "PreferRemote"

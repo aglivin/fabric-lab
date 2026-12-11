@@ -7,12 +7,14 @@
 | Project `fabric-lab` (Git, Agile) | `azuredevops_project.lab` |
 | Repo `fabric-lab` (пустой, зеркало GitHub) | `azuredevops_git_repository.lab` |
 | Право owner обходить policies при push | `azuredevops_git_permissions.owner_bypass` |
-| Branch policies на `main`: build validation (CI), min reviewers (только если `min_reviewers > 0`) | `azuredevops_branch_policy_*` |
+| Branch policies на `main`: build validation (`fabric-lab-pr`), min reviewers (только если `min_reviewers > 0`) | `azuredevops_branch_policy_*` |
+| SP `fabric-lab-cicd` как user ADO (Basic), Contributors, `PolicyExempt` на repo: push зеркала из GitHub | `azuredevops_service_principal_entitlement.mirror`, `azuredevops_git_permissions.mirror_push` |
 | Service connection `sc-fabric-lab-cicd` (WIF, app `fabric-lab-cicd`) | `azuredevops_serviceendpoint_azurerm.cicd` |
 | Environments `test`, `prod`; approval на `prod` | `azuredevops_environment`, `azuredevops_check_approval` |
 | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) | `azuredevops_variable_group` |
-| Pipelines `fabric-lab-ci`, `fabric-lab-deploy` (YAML из `pipelines/`) | `azuredevops_build_definition` |
+| Pipelines `fabric-lab-ci`, `fabric-lab-deploy`, `fabric-lab-pr` (YAML из `pipelines/`) | `azuredevops_build_definition` |
 | Fabric Git integration `ws-novademo-ado` → repo, `/workspace`, `main` | `fabric_workspace_git.ado` |
+| Tenant setting `GitIntegrationCrossGeoTenantSwitch` (ADO org и capacity в разных geo) | `fabric_tenant_setting.git_cross_geo` |
 | Self-hosted pool (опция) | `azuredevops_agent_pool`, `azuredevops_agent_queue` |
 
 ## Аутентификация
@@ -60,7 +62,8 @@
    git -c http.extraheader="AUTHORIZATION: bearer $ADO_TOKEN" push ado --all
    git -c http.extraheader="AUTHORIZATION: bearer $ADO_TOKEN" push ado --tags
    ```
-   Повторять шаг 5 после каждого push в GitHub. Owner имеет `PolicyExempt`, поэтому policies не блокируют push.
+   Шаг 5 нужен только один раз. Дальше workflow `.github/workflows/mirror-ado.yml` делает push `main` в Azure Repos после каждого push в GitHub.
+   Он входит через OIDC как `fabric-lab-cicd`. Push без force: если ADO `main` разошёлся с GitHub, job падает.
 6. Применить devops, фаза 2 (pipelines, policies, authorizations, Fabric Git):
    ```sh
    terraform -chdir=infra/devops apply -var ado_org_name=<org> -var repo_seeded=true
@@ -69,7 +72,9 @@
 
 ## Parallel jobs
 
-Новая org не имеет бесплатных Microsoft-hosted jobs. Есть два пути.
+Org `aglivin-fabric-lab` уже имеет 1 бесплатный Microsoft-hosted job (1800 минут в месяц). Проверка:
+`GET https://dev.azure.com/<org>/_apis/distributedtask/resourceusage?parallelismTag=Private&poolIsHosted=true`.
+Если в новой org `totalCount` = 0, есть два пути.
 
 - Запросить free grant: `https://aka.ms/azpipelines-parallelism-request`. Ответ приходит за 2–3 рабочих дня.
 - Использовать локальный macOS agent:
