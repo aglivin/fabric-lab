@@ -16,6 +16,7 @@ POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 SPARK_BUSY_STATUS = 430
 TOLERATED_FAILED_TARGETS = ("security_sync",)
 TRANSIENT_MARKERS = (str(SPARK_BUSY_STATUS), "Retriable:true")
+GOLD_COUNT_QUERY = "SELECT COUNT(*) FROM lh_gold.dbo.sales"
 SPARK_RETRIES = 3
 SPARK_RETRY_WAIT_SECONDS = 60
 GO_LINE = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
@@ -90,17 +91,25 @@ def refresh_semantic_model(session, workspace_id, name):
     response.raise_for_status()
 
 
+def gold_row_count(connection):
+    cursor = connection.cursor()
+    try:
+        cursor.execute(GOLD_COUNT_QUERY)
+        return cursor.fetchone()[0]
+    except Exception:
+        return 0
+
+
 def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bronze", warehouse="wh_gold", pipeline="pl_daily", model="sm_sales"):
     credential = AzureCliCredential()
     fabric = build_session(credential=credential)
-    lakehouse_id = run_item.find_item(fabric, workspace_id, lakehouse, "Lakehouse")
-    storage = build_session(STORAGE_SCOPE, credential)
-    upload_landing.upload_all(storage, workspace_id, lakehouse_id, data_dir)
-    if not skip_pipeline:
-        run_pipeline_with_retry(fabric, workspace_id, pipeline)
     server = warehouse_server(fabric, workspace_id, warehouse)
     connection = connect(server, warehouse, credential)
     try:
+        if not skip_pipeline and gold_row_count(connection) == 0:
+            lakehouse_id = run_item.find_item(fabric, workspace_id, lakehouse, "Lakehouse")
+            upload_landing.upload_all(build_session(STORAGE_SCOPE, credential), workspace_id, lakehouse_id, data_dir)
+            run_pipeline_with_retry(fabric, workspace_id, pipeline)
         apply_sql_files(connection, sql_dir)
     finally:
         connection.close()

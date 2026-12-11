@@ -241,3 +241,19 @@ def test_run_pipeline_tolerates_security_sync_failure(monkeypatch):
     failed = {"status": "Failed", "failureReason": {"message": "Operation on target security_sync failed: x"}}
     monkeypatch.setattr(seed_env.run_item, "wait_for_job", lambda *args, **kwargs: failed)
     assert seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=lambda _: None) is failed
+
+
+def test_gold_row_count_is_zero_when_table_missing():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = RuntimeError("Invalid object name")
+    assert seed_env.gold_row_count(connection) == 0
+
+
+def test_gold_row_count_reads_count():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.fetchone.return_value = (50000,)
+    assert seed_env.gold_row_count(connection) == 50000
