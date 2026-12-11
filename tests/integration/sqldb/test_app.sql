@@ -1,5 +1,5 @@
 IF SCHEMA_ID('test_app') IS NULL
-    EXEC('CREATE SCHEMA test_app');
+    EXEC('CREATE SCHEMA test_app AUTHORIZATION dbo');
 GO
 
 CREATE OR ALTER PROCEDURE test_app.test_new_request_defaults_to_pending
