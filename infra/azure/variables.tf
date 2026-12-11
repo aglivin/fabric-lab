@@ -38,8 +38,8 @@ variable "budget_contact_email" {
 }
 
 variable "sql_admin_login" {
-  type    = string
-  default = "admin@contoso.onmicrosoft.com"
+  type        = string
+  description = "Lab admin UPN, set in terraform.tfvars"
 }
 
 variable "fabric_stage" {

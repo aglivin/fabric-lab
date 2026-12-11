@@ -18,8 +18,8 @@ variable "repo_name" {
 }
 
 variable "owner_upn" {
-  type    = string
-  default = "admin@contoso.onmicrosoft.com"
+  type        = string
+  description = "Lab admin UPN, set in terraform.tfvars"
 }
 
 variable "repo_seeded" {
