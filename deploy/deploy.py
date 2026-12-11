@@ -7,7 +7,6 @@ from pathlib import Path
 ENVIRONMENTS = ("dev", "test", "prod")
 ITEM_TYPES = [
     "VariableLibrary",
-    "SQLDatabase",
     "CopyJob",
     "Notebook",
     "Dataflow",
@@ -23,6 +22,7 @@ PARAMETER_FILE = Path(__file__).with_name("parameter.yml")
 COOLDOWN_PATTERN = re.compile(r"DeployCooldownBlock.*?wait (\d+) second", re.DOTALL)
 COOLDOWN_MARGIN_SECONDS = 5
 MAX_COOLDOWN_RETRIES = 4
+MIN_PLATFORM_FILES = 10
 
 
 def cooldown_seconds(error):
@@ -45,6 +45,14 @@ def publish_with_cooldown_retry(publish, workspace):
     return publish(workspace)
 
 
+def ensure_repo_populated(repo_dir):
+    found = sum(1 for _ in Path(repo_dir).rglob(".platform"))
+    if found < MIN_PLATFORM_FILES:
+        raise RuntimeError(
+            f"{repo_dir} has {found} .platform files, fewer than {MIN_PLATFORM_FILES}; refusing to unpublish orphans"
+        )
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Deploy Fabric items with fabric-cicd")
     parser.add_argument("--environment", required=True, choices=ENVIRONMENTS)
@@ -54,6 +62,7 @@ def parse_args(argv=None):
 
 
 def deploy(environment, workspace_id, repo_dir):
+    ensure_repo_populated(repo_dir)
     from azure.identity import AzureCliCredential
     from fabric_cicd import FabricWorkspace, publish_all_items, unpublish_all_orphan_items
 

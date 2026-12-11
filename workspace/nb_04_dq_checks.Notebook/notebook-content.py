@@ -47,6 +47,8 @@ effective_run_date = run_date or datetime.date.today().isoformat()
 
 sales = spark.table(f"{silver}.dbo.sales")
 rules = spark.table(f"{silver}.dbo.dq_rule").filter(F.col("field").isin(sales.columns)).collect()
+if not rules:
+    notebookutils.notebook.exit(json.dumps({"run_date": effective_run_date, "rules": 0, "fail_pct": 0.0, "threshold_pct": max_fail_pct}))
 known_companies = [row.company_code for row in sales.select("company_code").distinct().collect()]
 
 FORMATS = {

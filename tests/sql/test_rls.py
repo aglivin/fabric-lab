@@ -21,6 +21,9 @@ USERS = pd.DataFrame(
         ("USR0003", "pattern.at@lab.test"),
         ("USR0004", "controller@lab.test"),
         ("USR0006", "and.rule@lab.test"),
+        ("USR0007", "underscore@lab.test"),
+        ("USR0008", "bracket@lab.test"),
+        ("USR0009", "org.only@lab.test"),
     ],
     columns=["user_id", "upn"],
 )
@@ -35,6 +38,9 @@ PERMISSIONS = pd.DataFrame(
         ("P06", "USR0006", "R_AND", "CompanyCode", "EQ", "AT01", None, ""),
         ("P07", "USR0006", "R_AND", "SalesOffice", "EQ", "AT102", None, ""),
         ("P08", "USR0006", "R_US", "CompanyCode", "EQ", "US01", None, ""),
+        ("P09", "USR0007", "R_U", "SalesOrg", "CP", "A_10", None, ""),
+        ("P10", "USR0008", "R_B", "SalesOrg", "CP", "BRK[1]", None, ""),
+        ("P11", "USR0009", "R_O", "SalesOrg", "EQ", "AT10", None, ""),
     ],
     columns=PERMISSION_COLUMNS,
 )
@@ -60,6 +66,12 @@ SALES = pd.DataFrame(
         ("SO5", "DE03", "DE30", "DE301"),
         ("SO6", "US01", "US10", "US101"),
         ("SO7", "CH01", "XAT1", "CH101"),
+        ("SO8", "ZZ01", "A_10", "ZZ1"),
+        ("SO9", "ZZ01", "AX10", "ZZ1"),
+        ("SO10", "ZZ01", "BRK[1]", "ZZ1"),
+        ("SO11", "ZZ01", "BRK1", "ZZ1"),
+        ("SO12", "DE01", None, None),
+        ("SO13", None, "AT10", "AT101"),
     ],
     columns=["order_id", "company_code", "sales_org", "sales_office"],
 )
@@ -68,7 +80,7 @@ SALES = pd.DataFrame(
 def scope_predicate_sql() -> str:
     text = RLS_SQL.read_text(encoding="utf-8")
     body = re.search(r"CREATE OR ALTER FUNCTION sec\.fn_scope.*?\nRETURN\n(.*?);\s*\nGO", text, re.S).group(1)
-    body = re.sub(r"\[([^\]]+)\]", r'"\1"', body)
+    body = re.sub(r"\[([A-Za-z][\w -]*)\]", r'"\1"', body)
     body = body.replace("USER_NAME()", "(SELECT upn FROM session_ctx)")
     return (
         body.replace("@company_code", "s.company_code")
@@ -112,15 +124,29 @@ def test_rls_empty_scope_returns_zero(con):
 
 
 def test_between_operator(con):
-    assert visible_orders(con, "between.de@lab.test") == {"SO3", "SO4"}
+    assert visible_orders(con, "between.de@lab.test") == {"SO3", "SO4", "SO12"}
 
 
 def test_cp_pattern(con):
-    assert visible_orders(con, "pattern.at@lab.test") == {"SO1", "SO2"}
+    assert visible_orders(con, "pattern.at@lab.test") == {"SO1", "SO2", "SO13"}
 
 
 def test_criteria_in_one_restriction_are_and_restrictions_are_or(con):
     assert visible_orders(con, "and.rule@lab.test") == {"SO2", "SO6"}
+
+
+def test_null_value_on_restricted_dimension_is_hidden(con):
+    assert visible_orders(con, "between.de@lab.test") == {"SO3", "SO4", "SO12"}
+    assert visible_orders(con, "pattern.at@lab.test") == {"SO1", "SO2", "SO13"}
+    assert visible_orders(con, "org.only@lab.test") == {"SO1", "SO2", "SO13"}
+
+
+def test_cp_underscore_is_literal(con):
+    assert visible_orders(con, "underscore@lab.test") == {"SO8"}
+
+
+def test_cp_bracket_is_literal(con):
+    assert visible_orders(con, "bracket@lab.test") == {"SO10"}
 
 
 def test_controlling_all_sees_all(con):

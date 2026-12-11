@@ -45,8 +45,7 @@ spark.sql(f"DROP MATERIALIZED LAKE VIEW IF EXISTS {gold}.dbo.mlv_sales_by_compan
 
 
 def write_gold(frame, table: str) -> None:
-    spark.sql(f"DROP TABLE IF EXISTS {gold}.dbo.{table}")
-    frame.write.mode("overwrite").saveAsTable(f"{gold}.dbo.{table}")
+    frame.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{gold}.dbo.{table}")
 
 # METADATA ********************
 

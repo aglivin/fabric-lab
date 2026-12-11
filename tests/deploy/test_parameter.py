@@ -99,3 +99,29 @@ def test_cooldown_read_from_aggregated_publish_error():
 def test_no_retry_when_any_failure_is_not_cooldown():
     error = FakePublishError([("udf_a", RuntimeError("DeployCooldownBlock. Please wait 78 second(s)")), ("nb", RuntimeError("MetadataValidationError"))])
     assert deploy.cooldown_seconds(error) is None
+
+
+def make_repo(root, count):
+    for index in range(count):
+        item = root / f"item_{index}.Notebook"
+        item.mkdir(parents=True)
+        (item / ".platform").write_text("{}", encoding="utf-8")
+    return root
+
+
+def test_guard_rejects_nearly_empty_repo(tmp_path):
+    with pytest.raises(RuntimeError, match="refusing to unpublish"):
+        deploy.ensure_repo_populated(make_repo(tmp_path, deploy.MIN_PLATFORM_FILES - 1))
+
+
+def test_guard_accepts_populated_repo(tmp_path):
+    deploy.ensure_repo_populated(make_repo(tmp_path, deploy.MIN_PLATFORM_FILES))
+
+
+def test_deploy_aborts_before_any_fabric_call_on_empty_repo(tmp_path):
+    with pytest.raises(RuntimeError):
+        deploy.deploy("dev", "ws", str(tmp_path))
+
+
+def test_sql_database_is_not_deployed():
+    assert "SQLDatabase" not in deploy.ITEM_TYPES

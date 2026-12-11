@@ -20,7 +20,7 @@
 # # OneLake security sync
 # OneLake security roles are static, so this notebook rebuilds them from `TR_AUTH_PERMISSIONS`, `TR_AUTH_PERMISSIONS_USER_USERGROUPS` and `user_directory` on every run.
 # Rules (same as `sec.fn_scope`): criteria inside one restriction are AND, restrictions are OR, `g-controlling-all` sees everything, a user without `user_directory` mapping or without dimension rows gets no role.
-# `KPI` rows become column constraints. `BT` ranges and `CP` patterns are expanded to the current values in `sales` (OneLake rejects `>=`/`<=` on strings). The PUT replaces all roles of `lh_gold`, `DefaultReader` included.
+# `KPI` rows become column constraints. `BT` ranges and `CP` patterns are expanded to the current values in `sales` (OneLake rejects `>=`/`<=` on strings). The PUT replaces all roles of `lh_gold`; the current `DefaultReader` is read first and sent again. An empty role list aborts the run before any PUT.
 
 # PARAMETERS CELL ********************
 
@@ -35,8 +35,8 @@ dry_run = True
 
 # CELL ********************
 
-import fnmatch
 import json
+import re
 from collections import defaultdict
 
 import requests
@@ -93,6 +93,10 @@ for row in permissions:
 
 # CELL ********************
 
+def star_pattern(pattern: str) -> re.Pattern:
+    return re.compile("".join(".*" if char == "*" else re.escape(char) for char in pattern), re.S)
+
+
 def quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
@@ -103,7 +107,7 @@ def value_condition(column: str, row: dict) -> str:
     if row["Operator"] == "BT":
         matches = [value for value in dimension_values[column] if row["First Value"] <= value <= row["Second Values"]]
     elif row["Operator"] == "CP":
-        matches = [value for value in dimension_values[column] if fnmatch.fnmatchcase(value, row["First Value"])]
+        matches = [value for value in dimension_values[column] if star_pattern(row["First Value"]).fullmatch(value)]
     else:
         raise ValueError(f"Unknown operator {row['Operator']} in {row['Permission-ID']}")
     if not matches:
@@ -201,6 +205,9 @@ for user_id in sorted(set(restrictions) - bypass_users):
     }
     roles.append({"name": f"Scope{user_id}", "decisionRules": [path_rule(constraints)], "members": entra_members([user_id])})
 
+if not roles:
+    raise RuntimeError("No roles computed, refusing to replace OneLake security roles")
+
 print(json.dumps({"roles": len(roles), "skipped_unmapped": skipped}, indent=2))
 
 # METADATA ********************
@@ -213,15 +220,21 @@ print(json.dumps({"roles": len(roles), "skipped_unmapped": skipped}, indent=2))
 # CELL ********************
 
 fabric_token = notebookutils.credentials.getToken("pbi")
+roles_url = f"{FABRIC_API}/workspaces/{workspace_id}/items/{lakehouse_id}/dataAccessRoles"
+auth_headers = {"Authorization": f"Bearer {fabric_token}"}
+current = requests.get(roles_url, headers=auth_headers, timeout=60)
+current.raise_for_status()
+default_reader = [role for role in current.json().get("value", []) if role.get("name") == "DefaultReader"]
+payload_roles = default_reader + roles
 response = requests.put(
-    f"{FABRIC_API}/workspaces/{workspace_id}/items/{lakehouse_id}/dataAccessRoles",
+    roles_url,
     params={"dryRun": str(bool(dry_run)).lower()},
     headers={"Authorization": f"Bearer {fabric_token}", "Content-Type": "application/json"},
-    data=json.dumps({"value": roles}),
+    data=json.dumps({"value": payload_roles}),
     timeout=60,
 )
 response.raise_for_status()
-notebookutils.notebook.exit(json.dumps({"status": response.status_code, "roles": len(roles), "dry_run": bool(dry_run)}))
+notebookutils.notebook.exit(json.dumps({"status": response.status_code, "roles": len(payload_roles), "dry_run": bool(dry_run)}))
 
 # METADATA ********************
 

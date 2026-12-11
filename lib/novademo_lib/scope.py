@@ -10,7 +10,7 @@ DIMENSIONS = {"CompanyCode": "company_code", "SalesOrg": "sales_org", "SalesOffi
 @lru_cache(maxsize=512)
 def like_pattern(pattern: str) -> re.Pattern:
     translated = "".join(
-        ".*" if char in "*%" else "." if char == "_" else re.escape(char) for char in pattern
+        ".*" if char == "*" else re.escape(char) for char in pattern
     )
     return re.compile(translated, re.S)
 
@@ -61,9 +61,9 @@ def restriction_allows(rows: tuple[dict, ...], values: dict[str, str | None]) ->
     for criterion, column in DIMENSIONS.items():
         value = values.get(column)
         criterion_rows = [row for row in rows if row["Criterion"] == criterion]
-        if value is None or not criterion_rows:
+        if not criterion_rows:
             continue
-        if not any(
+        if value is None or not any(
             matches(row["Operator"], value, row.get("First Value"), row.get("Second Values"))
             for row in criterion_rows
         ):

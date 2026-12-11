@@ -67,7 +67,11 @@ def visible(upn, tables=TABLES, sales=SALES):
         ("CP", "XAT1", "AT*", None, False),
         ("CP", "A.10", "A.*", None, True),
         ("CP", "AX10", "A.*", None, False),
-        ("CP", "AT10", "A_10", None, True),
+        ("CP", "AT10", "A_10", None, False),
+        ("CP", "A_10", "A_10", None, True),
+        ("CP", "AT10", "AT%", None, False),
+        ("CP", "BRK1", "BRK[1]", None, False),
+        ("CP", "BRK[1]", "BRK[1]", None, True),
         ("EQ", "AT01", None, None, False),
         ("XX", "AT01", "AT01", None, False),
     ],
@@ -100,8 +104,10 @@ def test_unmapped_user_sees_nothing_even_with_bypass_group():
     assert visible("ghost@lab.test") == set()
 
 
-def test_null_dimension_is_not_restricted():
+def test_null_value_on_restricted_dimension_is_denied():
     assert allowed(TABLES, "between.de@lab.test", "DE01", None, None)
+    assert not allowed(TABLES, "between.de@lab.test", None, None, None)
+    assert not allowed(TABLES, "pattern.at@lab.test", "AT01", None, None)
     assert not allowed(TABLES, "between.de@lab.test", "US01", None, None)
 
 

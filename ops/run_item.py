@@ -12,19 +12,28 @@ JOB_TYPES = {
 }
 
 
+def paged(session, url, params=None):
+    params = dict(params or {})
+    while True:
+        response = session.get(url, params=params)
+        response.raise_for_status()
+        body = response.json()
+        yield from body["value"]
+        token = body.get("continuationToken")
+        if not token:
+            return
+        params["continuationToken"] = token
+
+
 def find_item(session, workspace_id, display_name, item_type):
-    response = session.get(f"{FABRIC_API}/workspaces/{workspace_id}/items", params={"type": item_type})
-    response.raise_for_status()
-    for item in response.json()["value"]:
+    for item in paged(session, f"{FABRIC_API}/workspaces/{workspace_id}/items", {"type": item_type}):
         if item["displayName"] == display_name:
             return item["id"]
     raise LookupError(f"{item_type} {display_name} not found in {workspace_id}")
 
 
 def find_workspace(session, display_name):
-    response = session.get(f"{FABRIC_API}/workspaces")
-    response.raise_for_status()
-    for workspace in response.json()["value"]:
+    for workspace in paged(session, f"{FABRIC_API}/workspaces"):
         if workspace["displayName"] == display_name:
             return workspace["id"]
     raise LookupError(f"workspace {display_name} not found")

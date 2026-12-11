@@ -22,8 +22,7 @@ WHERE LOWER(ud.upn) = LOWER(USER_NAME())
             WHERE r.[User-ID] = ud.user_id
               AND r.[Criterion] IN ('CompanyCode', 'SalesOrg', 'SalesOffice')
               AND (
-                    @company_code IS NULL
-                 OR NOT EXISTS (
+                    NOT EXISTS (
                         SELECT 1 FROM sec.TR_AUTH_PERMISSIONS AS p
                         WHERE p.[User-ID] = r.[User-ID] AND p.[Restriction] = r.[Restriction]
                           AND p.[Criterion] = 'CompanyCode')
@@ -33,11 +32,10 @@ WHERE LOWER(ud.upn) = LOWER(USER_NAME())
                           AND p.[Criterion] = 'CompanyCode'
                           AND (   (p.[Operator] = 'EQ' AND @company_code = p.[First Value])
                                OR (p.[Operator] = 'BT' AND @company_code BETWEEN p.[First Value] AND p.[Second Values])
-                               OR (p.[Operator] = 'CP' AND @company_code LIKE REPLACE(p.[First Value], '*', '%'))))
+                               OR (p.[Operator] = 'CP' AND @company_code LIKE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.[First Value], '\', '\\'), '_', '\_'), '%', '\%'), '[', '\['), '*', '%') ESCAPE '\')))
                   )
               AND (
-                    @sales_org IS NULL
-                 OR NOT EXISTS (
+                    NOT EXISTS (
                         SELECT 1 FROM sec.TR_AUTH_PERMISSIONS AS p
                         WHERE p.[User-ID] = r.[User-ID] AND p.[Restriction] = r.[Restriction]
                           AND p.[Criterion] = 'SalesOrg')
@@ -47,11 +45,10 @@ WHERE LOWER(ud.upn) = LOWER(USER_NAME())
                           AND p.[Criterion] = 'SalesOrg'
                           AND (   (p.[Operator] = 'EQ' AND @sales_org = p.[First Value])
                                OR (p.[Operator] = 'BT' AND @sales_org BETWEEN p.[First Value] AND p.[Second Values])
-                               OR (p.[Operator] = 'CP' AND @sales_org LIKE REPLACE(p.[First Value], '*', '%'))))
+                               OR (p.[Operator] = 'CP' AND @sales_org LIKE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.[First Value], '\', '\\'), '_', '\_'), '%', '\%'), '[', '\['), '*', '%') ESCAPE '\')))
                   )
               AND (
-                    @sales_office IS NULL
-                 OR NOT EXISTS (
+                    NOT EXISTS (
                         SELECT 1 FROM sec.TR_AUTH_PERMISSIONS AS p
                         WHERE p.[User-ID] = r.[User-ID] AND p.[Restriction] = r.[Restriction]
                           AND p.[Criterion] = 'SalesOffice')
@@ -61,7 +58,7 @@ WHERE LOWER(ud.upn) = LOWER(USER_NAME())
                           AND p.[Criterion] = 'SalesOffice'
                           AND (   (p.[Operator] = 'EQ' AND @sales_office = p.[First Value])
                                OR (p.[Operator] = 'BT' AND @sales_office BETWEEN p.[First Value] AND p.[Second Values])
-                               OR (p.[Operator] = 'CP' AND @sales_office LIKE REPLACE(p.[First Value], '*', '%'))))
+                               OR (p.[Operator] = 'CP' AND @sales_office LIKE REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(p.[First Value], '\', '\\'), '_', '\_'), '%', '\%'), '[', '\['), '*', '%') ESCAPE '\')))
                   )
         )
       );

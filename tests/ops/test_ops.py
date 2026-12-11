@@ -124,3 +124,22 @@ def test_find_item_missing():
     session.get.return_value = response({"value": []})
     with pytest.raises(LookupError):
         run_item.find_item(session, "w", "x", "Notebook")
+
+
+def test_find_item_follows_continuation_token():
+    session = MagicMock()
+    session.get.side_effect = [
+        response({"value": [{"displayName": "a", "id": "1"}], "continuationToken": "t1"}),
+        response({"value": [{"displayName": "b", "id": "2"}]}),
+    ]
+    assert run_item.find_item(session, "w", "b", "Notebook") == "2"
+    assert session.get.call_args_list[1].kwargs["params"]["continuationToken"] == "t1"
+
+
+def test_find_workspace_follows_continuation_token():
+    session = MagicMock()
+    session.get.side_effect = [
+        response({"value": [{"displayName": "a", "id": "1"}], "continuationToken": "t1"}),
+        response({"value": [{"displayName": "b", "id": "2"}]}),
+    ]
+    assert run_item.find_workspace(session, "b") == "2"
