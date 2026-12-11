@@ -21,3 +21,7 @@ output "kql_database_ids" {
 output "domain_id" {
   value = fabric_domain.sales_quality.id
 }
+
+output "open_meteo_connection_id" {
+  value = fabric_connection.open_meteo.id
+}

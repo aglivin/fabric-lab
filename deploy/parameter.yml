@@ -39,3 +39,8 @@ find_replace:
       dev: "$items.SemanticModel.sm_sales.$id"
       test: "$items.SemanticModel.sm_sales.$id"
       prod: "$items.SemanticModel.sm_sales.$id"
+  - find_value: "a0a0a0a0-0000-4000-8000-00000000c0a1"
+    replace_value:
+      dev: "55721cf5-ff12-4b8d-a7ee-d722c663d225"
+      test: "55721cf5-ff12-4b8d-a7ee-d722c663d225"
+      prod: "55721cf5-ff12-4b8d-a7ee-d722c663d225"

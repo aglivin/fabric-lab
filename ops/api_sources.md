@@ -29,23 +29,22 @@ All sources are public or synthetic. No source needs a key in the repo. The only
 - Limits: the free tier is for non-commercial use; fair use about 10 000 calls per day, 5 000 per hour, 600 per minute. The pipeline makes one call per city per run (4 cities by default).
 - Reference: https://open-meteo.com/en/docs and https://open-meteo.com/en/terms
 
-### Fabric connection for the Copy activity (created outside the repo)
+### Fabric connection for the Copy activity
 
-The Copy activity in `pl_api_weather` reads through a Fabric cloud connection. The connection is not an item and has no Git format, so it is created by Terraform (`fabric_connection`) or in the UI, then its id is injected at deploy time.
+The Copy activity in `pl_api_weather` reads through a Fabric cloud connection. The connection is not an item and has no Git format. Terraform creates it in `infra/fabric/connections.tf` (`fabric_connection.open_meteo`, output `open_meteo_connection_id`); fabric-cicd injects its id at deploy time.
 
 | Setting | Value |
 | --- | --- |
-| Connection type | REST |
+| Connection type | REST (`RestService`, creation method `RestService.Contents`) |
 | Base URL | `https://api.open-meteo.com/` |
 | Authentication | Anonymous |
 | Privacy level | Public |
-| Suggested name | `conn-open-meteo-anon` |
+| Name | `conn-open-meteo-anon` |
 | Allow use in gateways | off (cloud only) |
 
 - The pipeline holds the placeholder connection id `a0a0a0a0-0000-4000-8000-00000000c0a1` in `externalReferences.connection`.
-- To deploy, add a `find_replace` entry to `deploy/parameter.yml` that maps this placeholder to the connection id per stage.
-- The placeholder is outside the `00000000-…-0000000000xx` range on purpose, so `tests/deploy/test_parameter.py` stays green until the connection exists.
-- The deploying identity needs at least *User* on the connection.
+- `deploy/parameter.yml` maps this placeholder to the connection id for dev, test and prod (one shared connection). Connection ids are not secrets. After a re-create of the connection, update the literal id from `terraform output open_meteo_connection_id`.
+- The deploying identity needs at least *User* on the connection. The creator (lab admin user) is Owner; Terraform makes the CI/CD service principal Owner (`fabric_connection_role_assignment.open_meteo_cicd`).
 
 ## Fabric REST API (from a notebook)
 
