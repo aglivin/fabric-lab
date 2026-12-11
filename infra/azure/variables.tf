@@ -12,9 +12,14 @@ variable "location" {
   default = "germanywestcentral"
 }
 
+variable "sql_location" {
+  type    = string
+  default = "swedencentral"
+}
+
 variable "allowed_locations" {
   type    = list(string)
-  default = ["germanywestcentral", "westeurope"]
+  default = ["germanywestcentral", "westeurope", "swedencentral"]
 }
 
 variable "budget_amount" {

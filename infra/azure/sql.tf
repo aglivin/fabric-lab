@@ -1,7 +1,7 @@
 resource "azurerm_mssql_server" "lab" {
-  name                          = "sql-fabric-lab-${local.name_suffix}"
+  name                          = "sql-fabriclab-${local.name_suffix}"
   resource_group_name           = azurerm_resource_group.lab.name
-  location                      = azurerm_resource_group.lab.location
+  location                      = var.sql_location
   version                       = "12.0"
   minimum_tls_version           = "1.2"
   public_network_access_enabled = true
@@ -29,11 +29,11 @@ resource "azapi_resource" "sql_database" {
   type      = "Microsoft.Sql/servers/databases@2025-01-01"
   name      = "sqldb-fabric-lab"
   parent_id = azurerm_mssql_server.lab.id
-  location  = azurerm_resource_group.lab.location
+  location  = azurerm_mssql_server.lab.location
 
   body = {
     sku = {
-      name     = "GP_S_Gen5_2"
+      name     = "GP_S_Gen5"
       tier     = "GeneralPurpose"
       family   = "Gen5"
       capacity = 2

@@ -37,8 +37,7 @@ resource "fabric_connection" "adls" {
   }
 
   credential_details = {
-    credential_type      = "WorkspaceIdentity"
-    skip_test_connection = true
+    credential_type = "WorkspaceIdentity"
   }
 
   depends_on = [azurerm_role_assignment.workspace_identity_blob_reader]
@@ -80,7 +79,6 @@ resource "fabric_connection" "sql" {
   credential_details = {
     credential_type       = "WorkspaceIdentity"
     connection_encryption = "Encrypted"
-    skip_test_connection  = true
   }
 }
 
