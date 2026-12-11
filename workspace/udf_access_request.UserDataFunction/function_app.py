@@ -17,14 +17,14 @@ VALUES (?, 'requested', ?, 'pending')
 @udf.connection(argName="sqlDB", alias="sqlapp")
 @udf.context(argName="ctx")
 @udf.function()
-def request_access(sqlDB: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext, user_group: str) -> dict:
+def request_access(sqlDB: fn.FabricSqlConnection, ctx: fn.UserDataFunctionContext, usergroup: str) -> dict:
     upn = ctx.executing_user["PreferredUsername"]
     connection = sqlDB.connect()
     cursor = connection.cursor()
-    cursor.execute(INSERT_REQUEST, upn, user_group)
+    cursor.execute(INSERT_REQUEST, upn, usergroup)
     request_id = cursor.fetchone()[0]
     cursor.execute(INSERT_AUDIT, request_id, upn)
     connection.commit()
     cursor.close()
     connection.close()
-    return {"request_id": request_id, "upn": upn, "user_group": user_group, "status": "pending"}
+    return {"request_id": request_id, "upn": upn, "user_group": usergroup, "status": "pending"}
