@@ -10,7 +10,7 @@ actual_denies AS (
     FROM sys.database_permissions AS p
     JOIN sys.database_principals AS dp ON dp.principal_id = p.grantee_principal_id
     JOIN sys.objects AS o ON o.object_id = p.major_id
-    JOIN sys.columns AS c ON c.object_id = p.major_id AND c.column_id = p.minor_id
+    JOIN sys.columns AS c ON c.object_id = p.major_id AND (p.minor_id = 0 OR c.column_id = p.minor_id)
     WHERE p.class = 1
       AND p.state = 'D'
       AND p.permission_name = 'SELECT'
