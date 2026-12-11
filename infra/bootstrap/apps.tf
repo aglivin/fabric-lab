@@ -6,9 +6,12 @@ locals {
     "871c010f-5e61-4fb1-83ac-98610a7e9110",
   ])
   github_subjects = {
-    main = "repo:${var.github_repo}:ref:refs/heads/main"
-    prod = "repo:${var.github_repo}:environment:prod"
-    test = "repo:${var.github_repo}:environment:test"
+    main           = "repo:${var.github_repo}:ref:refs/heads/main"
+    prod           = "repo:${var.github_repo}:environment:prod"
+    test           = "repo:${var.github_repo}:environment:test"
+    main_immutable = "repo:${var.github_repo_immutable}:ref:refs/heads/main"
+    prod_immutable = "repo:${var.github_repo_immutable}:environment:prod"
+    test_immutable = "repo:${var.github_repo_immutable}:environment:test"
   }
 }
 

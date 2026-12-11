@@ -24,3 +24,9 @@ variable "power_bi_delegated_scopes" {
     "Tenant.ReadWrite.All",
   ]
 }
+
+variable "github_repo_immutable" {
+  type        = string
+  description = "GitHub OIDC subject repo part with immutable ids, owner@ownerId/repo@repoId"
+  default     = "aglivin@157980192/fabric-lab@1493107688"
+}
