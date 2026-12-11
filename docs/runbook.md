@@ -114,5 +114,23 @@ Problems we hit on live Fabric (November to December 2026). "Evidence" points to
 | Mirror push to ADO fails | ADO `main` has commits that GitHub does not have | Bring them to GitHub through a PR; never force-push | `.github/workflows/mirror-ado.yml` |
 | Reflex items fail to deploy | The service rejects the Activator definition from Git | `Reflex` is not in `ITEM_TYPES`; create the rules in the UI | `deploy/deploy.py`, commit `fix: make dev deploy and pipeline run on live Fabric` |
 | Warehouse load fails on an object bound to the security policy | `sec.fn_scope` is schema-bound to the tables | `01_load.sql` drops the policy and function first; rerun `03_rls.sql` | `workspace/warehouse/01_load.sql` |
+| GraphQL API publish fails: `Could not find metadata for dbo.V_SALES_AGG` | A new workspace has the warehouse item but no views yet | Deploy in three steps: publish without `GraphQLApi`, run `ops/seed_env.py`, publish all | `ops/seed_env.py`, `.github/workflows/deploy.yml` |
+| UDF publish fails with `ItemOwnerValidationFailure` | The item was created by another identity (a user), the service principal cannot overwrite it | Delete the item once and let the pipeline create it | observed in prod, December 2026 |
+| `CREATE SCHEMA` in `sqldb_app` fails: `Principal ... could not be resolved` | Without `AUTHORIZATION` the caller becomes owner; the Fabric SQL database cannot resolve a service principal in Entra | `CREATE SCHEMA ... AUTHORIZATION dbo` | `tests/integration/sqldb/test_app.sql` |
+| Column `DENY` is missing in `sys.database_permissions` | An object-level `DENY` on the same view replaces the column rows | The assertion treats an object-level `DENY` as covering every column | `tests/integration/warehouse/cls_and_ddm_deployed.sql` |
+| `sempy` `evaluate_measure` returns 403 in CI | The `internalMetrics` endpoint needs a user identity | `nb_90_tests` skips this check under a service principal; the DAX totals check still runs | `workspace/nb_90_tests.Notebook` |
+| `git/updateFromGit` returns HTTP 500 for `ws-novademo-ado` | Fabric returns no item detail; the repo has item types that the Git sync does not support | Open; deploy this workspace with `fabric-cicd` from the ADO pipeline | ADO build `fabric-lab-deploy` |
+
+## 5. Known gaps
+
+The lab accepts these risks. A production setup closes them.
+
+| Gap | Risk | Production fix |
+|---|---|---|
+| One service principal is Admin on dev, test and prod; the `main` OIDC subject can deploy prod | A change on `main` reaches prod without a person | One identity per stage; prod subject only for the `prod` environment with a required reviewer (needs a public repo or GitHub Pro) |
+| `g-dq-stewards` is a workspace Contributor | Workspace roles bypass warehouse RLS and CLS | Give data readers only item-level `Read` / `ReadData` |
+| Overlapping `DENY` rows from several groups | A user in two groups loses a column that one group may see | Generate grants per user from the effective KPI set, or use views per persona |
+| Azure SQL firewall rule `AllowAllWindowsAzureIps` | Every Azure tenant can reach the server endpoint (login still needs Entra) | Private endpoint or a managed VNet for Fabric |
+| `nb_05_security_sync` cannot get a Graph token | OneLake roles are not synced from the notebook | Terraform `infra/governance` owns the roles |
 
 Capacity, API and item limits with sources: [`limits.md`](limits.md).
