@@ -12,6 +12,7 @@ locals {
     main_immutable = "repo:${var.github_repo_immutable}:ref:refs/heads/main"
     prod_immutable = "repo:${var.github_repo_immutable}:environment:prod"
     test_immutable = "repo:${var.github_repo_immutable}:environment:test"
+    dev_immutable  = "repo:${var.github_repo_immutable}:environment:dev"
   }
 }
 
