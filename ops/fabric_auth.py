@@ -1,3 +1,5 @@
+import time
+
 import requests
 from azure.identity import AzureCliCredential
 
@@ -9,8 +11,22 @@ FABRIC_API = "https://api.fabric.microsoft.com/v1"
 POWERBI_ADMIN_API = "https://api.powerbi.com/v1.0/myorg/admin"
 
 
+TOKEN_REFRESH_MARGIN_SECONDS = 300
+
+
+class RefreshingSession(requests.Session):
+    def __init__(self, credential, scope):
+        super().__init__()
+        self.credential = credential
+        self.scope = scope
+        self.token = None
+
+    def request(self, method, url, **kwargs):
+        if self.token is None or self.token.expires_on - time.time() < TOKEN_REFRESH_MARGIN_SECONDS:
+            self.token = self.credential.get_token(self.scope)
+            self.headers["Authorization"] = f"Bearer {self.token.token}"
+        return super().request(method, url, **kwargs)
+
+
 def build_session(scope=FABRIC_SCOPE, credential=None):
-    token = (credential or AzureCliCredential()).get_token(scope).token
-    session = requests.Session()
-    session.headers["Authorization"] = f"Bearer {token}"
-    return session
+    return RefreshingSession(credential or AzureCliCredential(), scope)

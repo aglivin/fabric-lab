@@ -212,3 +212,22 @@ def test_is_spark_busy_matches_retriable_marker():
 
     assert seed_env.is_spark_busy("[Retriable:true] getToken failed")
     assert not seed_env.is_spark_busy("boom")
+
+
+def test_refreshing_session_renews_expiring_token(monkeypatch):
+    import time
+
+    import fabric_auth
+
+    credential = MagicMock()
+    credential.get_token.side_effect = [
+        MagicMock(token="a", expires_on=time.time() + 10),
+        MagicMock(token="b", expires_on=time.time() + 3600),
+    ]
+    session = fabric_auth.build_session("scope", credential)
+    monkeypatch.setattr(fabric_auth.requests.Session, "request", lambda self, *args, **kwargs: None)
+    session.request("GET", "u")
+    session.request("GET", "u")
+    session.request("GET", "u")
+    assert session.headers["Authorization"] == "Bearer b"
+    assert credential.get_token.call_count == 2
