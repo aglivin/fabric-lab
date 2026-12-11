@@ -5,6 +5,8 @@ from pathlib import Path
 ENVIRONMENTS = ("dev", "test", "prod")
 ITEM_TYPES = [
     "VariableLibrary",
+    "SQLDatabase",
+    "CopyJob",
     "Notebook",
     "Dataflow",
     "SparkJobDefinition",
