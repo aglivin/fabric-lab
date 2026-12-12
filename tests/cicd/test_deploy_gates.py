@@ -84,3 +84,13 @@ def test_stage_jobs_take_the_client_id_from_their_environment(name, job, environ
     assert config["environment"] == environment
     login = next(step for step in config["steps"] if step.get("uses", "").startswith("azure/login@"))
     assert login["with"]["client-id"] == "${{ vars.AZURE_CLIENT_ID }}"
+
+
+@pytest.mark.parametrize("stage", ["test", "prod"])
+def test_deploy_rebuilds_the_dbt_marts_after_the_seed(stage):
+    job = workflow("deploy.yml")["jobs"][stage]
+    runs = [step.get("run", "") for step in job["steps"]]
+    seed = next(i for i, run in enumerate(runs) if "ops/seed_env.py" in run)
+    build = next(i for i, run in enumerate(runs) if "dbt build" in run)
+    assert build > seed
+    assert job["env"]["DBT_TARGET"] == stage
