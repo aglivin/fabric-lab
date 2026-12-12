@@ -38,6 +38,11 @@ DENY SELECT ON dbo.V_SALES TO [g-viewers];
 GRANT SELECT ON dbo.V_SALES_AGG TO [g-viewers];
 DENY SELECT ON dbo.V_DQ_RESULT TO [g-viewers];
 DENY SELECT ON dbo.V_DQ_KPI TO [g-viewers];
+DENY SELECT ON SCHEMA::sec TO [g-controlling-all];
+DENY SELECT ON SCHEMA::sec TO [g-dq-stewards];
+DENY SELECT ON SCHEMA::sec TO [g-sales-at];
+DENY SELECT ON SCHEMA::sec TO [g-sales-de];
+DENY SELECT ON SCHEMA::sec TO [g-viewers];
 GO
 
 REVOKE SELECT ON SCHEMA::dbo FROM [g-controlling-all];

@@ -75,6 +75,20 @@ def test_unlock_runs_after_policy_and_grants():
         assert unlock > policy and unlock > last_grant
 
 
+def test_auth_schema_stays_denied_after_the_seed():
+    batches = applied_batches()
+    for group in reader_groups():
+        assert batches.index(f"DENY SELECT ON SCHEMA::sec TO [{group}];") > batches.index("CREATE SCHEMA sec")
+    assert "REVOKE SELECT ON SCHEMA::sec" not in batches
+    assert "GRANT SELECT ON SCHEMA::sec" not in batches
+
+
+def test_policy_keeps_schema_binding_so_readers_need_no_rights_on_sec():
+    text = (SQL_DIR / "03_rls.sql").read_text(encoding="utf-8")
+    assert re.search(r"CREATE OR ALTER FUNCTION sec\.fn_scope.*?WITH SCHEMABINDING", text, re.DOTALL)
+    assert "SCHEMABINDING = OFF" not in text.upper()
+
+
 @pytest.mark.parametrize("failing", ["FROM lh_gold.dbo.sales_agg", "CREATE SECURITY POLICY", "GRANT UNMASK"])
 def test_failed_reload_keeps_reader_groups_locked(failing):
     batches = applied_batches(fail_on=failing)
