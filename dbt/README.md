@@ -32,6 +32,8 @@ The two sets do not overlap.
 
 The scope rules come from the auth tables. dbt applies them in two hooks:
 
+- `on-run-start`: `lock_readers()` runs `DENY SELECT ON SCHEMA` on the `marts` schema for every
+  principal that holds an object `GRANT SELECT` there. The schema `DENY` wins over the grants.
 - `on-run-start`: `drop_scope_security()` drops `security.scope_policy` and
   `security.fn_scope`. The function is schema-bound, so the tables it reads cannot be
   rebuilt while it exists.
@@ -42,6 +44,8 @@ The scope rules come from the auth tables. dbt applies them in two hooks:
   - `GRANT`/`DENY SELECT` on each model with `meta.fact_view`, from `TR_AUTH_PERMISSIONS_FACT_VIEW`.
   - `DENY SELECT (column)` on every column with `meta.kpi` when not every group member has
     that KPI (`int_group_denied_kpis`).
+- `on-run-end`: `unlock_readers()` checks that the policy exists and is enabled, then revokes the
+  schema `DENY`s. When the policy is missing, it fails and readers stay denied.
 
 The hooks run only for `dbt run` and `dbt build`, and only when the vars `apply_security` and
 `apply_grants` are true. `dbt test`, `dbt compile` and the CI unit-test job do not touch security.
@@ -59,13 +63,15 @@ dbt run-operation print_kpi_grants
 
 Consequences to know:
 
-- Between `on-run-start` and `on-run-end` the marts have no RLS. Run builds in a window
-  without report traffic, or build into new schemas and swap.
+- Between `on-run-start` and `on-run-end` the marts have no security policy. The schema `DENY`
+  from `lock_readers()` hides all rows from readers instead, so reports on the marts fail during
+  the build. When `apply_scope_security()` or `apply_kpi_grants()` fails, the `DENY` stays.
 - RLS applies to the account that runs dbt too. Data tests inside `dbt build` run before
   `on-run-end`, so they see all rows. A later separate `dbt test` sees only the rows of the
   running principal (zero for the lab admin and the CI service principal).
 - `dim_company`, `fct_dq_results` and `mart_dq_kpi` are filtered on company code only, as
-  `dq_result` and `dq_kpi` in phase 1. A user with only a sales org rule sees all company rows there.
+  `dq_result` and `dq_kpi` in phase 1. The missing dimensions are passed as `null`, and `null`
+  never matches a rule, so a user with only a sales org rule sees no rows there (same as phase 1).
 
 ## Tests
 

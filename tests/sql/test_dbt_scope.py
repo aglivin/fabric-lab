@@ -104,3 +104,21 @@ def test_dbt_hides_null_value_on_restricted_dimension(con):
 
 def test_dbt_hides_tables_without_a_restricted_dimension(con):
     assert visible(con, "and.rule@lab.test", dbt_predicate(COMPANY_ONLY)) == {"SO6"}
+
+
+def test_dbt_hooks_lock_readers_while_the_policy_is_missing():
+    import yaml
+
+    project = yaml.safe_load((ROOT / "dbt" / "dbt_project.yml").read_text(encoding="utf-8"))
+    assert project["on-run-start"] == ["{{ lock_readers() }}", "{{ drop_scope_security() }}"]
+    assert project["on-run-end"] == [
+        "{{ apply_scope_security() }}",
+        "{{ apply_kpi_grants() }}",
+        "{{ unlock_readers() }}",
+    ]
+
+
+def test_dbt_unlock_requires_the_policy():
+    text = (ROOT / "dbt" / "macros" / "governance" / "lock_readers.sql").read_text(encoding="utf-8")
+    unlock = text[text.index("macro unlock_readers"):]
+    assert unlock.index("raise_compiler_error") < unlock.index("revoke select on schema::")

@@ -19,10 +19,12 @@ vars:
   margin_tolerance_eur: 0.01
 
 on-run-start:
+  - "{{ lock_readers() }}"
   - "{{ drop_scope_security() }}"
 on-run-end:
   - "{{ apply_scope_security() }}"
   - "{{ apply_kpi_grants() }}"
+  - "{{ unlock_readers() }}"
 
 models:
   novademo:

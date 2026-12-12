@@ -24,7 +24,7 @@ flowchart LR
 | [`dbt/models/intermediate`](../dbt/models/intermediate) | `int_sales_margin`, `int_org_units`, `int_user_scope`, `int_group_denied_kpis` (views) |
 | [`dbt/models/security`](../dbt/models/security) | `sec_user_directory`, `sec_auth_permissions`, `sec_auth_user_usergroups` (tables) |
 | [`dbt/models/marts`](../dbt/models/marts) | `fct_sales`, `dim_company`, `mart_kpi_by_company`, `fct_dq_results`, `mart_dq_kpi` (tables, `contract.enforced`) and exposures `rpt_sales`, `rpt_dq` |
-| [`dbt/macros/governance`](../dbt/macros/governance) | `apply_scope_security`, `apply_kpi_grants`, `drop_scope_security`, `_helpers` |
+| [`dbt/macros/governance`](../dbt/macros/governance) | `lock_readers`, `apply_scope_security`, `apply_kpi_grants`, `drop_scope_security`, `_helpers` |
 | [`dbt/macros`](../dbt/macros) | `generate_schema_name`, `scope_value_matches`, `drop_ci_schemas` |
 | [`dbt/tests/singular`](../dbt/tests/singular), [`dbt/tests/generic`](../dbt/tests/generic) | Reconciliation tests and project-specific generic tests |
 
@@ -56,16 +56,18 @@ All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI l
 
 | Hook | Macro | What it generates |
 |---|---|---|
+| `on-run-start` | `lock_readers()` | `DENY SELECT ON SCHEMA` on every schema with a `meta.fact_view` or `meta.row_scope` model (`marts`) to every principal that holds an object `GRANT SELECT` there (from `sys.database_permissions`). The schema `DENY` wins over the object grants for the whole build |
 | `on-run-start` | `drop_scope_security()` | Drops `security.scope_policy` and `security.fn_scope`. The function is schema-bound, so the tables it reads cannot be rebuilt while it exists |
 | `on-run-end` | `apply_scope_security()` | Creates `security.fn_scope` (same logic as [`workspace/warehouse/03_rls.sql`](../workspace/warehouse/03_rls.sql)) and one security policy with a filter predicate on every model with `meta.row_scope`. The run fails when a scoped table is missing |
 | `on-run-end` | `apply_kpi_grants()` | `GRANT`/`DENY SELECT` on each model with `meta.fact_view` from `TR_AUTH_PERMISSIONS_FACT_VIEW`; `DENY SELECT (column)` on each column with `meta.kpi` when not every group member has that KPI (`int_group_denied_kpis`) |
+| `on-run-end` | `unlock_readers()` | Checks that `security.scope_policy` exists and is enabled, then revokes the schema `DENY`s. When the policy is missing, the macro fails and readers stay denied |
 
 - The vars `apply_security` and `apply_grants` (both `true` in `dbt_project.yml`) switch the hooks. The PR job sets both to `false`.
 - The hooks run only for `dbt run` and `dbt build`. `dbt test`, `dbt compile` and the unit-test job do not touch security.
 - A NULL value on a dimension that a user's restriction limits never matches, the same as in `03_rls.sql` and `novademo_lib.scope`. A table without that dimension passes `null` for it, so a user with a `SalesOffice` rule sees no rows of `dim_company`, `fct_dq_results` and `mart_dq_kpi`. `fct_sales.sales_org` and `sales_office` are `not_null`. [`tests/sql/test_dbt_scope.py`](../tests/sql/test_dbt_scope.py) renders `scope_function_sql()` and compares it with `03_rls.sql` on DuckDB.
 - The macro `scope_value_matches()` implements `EQ`, `BT` and `CP` once. The RLS function and the model `int_user_scope` both call it, so the unit tests check the rule the Warehouse enforces.
 - Preview without changes: `dbt run-operation print_scope_security` and `dbt run-operation print_kpi_grants`.
-- Between `on-run-start` and `on-run-end` the marts have no RLS. Build in a window without report traffic.
+- Between `on-run-start` and `on-run-end` the marts have no security policy, but `lock_readers()` denies the whole schema to the reader principals, so readers see no rows instead of all rows. Reports on the marts fail for the length of the build. A failed model does not keep the lock, because `on-run-end` still runs on the old tables. When `apply_scope_security()` (missing scoped table) or `apply_kpi_grants()` fails, the `DENY` stays until the next successful `dbt build`. The policy is not kept on during the build, because the schema-bound `security.fn_scope` blocks the rebuild of the `security` tables and the policy blocks the swap of the mart tables.
 
 Policy background: [row-level security](https://learn.microsoft.com/en-us/fabric/data-warehouse/row-level-security), [column-level security](https://learn.microsoft.com/en-us/fabric/data-warehouse/column-level-security). Concept and data model: [`governance.md`](governance.md).
 
