@@ -44,5 +44,5 @@ def test_tflint_is_pinned_and_can_fail_the_job():
 def test_stateful_fabric_resources_cannot_be_destroyed(resource):
     source = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "infra" / "fabric").glob("*.tf"))
     kind, name = resource.split(".")
-    block = re.search(rf'^resource "{kind}" "{name}" {{\n(.*?)^}}', source, re.M | re.S).group(1)
+    block = re.search(rf'^resource "{kind}" "{name}" {{\n(.*?)^}}', source, re.MULTILINE | re.DOTALL).group(1)
     assert re.search(r"lifecycle \{\s+prevent_destroy = true\s+\}", block)

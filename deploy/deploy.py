@@ -79,7 +79,11 @@ def item_types_in_scope(exclude_types=(), only_types=()):
 def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True, only_types=()):
     ensure_repo_populated(repo_dir)
     from azure.identity import AzureCliCredential
-    from fabric_cicd import FabricWorkspace, publish_all_items, unpublish_all_orphan_items
+    from fabric_cicd import (
+        FabricWorkspace,
+        publish_all_items,
+        unpublish_all_orphan_items,
+    )
 
     workspace = FabricWorkspace(
         workspace_id=workspace_id,

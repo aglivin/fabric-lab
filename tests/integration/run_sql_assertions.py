@@ -97,7 +97,7 @@ def run_assertion(cursor, assertion: Assertion, clock=time.perf_counter) -> Resu
     result = Result(assertion.name)
     try:
         result.result_sets = run_batches(cursor, assertion.batches)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         result.error = f"{type(error).__name__}: {error}"
     result.seconds = clock() - started
     return result

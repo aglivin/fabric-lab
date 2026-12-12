@@ -7,12 +7,17 @@ import time
 from pathlib import Path
 
 import requests
-from azure.identity import AzureCliCredential
-
 import run_item
 import sqldb_schema
 import upload_landing
-from fabric_auth import FABRIC_API, POWERBI_SCOPE, SQL_SCOPE, STORAGE_SCOPE, build_session
+from azure.identity import AzureCliCredential
+from fabric_auth import (
+    FABRIC_API,
+    POWERBI_SCOPE,
+    SQL_SCOPE,
+    STORAGE_SCOPE,
+    build_session,
+)
 
 POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 SPARK_BUSY_STATUS = 430

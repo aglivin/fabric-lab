@@ -10,7 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-import deploy  # noqa: E402
+import deploy
 
 PLACEHOLDER = re.compile(r"00000000-0000-0000-0000-0000000000[0-9a-fA-F]{2}")
 TARGET_ENVIRONMENTS = ("test", "prod")
