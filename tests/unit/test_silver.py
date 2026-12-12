@@ -6,8 +6,8 @@ import pytest
 pytest.importorskip("pyspark")
 chispa = pytest.importorskip("chispa")
 
-from novademo_lib.schemas import SCHEMAS
-from novademo_lib.silver import cast_types, deduplicate_latest, drop_null_keys, to_silver
+from fabriclab_lib.schemas import SCHEMAS
+from fabriclab_lib.silver import cast_types, deduplicate_latest, drop_null_keys, to_silver
 from pyspark.sql import types as T
 
 T1 = datetime.datetime(2026, 1, 1, 8, 0)

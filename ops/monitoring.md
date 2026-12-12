@@ -7,7 +7,7 @@
 Роль: любой участник workspace.
 
 1. Открой Fabric portal. Слева выбери **Monitor**.
-2. Включи фильтр по workspace `ws-novademo-dev`.
+2. Включи фильтр по workspace `ws-fabriclab-dev`.
 3. Найди запуск `pl_daily` или `nb_01_bronze_ingest`. Колонки: Status, Start time, Duration, Submitted by.
 4. Открой запуск. Читай ошибку во вкладке Details.
 5. Для истории дольше 30 дней используй workspace monitoring (шаг 3).
@@ -27,7 +27,7 @@
 
 Роль: Admin workspace. Tenant setting «Workspace monitoring» включён (шаг U1).
 
-1. Открой workspace `ws-novademo-dev`. Workspace settings, затем **Monitoring**.
+1. Открой workspace `ws-fabriclab-dev`. Workspace settings, затем **Monitoring**.
 2. Нажми Add monitoring. Fabric создаёт Eventhouse `Monitoring Eventhouse` и KQL database.
 3. Открой KQL database. Пример запроса:
 
@@ -91,28 +91,28 @@ fab auth login -u <client_id> -p <client_secret> --tenant <tenant_id>
 ```bash
 fab ls
 fab ls -l
-fab ls ws-novademo-dev.Workspace
-fab ls ws-novademo-dev.Workspace -q "[?contains(name, 'lh_')]"
+fab ls ws-fabriclab-dev.Workspace
+fab ls ws-fabriclab-dev.Workspace -q "[?contains(name, 'lh_')]"
 ```
 
 Копирование item между workspaces:
 
 ```bash
-fab cp ws-novademo-dev.Workspace/nb_03_gold.Notebook ws-novademo-test.Workspace
-fab cp ws-novademo-dev.Workspace/nb_03_gold.Notebook ws-novademo-test.Workspace/nb_03_gold_copy.Notebook
+fab cp ws-fabriclab-dev.Workspace/nb_03_gold.Notebook ws-fabriclab-test.Workspace
+fab cp ws-fabriclab-dev.Workspace/nb_03_gold.Notebook ws-fabriclab-test.Workspace/nb_03_gold_copy.Notebook
 ```
 
 Экспорт definition:
 
 ```bash
-fab export ws-novademo-dev.Workspace/nb_03_gold.Notebook -o ./out
+fab export ws-fabriclab-dev.Workspace/nb_03_gold.Notebook -o ./out
 ```
 
 Запуск job и ожидание результата:
 
 ```bash
-fab job run ws-novademo-dev.Workspace/pl_daily.DataPipeline --timeout 3600
-fab job run ws-novademo-dev.Workspace/nb_01_bronze_ingest.Notebook -P input_date:string=2026-12-11
+fab job run ws-fabriclab-dev.Workspace/pl_daily.DataPipeline --timeout 3600
+fab job run ws-fabriclab-dev.Workspace/nb_01_bronze_ingest.Notebook -P input_date:string=2026-12-11
 ```
 
 Справка по команде: `fab <команда> --help`.
@@ -121,7 +121,7 @@ fab job run ws-novademo-dev.Workspace/nb_01_bronze_ingest.Notebook -P input_date
 
 | Задача | Команда |
 |---|---|
-| Загрузить CSV в `lh_bronze/Files/landing` | `python ops/upload_landing.py --workspace ws-novademo-dev` |
+| Загрузить CSV в `lh_bronze/Files/landing` | `python ops/upload_landing.py --workspace ws-fabriclab-dev` |
 | Запустить pipeline | `python ops/run_item.py pipeline pl_daily` |
 | Запустить notebook | `python ops/run_item.py notebook nb_01_bronze_ingest` |
 | Просканировать tenant | `python ops/scan.py` |

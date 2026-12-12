@@ -21,7 +21,7 @@ resource "azuredevops_serviceendpoint_azurerm" "stage" {
 
   project_id                             = azuredevops_project.lab.id
   service_endpoint_name                  = "sc-fabric-lab-${each.key}"
-  description                            = "fabric-lab-cicd-${each.key} via workload identity federation, rights only on ws-novademo-${each.key}"
+  description                            = "fabric-lab-cicd-${each.key} via workload identity federation, rights only on ws-fabriclab-${each.key}"
   service_endpoint_authentication_scheme = "WorkloadIdentityFederation"
   azurerm_spn_tenantid                   = var.tenant_id
   azurerm_management_group_id            = var.tenant_id

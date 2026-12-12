@@ -18,10 +18,10 @@
 # MARKDOWN ********************
 
 # # Integration tests
-# Runs inside Fabric, from the UI (Run all) or from a pipeline / `ops/run_item.py notebook nb_90_tests --workspace ws-novademo-test`.
+# Runs inside Fabric, from the UI (Run all) or from a pipeline / `ops/run_item.py notebook nb_90_tests --workspace ws-fabriclab-test`.
 # 1. Optionally runs `nb_01 → nb_02 → nb_04 → nb_03` with `notebookutils.notebook.runMultiple` (same order as `pl_daily`).
 # 2. Checks row counts, schemas, keys and reconciliation between `lh_silver` and `lh_gold`.
-# 3. Checks RLS expectations on the authorization tables; with `novademo_lib` attached through Environment `env_spark` it also evaluates the scope predicate per persona.
+# 3. Checks RLS expectations on the authorization tables; with `fabriclab_lib` attached through Environment `env_spark` it also evaluates the scope predicate per persona.
 # 4. Evaluates DAX measures of `sm_sales` with semantic link (`sempy`) and compares them with Spark totals.
 # 5. Appends every result to `lh_gold.tests.test_results` and returns a JSON summary as exit value. With `fail_on_error = True` a failed check fails the run, so the pipeline activity or the CI job fails too.
 
@@ -238,7 +238,7 @@ def pass_rate_in_range():
 # MARKDOWN ********************
 
 # ## 3. RLS expectations
-# Data-level checks on the authorization tables, then the scope predicate from `novademo_lib.scope` (same rules as `sec.fn_scope`) evaluated for test personas.
+# Data-level checks on the authorization tables, then the scope predicate from `fabriclab_lib.scope` (same rules as `sec.fn_scope`) evaluated for test personas.
 
 # CELL ********************
 
@@ -269,12 +269,12 @@ def empty_scope_persona_exists():
     assert empty.count() > 0, "no persona to prove that an empty scope returns zero rows"
 
 
-@check("scope predicate per persona (novademo_lib)")
+@check("scope predicate per persona (fabriclab_lib)")
 def scope_per_persona():
     try:
-        from novademo_lib.scope import AuthTables, allowed
+        from fabriclab_lib.scope import AuthTables, allowed
     except ImportError as error:
-        raise Skip("novademo_lib is not attached to the environment of this notebook") from error
+        raise Skip("fabriclab_lib is not attached to the environment of this notebook") from error
     def rows(frame):
         return [row.asDict() for row in frame.collect()]
 

@@ -70,7 +70,7 @@ Open an image to see it full size; boxes link to the code, dots show the data fl
 | OneLake security (RLS + CLS roles) | roles on `lh_gold` | [`infra/governance`](infra/governance), [`workspace/nb_05_security_sync.Notebook`](workspace/nb_05_security_sync.Notebook) |
 | Domain, tags, folders | `Sales & Quality`, `certified-source`, `pii`, `synthetic` | [`infra/fabric/domain.tf`](infra/fabric/domain.tf), [`infra/release/main.tf`](infra/release/main.tf) |
 | Git integration | ado workspace (Azure Repos); dev workspace (GitHub) as code, connected only when `TF_VAR_github_pat` is set | [`infra/release/main.tf`](infra/release/main.tf), [`infra/devops/fabric_git.tf`](infra/devops/fabric_git.tf) |
-| Deployment pipeline | `dp-novademo` (Development, Test, Production) | [`infra/release/main.tf`](infra/release/main.tf) |
+| Deployment pipeline | `dp-fabriclab` (Development, Test, Production) | [`infra/release/main.tf`](infra/release/main.tf) |
 | Workspace identity and connections | `conn-open-meteo-anon`, ADLS and SQL connections | [`infra/fabric/workspaces.tf`](infra/fabric/workspaces.tf), [`infra/azure/fabric_links.tf`](infra/azure/fabric_links.tf) |
 | Admin and Scanner API | workspace inventory | [`ops/scan.py`](ops/scan.py), [`ops/monitoring.md`](ops/monitoring.md) |
 
@@ -78,10 +78,10 @@ Open an image to see it full size; boxes link to the code, dots show the data fl
 
 | Workspace | Why it exists | Who writes to it |
 |---|---|---|
-| `ws-novademo-dev` | Development in the Fabric UI | Developers; optional Git integration with GitHub |
-| `ws-novademo-test` | Release candidate; integration tests must pass here before prod | Only `fabric-cicd`, identity `fabric-lab-cicd-test` |
-| `ws-novademo-prod` | Production, behind an approval | Only `fabric-cicd`, identity `fabric-lab-cicd-prod` |
-| `ws-novademo-ado` | Optional. Shows Git integration with Azure Repos; no data and no users | Git integration with the branch `fabric-git-sync` |
+| `ws-fabriclab-dev` | Development in the Fabric UI | Developers; optional Git integration with GitHub |
+| `ws-fabriclab-test` | Release candidate; integration tests must pass here before prod | Only `fabric-cicd`, identity `fabric-lab-cicd-test` |
+| `ws-fabriclab-prod` | Production, behind an approval | Only `fabric-cicd`, identity `fabric-lab-cicd-prod` |
+| `ws-fabriclab-ado` | Optional. Shows Git integration with Azure Repos; no data and no users | Git integration with the branch `fabric-git-sync` |
 
 Dev, test and prod are the platform. The `ado` workspace is a demo: the Azure DevOps pipelines deploy to test and prod without it. Details: [`docs/architecture.md`](docs/architecture.md#environments-and-workspaces).
 
@@ -140,7 +140,7 @@ The deploy workflow does the same from `main`. Full runbook: [`docs/runbook.md`]
 │   ├── kql/              KQL tables, update policy, materialized views
 │   └── airflow/          extra Airflow DAG
 ├── dbt/                  dbt project on wh_gold (staging, security, intermediate, marts)
-├── lib/                  novademo_lib: silver, gold and scope logic as a tested Python package
+├── lib/                  fabriclab_lib: silver, gold and scope logic as a tested Python package
 ├── deploy/               deploy.py (fabric-cicd) and parameter.yml (ids per environment)
 ├── infra/
 │   ├── bootstrap/        Entra apps, CI/CD service principal, groups, users
@@ -195,7 +195,7 @@ Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure 
 - Data agent, Airflow job and KQL dashboard go to the dev workspace only: `python deploy/deploy.py --environment dev --workspace-id <dev id> --only-types ApacheAirflowJob DataAgent KQLDashboard --no-unpublish`.
 - The Airflow job is published but was never run. Its DAG needs a connection with a client secret, and this lab stores no secrets. `pl_daily` does the same load without Airflow.
 - Fabric has no dbt item in this lab: dbt runs in GitHub Actions and Azure Pipelines, and its result is the schemas `staging`, `intermediate`, `security` and `marts` in `wh_gold`.
-- Fabric Git integration does not replace ids, so `ws-novademo-ado` gets only notebooks, the variable library, the dataflow and `pl_api_weather` ([`ops/git_sync_branch.sh`](ops/git_sync_branch.sh)).
+- Fabric Git integration does not replace ids, so `ws-fabriclab-ado` gets only notebooks, the variable library, the dataflow and `pl_api_weather` ([`ops/git_sync_branch.sh`](ops/git_sync_branch.sh)).
 - When the capacity is overloaded, Fabric rejects the import of `sm_sales` and the deploy stops there. Run it again when the capacity is free.
 - OneLake security rejects range operators on string columns. `BT` rows are expanded to `IN` lists, see [`docs/governance.md`](docs/governance.md).
 - Users in several OneLake roles with different column sets get query errors (five users in the current data).

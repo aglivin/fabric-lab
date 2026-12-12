@@ -61,7 +61,7 @@ uv run --with-requirements ops/requirements.txt python tests/integration/run_sql
   --server <sqldb server>,1433 --database <sqldb database> \
   --setup tests/integration/sqldb/test_app.sql --assertions tests/integration/sqldb/run_tests.sql
 
-python ops/run_item.py notebook nb_90_tests --workspace ws-novademo-test
+python ops/run_item.py notebook nb_90_tests --workspace ws-fabriclab-test
 ```
 
 Every Warehouse assertion is a query; zero rows means pass. The CI service principal is not in `user_directory`, so it must see 0 rows in every RLS table.
@@ -84,14 +84,14 @@ flowchart LR
     MAIN --> MIR["mirror-ado.yml<br/>OIDC as fabric-lab-cicd"]
     MIR --> ADO["Azure Repos main"]
     ADO --> PIPE["fabric-lab-ci<br/>fabric-lab-deploy"]
-    ADO --> WS["ws-novademo-ado<br/>Fabric Git integration"]
+    ADO --> WS["ws-fabriclab-ado<br/>Fabric Git integration"]
 ```
 
-- GitHub is the source of truth. `mirror-ado.yml` runs on every push to `main`. It signs in with OIDC as `fabric-lab-cicd`, gets an Azure DevOps token (`499b84ac-1321-427f-aa17-267ca6975798`) and pushes `$GITHUB_SHA` to `refs/heads/main` of the ADO repo. It also updates the branch `fabric-git-sync` with the items that Fabric Git integration can create; `ws-novademo-ado` is bound to that branch.
+- GitHub is the source of truth. `mirror-ado.yml` runs on every push to `main`. It signs in with OIDC as `fabric-lab-cicd`, gets an Azure DevOps token (`499b84ac-1321-427f-aa17-267ca6975798`) and pushes `$GITHUB_SHA` to `refs/heads/main` of the ADO repo. It also updates the branch `fabric-git-sync` with the items that Fabric Git integration can create; `ws-fabriclab-ado` is bound to that branch.
 - The push is not forced. If ADO `main` has its own commits, the job fails. Fix: merge the ADO commits into GitHub through a PR, or reset ADO `main` on purpose.
 - The service principal is an ADO user (Basic) with `PolicyExempt` on the repo, so the mirror push passes the branch policies (`infra/devops/repo.tf`).
 - First seed (one time): push all branches and tags with an Entra token, see [`infra/devops/README.md`](../infra/devops/README.md).
-- Commits made from the Fabric UI in `ws-novademo-ado` land in ADO only. Bring them to GitHub with a PR, or the next mirror push fails.
+- Commits made from the Fabric UI in `ws-fabriclab-ado` land in ADO only. Bring them to GitHub with a PR, or the next mirror push fails.
 
 ## 4. Troubleshooting
 
@@ -120,7 +120,7 @@ Problems we hit on live Fabric (November to December 2026). "Evidence" points to
 | `CREATE SCHEMA` in `sqldb_app` fails: `Principal ... could not be resolved` | Without `AUTHORIZATION` the caller becomes owner; the Fabric SQL database cannot resolve a service principal in Entra | `CREATE SCHEMA ... AUTHORIZATION dbo` | `tests/integration/sqldb/test_app.sql` |
 | Column `DENY` is missing in `sys.database_permissions` | An object-level `DENY` on the same view replaces the column rows | The assertion treats an object-level `DENY` as covering every column | `tests/integration/warehouse/cls_and_ddm_deployed.sql` |
 | `sempy` `evaluate_measure` returns 403 in CI | The `internalMetrics` endpoint needs a user identity | `nb_90_tests` skips this check under a service principal; the DAX totals check still runs | `workspace/nb_90_tests.Notebook` |
-| `git/updateFromGit` returns HTTP 500 or `MissingDependency` for `ws-novademo-ado` | Git integration does not replace ids. `Reflex` definitions are rejected, and items with placeholder ids of a lakehouse, warehouse or SQL database (`pl_daily`, `cj_landing_copy`, `sjd_optimize`, `udf_*`) have no target. One bad item fails the whole sync | The workspace is bound to the branch `fabric-git-sync`, which has only the items that sync: notebooks, variable library, dataflow, `pl_api_weather`. Test and prod get all items through `fabric-cicd` | `ops/git_sync_branch.sh`, `.github/workflows/mirror-ado.yml` |
+| `git/updateFromGit` returns HTTP 500 or `MissingDependency` for `ws-fabriclab-ado` | Git integration does not replace ids. `Reflex` definitions are rejected, and items with placeholder ids of a lakehouse, warehouse or SQL database (`pl_daily`, `cj_landing_copy`, `sjd_optimize`, `udf_*`) have no target. One bad item fails the whole sync | The workspace is bound to the branch `fabric-git-sync`, which has only the items that sync: notebooks, variable library, dataflow, `pl_api_weather`. Test and prod get all items through `fabric-cicd` | `ops/git_sync_branch.sh`, `.github/workflows/mirror-ado.yml` |
 
 ## 5. Known gaps
 

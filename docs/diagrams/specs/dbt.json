@@ -123,7 +123,7 @@
    "y": 280,
    "w": 340,
    "h": 56,
-   "title": "dev · ws-novademo-dev",
+   "title": "dev · ws-fabriclab-dev",
    "subtitle": "schema dbt_dev · PR runs pr_<n>",
    "color": "orch",
    "href": "blob/main/dbt/profiles.yml"
@@ -134,7 +134,7 @@
    "y": 280,
    "w": 340,
    "h": 56,
-   "title": "test · ws-novademo-test",
+   "title": "test · ws-fabriclab-test",
    "subtitle": "schema dbo",
    "color": "orch",
    "href": "blob/main/dbt/profiles.yml"
@@ -145,7 +145,7 @@
    "y": 280,
    "w": 380,
    "h": 56,
-   "title": "prod · ws-novademo-prod",
+   "title": "prod · ws-fabriclab-prod",
    "subtitle": "schema dbo",
    "color": "orch",
    "href": "blob/main/dbt/profiles.yml"

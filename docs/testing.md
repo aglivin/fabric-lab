@@ -22,7 +22,7 @@ The rule of the pyramid: put each check on the lowest level that can prove it. L
 |---|---|---|
 | `git commit` on a laptop | none | `uv run --with "pyspark==3.5.*" --with pytest --with chispa --with duckdb --with "pandas<3" pytest tests/unit tests/sql` |
 | Pull request | `ci.yml`, `pr.yml` | levels 1 to 3; the runner tests in `tests/integration` (mocked, no connection) |
-| Deploy to test finished | `integration.yml` (trigger `workflow_run` on `deploy`, or `workflow_call`) | levels 4 to 6 against `ws-novademo-test`, JUnit published as a check |
+| Deploy to test finished | `integration.yml` (trigger `workflow_run` on `deploy`, or `workflow_call`) | levels 4 to 6 against `ws-fabriclab-test`, JUnit published as a check |
 | Daily load | `pl_daily` → optional notebook activity `nb_90_tests` | level 6 on the real data of that day |
 | Ad hoc | Fabric UI: open `nb_90_tests`, **Run all** | level 6, results in `lh_gold.tests.test_results` |
 
@@ -30,7 +30,7 @@ The rule of the pyramid: put each check on the lowest level that can prove it. L
 
 ## Level 1: Python unit tests with local Spark
 
-The transformation logic of `nb_02_silver` and `nb_03_gold` is copied into the package `lib/novademo_lib`:
+The transformation logic of `nb_02_silver` and `nb_03_gold` is copied into the package `lib/fabriclab_lib`:
 
 | Module | Functions | Source |
 |---|---|---|
@@ -55,7 +55,7 @@ Pin `pyspark` to the Spark version of the Fabric runtime (Runtime 1.3 = Spark 3.
 uv build lib --wheel -o dist
 ```
 
-The result is `dist/novademo_lib-0.1.0-py3-none-any.whl`. Notebooks import it after it is published in the Environment `env_spark`:
+The result is `dist/fabriclab_lib-0.1.0-py3-none-any.whl`. Notebooks import it after it is published in the Environment `env_spark`:
 
 | Way | Supported | Notes |
 |---|---|---|
@@ -68,8 +68,8 @@ The result is `dist/novademo_lib-0.1.0-py3-none-any.whl`. Notebooks import it af
 After the publish, a notebook uses the same code as the tests:
 
 ```python
-from novademo_lib.gold import sales_agg
-from novademo_lib.silver import to_silver
+from fabriclab_lib.gold import sales_agg
+from fabriclab_lib.silver import to_silver
 ```
 
 The notebooks of this lab still contain their own copy of the logic. A follow-up step (owner of the notebooks) changes `nb_02_silver` and `nb_03_gold` to import the package; then the unit tests cover the production code directly.
@@ -137,7 +137,7 @@ The notebook is an ordinary item in `workspace/`, so it is deployed with the oth
 
 1. Optional (`run_pipeline = True`): `notebookutils.notebook.runMultiple` with a DAG `nb_01 → nb_02 → nb_04 → nb_03`, the same order as `pl_daily`.
 2. Data checks: tables not empty, silver/gold counts, gold schema contract, unique keys, `sales_agg` and `dq_kpi` reconcile.
-3. RLS expectations: valid operators, a mapped controller and an empty-scope persona exist; with `novademo_lib` attached, the scope predicate is evaluated for a controller, a `g-sales-at` member and an unmapped user.
+3. RLS expectations: valid operators, a mapped controller and an empty-scope persona exist; with `fabriclab_lib` attached, the scope predicate is evaluated for a controller, a `g-sales-at` member and an unmapped user.
 4. DAX tests with semantic link: `sempy.fabric.evaluate_dax` and `evaluate_measure` on `sm_sales` (`NetSales`, `QuantityKg`, `RecordsChecked`, `RecordsFailed`, `PassRate`, `NetSales` per company code) against Spark totals.
 5. Results: one row per check in `lh_gold.tests.test_results`, a JSON summary as exit value. With `fail_on_error = True` a failure fails the run.
 
@@ -145,13 +145,13 @@ Run it from:
 
 - **the UI**: open the notebook, set parameters in the parameters cell, **Run all**; read the printed PASS/FAIL lines;
 - **a pipeline**: Notebook activity with base parameters (`run_pipeline`, `test_semantic_model`); the activity output contains the exit value;
-- **CI**: `python ops/run_item.py notebook nb_90_tests --workspace ws-novademo-test` (used by `integration.yml`; the job fails when the notebook run fails).
+- **CI**: `python ops/run_item.py notebook nb_90_tests --workspace ws-fabriclab-test` (used by `integration.yml`; the job fails when the notebook run fails).
 
 Semantic link connects as the user that runs the notebook. Admins, Members and Contributors bypass model RLS, so the DAX tests compare totals. Test the role `dynamic_scope` with a Viewer test user in the report, or with *View as* in the model.
 
 ## How to write a test in the Fabric UI
 
-1. Put the code under test into a function (or into `novademo_lib`), not into top-level cell code.
+1. Put the code under test into a function (or into `fabriclab_lib`), not into top-level cell code.
 2. In `nb_90_tests`, add a cell with one function per expectation and the decorator `@check("readable name")`. Use plain `assert` with a message that shows the actual values. Return a value to log it as detail. Raise `Skip("reason")` when a precondition is missing.
 3. Keep the data small and deterministic: filter to a test company code or build a DataFrame with `spark.createDataFrame` in the cell.
 4. Never write to production tables from a test; write test output only to the `tests` schema.

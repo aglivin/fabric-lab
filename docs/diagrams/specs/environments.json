@@ -35,7 +35,7 @@
    "y": 44,
    "w": 230,
    "h": 56,
-   "title": "ws-novademo-dev",
+   "title": "ws-fabriclab-dev",
    "subtitle": "developers · Git ↔ GitHub",
    "color": "ci",
    "href": "blob/main/infra/release/main.tf"
@@ -79,7 +79,7 @@
    "y": 44,
    "w": 200,
    "h": 56,
-   "title": "ws-novademo-ado",
+   "title": "ws-fabriclab-ado",
    "subtitle": "Git ↔ Azure Repos",
    "color": "az",
    "href": "blob/main/infra/devops/fabric_git.tf"
@@ -101,7 +101,7 @@
    "y": 214,
    "w": 220,
    "h": 56,
-   "title": "ws-novademo-test",
+   "title": "ws-fabriclab-test",
    "subtitle": "QA · OIDC SP · seed · tests",
    "color": "ci",
    "href": "blob/main/.github/workflows/integration.yml"
@@ -123,7 +123,7 @@
    "y": 214,
    "w": 210,
    "h": 56,
-   "title": "ws-novademo-prod",
+   "title": "ws-fabriclab-prod",
    "subtitle": "fabric-cicd after approval",
    "color": "ci",
    "href": "blob/main/.github/workflows/deploy.yml"

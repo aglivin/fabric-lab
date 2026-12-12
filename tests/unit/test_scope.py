@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from novademo_lib.scope import AuthTables, allowed, matches
+from fabriclab_lib.scope import AuthTables, allowed, matches
 
 ROOT = Path(__file__).resolve().parents[2]
 

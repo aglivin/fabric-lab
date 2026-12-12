@@ -77,7 +77,7 @@ def contents(frame):
 
 @pytest.fixture(scope="module")
 def notebooks(spark):
-    from novademo_lib import schemas
+    from fabriclab_lib import schemas
 
     with pytest.MonkeyPatch.context() as monkeypatch:
         tables = bronze_tables(spark, schemas.SCHEMAS)
@@ -87,13 +87,13 @@ def notebooks(spark):
 
 
 def test_silver_notebook_uses_the_library_schemas(notebooks):
-    from novademo_lib import schemas
+    from fabriclab_lib import schemas
 
     assert notebooks.schemas == schemas.SCHEMAS
 
 
 def test_silver_notebook_writes_the_library_result(notebooks):
-    from novademo_lib import schemas, silver
+    from fabriclab_lib import schemas, silver
 
     for table, spec in schemas.SCHEMAS.items():
         written = notebooks.tables[f"lh_silver.dbo.{table}"]
@@ -105,7 +105,7 @@ def test_silver_notebook_writes_the_library_result(notebooks):
 
 @pytest.mark.parametrize("table", ["sales_agg", "dq_kpi"])
 def test_gold_notebook_writes_the_library_result(notebooks, table):
-    from novademo_lib import gold
+    from fabriclab_lib import gold
 
     silver = {name: notebooks.tables[f"lh_silver.dbo.{name}"].drop("_ingested_at") for name in ("sales", "dq_result", "dq_rule")}
     expected = {"sales_agg": lambda: gold.sales_agg(silver["sales"]), "dq_kpi": lambda: gold.dq_kpi(silver["dq_result"], silver["dq_rule"])}[table]()

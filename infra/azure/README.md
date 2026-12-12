@@ -47,7 +47,7 @@ State локальный. Стек читает `../fabric/terraform.tfstate`.
 Connections и mirroring используют `WorkspaceIdentity`. Provider не поддерживает `OAuth2`. Shared key у storage выключен.
 Типы `SQL` и `AzureDataLakeStorage` не поддерживают `skip_test_connection`. Fabric проверяет connection при создании.
 Поэтому SQL user для workspace identity должен существовать до создания `fabric_connection.sql`.
-Стек читает identity workspace `ws-novademo-dev`. Если identity нет, стек пропускает Fabric-ресурсы и role assignment для identity.
+Стек читает identity workspace `ws-fabriclab-dev`. Если identity нет, стек пропускает Fabric-ресурсы и role assignment для identity.
 Output `next_steps` показывает, что сделать.
 
 Включить identity (стек `infra/fabric`, не этот стек):
@@ -95,7 +95,7 @@ identity = { type = "SystemAssigned" }
      --start-ip-address "$(curl -s https://api.ipify.org)" --end-ip-address "$(curl -s https://api.ipify.org)"
    sqlcmd -S "$SERVER" -d "$DB" --authentication-method ActiveDirectoryAzCli -i sql/seed.sql
    sqlcmd -S "$SERVER" -d "$DB" --authentication-method ActiveDirectoryAzCli \
-     -v WORKSPACE_NAME=ws-novademo-dev -i sql/grant_fabric.sql
+     -v WORKSPACE_NAME=ws-fabriclab-dev -i sql/grant_fabric.sql
    az sql server firewall-rule delete -g rg-fabric-lab -s "${SERVER%%.*}" -n tmp-client
    ```
    `seed.sql` создаёт `dbo.customers` (100 строк) и `dbo.orders` (900 строк). Данные синтетические.

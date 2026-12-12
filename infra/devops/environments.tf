@@ -10,7 +10,7 @@ resource "azuredevops_check_approval" "prod" {
   target_resource_id    = azuredevops_environment.stage["prod"].id
   target_resource_type  = "environment"
   requester_can_approve = true
-  instructions          = "Check the test stage result before deploy to ws-novademo-prod."
+  instructions          = "Check the test stage result before deploy to ws-fabriclab-prod."
   timeout               = 1440
   approvers             = [local.owner.id]
 }

@@ -14,5 +14,5 @@ variable "stages" {
 
 variable "workspace_prefix" {
   type    = string
-  default = "ws-novademo"
+  default = "ws-fabriclab"
 }

@@ -13,7 +13,7 @@ def spark():
 
     session = (
         SparkSession.builder.master("local[1]")
-        .appName("novademo-lib-tests")
+        .appName("fabriclab-lib-tests")
         .config("spark.sql.shuffle.partitions", "1")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.session.timeZone", "UTC")

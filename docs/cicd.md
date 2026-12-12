@@ -9,7 +9,7 @@ Microsoft documents two built-in ways to do CI/CD in Fabric: Git integration (so
 | Mechanism | Where in this repo | What it does | Use it for | Do not use it for |
 |---|---|---|---|---|
 | Fabric Git integration | `infra/release` (`fabric_workspace_git.dev`), `infra/devops` (`fabric_workspace_git.ado`) | Syncs one workspace with one branch and one folder (`/workspace`). Items are stored as folders with `.platform` and definition files | Developing in the Fabric UI, versioning item definitions, review of diffs | Promoting to test or prod. It has no parameterization and no stage rules |
-| Fabric deployment pipelines | `infra/release` (`dp-novademo`, stages Development, Test, Production) | Copies items between workspaces inside Fabric. Deployment rules rewrite data sources and parameters per stage | UI-driven promotion, side-by-side comparison of stages, rules for data sources | Anything that must be reviewed as code, or run from CI without a UI user |
+| Fabric deployment pipelines | `infra/release` (`dp-fabriclab`, stages Development, Test, Production) | Copies items between workspaces inside Fabric. Deployment rules rewrite data sources and parameters per stage | UI-driven promotion, side-by-side comparison of stages, rules for data sources | Anything that must be reviewed as code, or run from CI without a UI user |
 | `fabric-cicd` | `deploy/deploy.py`, `deploy/parameter.yml`, `.github/workflows/deploy.yml`, `pipelines/deploy.yml` | Python library. Publishes items from the repo folder `workspace/` to a target workspace and removes orphan items. `parameter.yml` rewrites ids per environment | The default path in this repo: main branch to test to prod, fully scripted, approval gates | Items that `fabric-cicd` does not support (see `ITEM_TYPES` in `deploy/deploy.py`) |
 
 Other documented options: Fabric REST APIs (Git APIs and deployment pipeline APIs) for custom automation, the Fabric Terraform provider for workspaces, roles and item shells (used here in `infra/*`), and Fabric CLI. Terraform owns the workspaces, roles, connections and the deployment pipeline. It does not own item content.
@@ -31,14 +31,14 @@ flowchart TD
     I --> J[Approval]
     J --> K[fabric-cicd: prod]
     L[Infra: workspaces, roles, pipeline] --> M[Terraform in infra/*]
-    N[Ad hoc UI promotion or comparison] --> O[Deployment pipeline dp-novademo]
+    N[Ad hoc UI promotion or comparison] --> O[Deployment pipeline dp-fabriclab]
 ```
 
 Rules:
 
 - One mechanism promotes to test and prod: `fabric-cicd`. Using the deployment pipeline UI in parallel creates drift between workspaces and git.
-- The deployment pipeline `dp-novademo` stays as a read-only comparison tool and as a documented alternative.
-- Never click **Deploy** to the Production stage of `dp-novademo`. It copies items without `deploy/parameter.yml` and without the seed order. Reason and recovery: [`infra/release/README.md`](../infra/release/README.md).
+- The deployment pipeline `dp-fabriclab` stays as a read-only comparison tool and as a documented alternative.
+- Never click **Deploy** to the Production stage of `dp-fabriclab`. It copies items without `deploy/parameter.yml` and without the seed order. Reason and recovery: [`infra/release/README.md`](../infra/release/README.md).
 - Git integration is never bound to test or prod workspaces. Those receive items only through `fabric-cicd`.
 
 ## 2. Branching strategy

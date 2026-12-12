@@ -1,6 +1,6 @@
 # Architecture
 
-The lab runs one platform in three Fabric workspaces (`ws-novademo-dev`, `-test`, `-prod`) on one capacity, plus a fourth workspace `ws-novademo-ado` bound to Azure Repos. All four workspaces have a system-assigned workspace identity and belong to the domain `Sales & Quality` (`infra/fabric`).
+The lab runs one platform in three Fabric workspaces (`ws-fabriclab-dev`, `-test`, `-prod`) on one capacity, plus a fourth workspace `ws-fabriclab-ado` bound to Azure Repos. All four workspaces have a system-assigned workspace identity and belong to the domain `Sales & Quality` (`infra/fabric`).
 
 [![Platform architecture](architecture-platform.drawio.svg)](architecture-platform.drawio.svg?raw=true)
 
@@ -87,7 +87,7 @@ flowchart LR
 | Semantic | `sm_sales` | `fabric-cicd` | Direct Lake on OneLake over `lh_gold` (`AzureStorage.DataLake` expression), role `dynamic_scope` |
 | Reports | `rpt_sales`, `rpt_dq` | `fabric-cicd` | PBIR reports; `rpt_sales` has a `security_check` page |
 
-Notebooks read lakehouse names from the Variable Library `vl_settings` (`notebookutils.variableLibrary.getLibrary("vl_settings")`), so the definition is identical in every stage. The shared logic of silver, gold and scope also lives in `lib/novademo_lib` for unit tests.
+Notebooks read lakehouse names from the Variable Library `vl_settings` (`notebookutils.variableLibrary.getLibrary("vl_settings")`), so the definition is identical in every stage. The shared logic of silver, gold and scope also lives in `lib/fabriclab_lib` for unit tests.
 
 ## Sources
 
@@ -140,24 +140,24 @@ Live run (dev, 2026-12-12): `ops/stream_producer.py` sent 800 events.
 
 ## Environments and workspaces
 
-One workspace per stage: `ws-novademo-dev`, `-test`, `-prod`, plus `-ado` (`infra/fabric/workspaces.tf`, `stages` default `dev`, `test`, `prod`). Microsoft Learn: [workspaces](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces).
+One workspace per stage: `ws-fabriclab-dev`, `-test`, `-prod`, plus `-ado` (`infra/fabric/workspaces.tf`, `stages` default `dev`, `test`, `prod`). Microsoft Learn: [workspaces](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces).
 
 Why one workspace per stage:
 
 | Reason | Effect in this lab |
 |---|---|
 | Security boundary | Workspace roles and the OneLake roles are per workspace. A tester in `test` has no access to `prod`. See [permission model](https://learn.microsoft.com/en-us/fabric/security/permission-model) |
-| Git branch connection | A workspace binds to one branch and one folder. Only `ws-novademo-ado` (Azure Repos) is bound now. `ws-novademo-dev` (GitHub) is bound when `TF_VAR_github_pat` is set (`infra/release/main.tf`, `infra/devops/fabric_git.tf`). See [Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration) |
+| Git branch connection | A workspace binds to one branch and one folder. Only `ws-fabriclab-ado` (Azure Repos) is bound now. `ws-fabriclab-dev` (GitHub) is bound when `TF_VAR_github_pat` is set (`infra/release/main.tf`, `infra/devops/fabric_git.tf`). See [Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration) |
 | Item ids | Every item gets a new id per workspace. `deploy/parameter.yml` maps the placeholder ids in the item definitions to the ids of the target workspace |
 | Workspace identity | Each workspace has its own system-assigned identity (`infra/fabric/workspaces.tf`), used for ADLS and SQL connections. See [workspace identity](https://learn.microsoft.com/en-us/fabric/security/workspace-identity) |
 | Capacity assignment | Each workspace is assigned to a capacity (`capacity_id` in `workspaces.tf`; the lab uses one trial capacity for all). A paid setup can put `prod` on its own capacity |
 
 | Workspace | Purpose | Who writes | Data | Tests |
 |---|---|---|---|---|
-| `ws-novademo-dev` | Development in the Fabric UI | Developers; optional Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
-| `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd-test` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
-| `ws-novademo-prod` | Production | Service principal `fabric-lab-cicd-prod`, same commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
-| `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the branch `fabric-git-sync` (`mirror-ado.yml`, `ops/git_sync_branch.sh`) | Not part of the seed path | None. Only items without stage ids sync (see [`runbook.md`](runbook.md)) |
+| `ws-fabriclab-dev` | Development in the Fabric UI | Developers; optional Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
+| `ws-fabriclab-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd-test` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
+| `ws-fabriclab-prod` | Production | Service principal `fabric-lab-cicd-prod`, same commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
+| `ws-fabriclab-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the branch `fabric-git-sync` (`mirror-ado.yml`, `ops/git_sync_branch.sh`) | Not part of the seed path | None. Only items without stage ids sync (see [`runbook.md`](runbook.md)) |
 
 `ops/seed_env.py <workspace id>` loads `data/` into the lakehouse, runs the Warehouse SQL in `workspace/warehouse` and starts `pl_daily` (`--skip-pipeline` skips it). With `--admins-see-all` (used by the deploy to test and prod) it also adds the human workspace admins to the access tables with the `g-controlling-all` rules. The names come from the workspace roles, so no admin login is in this repo.
 
@@ -167,15 +167,15 @@ Why one workspace per stage:
 
 ### Deployment pipelines
 
-The deployment pipeline `dp-novademo` (Development, Test, Production; `infra/release/main.tf`) exists to compare the Fabric-native promotion with `fabric-cicd`. It is not the promotion path. Microsoft Learn: [deployment pipelines](https://learn.microsoft.com/en-us/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines), [manage deployment](https://learn.microsoft.com/en-us/fabric/cicd/manage-deployment).
+The deployment pipeline `dp-fabriclab` (Development, Test, Production; `infra/release/main.tf`) exists to compare the Fabric-native promotion with `fabric-cicd`. It is not the promotion path. Microsoft Learn: [deployment pipelines](https://learn.microsoft.com/en-us/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines), [manage deployment](https://learn.microsoft.com/en-us/fabric/cicd/manage-deployment).
 
 ## CI/CD band
 
 - Developers work on GitHub. `main` is protected; PR checks run in `pr.yml`.
 - `deploy.yml` runs `deploy/deploy.py` (`fabric-cicd`) on a push to `main`: environment `test`, then `prod` behind a required reviewer. `deploy/parameter.yml` replaces placeholder GUIDs with the ids of the target workspace.
 - `integration.yml` runs the SQL assertions and `nb_90_tests` against the test workspace after a deploy.
-- `mirror-ado.yml` pushes every `main` commit to Azure Repos. Azure Pipelines (`pipelines/*.yml`) run the same CI, PR and deploy stages. Fabric Git integration binds `ws-novademo-ado` to that repo.
-- The deployment pipeline `dp-novademo` (Development, Test, Production) exists as a UI comparison tool. It is not the promotion path.
+- `mirror-ado.yml` pushes every `main` commit to Azure Repos. Azure Pipelines (`pipelines/*.yml`) run the same CI, PR and deploy stages. Fabric Git integration binds `ws-fabriclab-ado` to that repo.
+- The deployment pipeline `dp-fabriclab` (Development, Test, Production) exists as a UI comparison tool. It is not the promotion path.
 
 Details: [`cicd.md`](cicd.md).
 
@@ -184,7 +184,7 @@ Details: [`cicd.md`](cicd.md).
 | Identity | Created in | Used for |
 |---|---|---|
 | App `fabric-terraform-user` (`api://fabric_terraform_provider`) | `infra/bootstrap/apps.tf` | User-context token for the Fabric Terraform provider (`az login --scope api://fabric_terraform_provider/.default`) |
-| Apps and SPs `fabric-lab-cicd-test`, `fabric-lab-cicd-prod` | `infra/bootstrap/stage_apps.tf` | Deploy of one stage. GitHub OIDC only from the environment of the same name, Azure DevOps only through `sc-fabric-lab-<stage>`. Workspace Admin only in `ws-novademo-<stage>`. No secret |
+| Apps and SPs `fabric-lab-cicd-test`, `fabric-lab-cicd-prod` | `infra/bootstrap/stage_apps.tf` | Deploy of one stage. GitHub OIDC only from the environment of the same name, Azure DevOps only through `sc-fabric-lab-<stage>`. Workspace Admin only in `ws-fabriclab-<stage>`. No secret |
 | App and SP `fabric-lab-cicd` | `infra/bootstrap/apps.tf` | dbt unit tests on dev (`environment:dev`) and the mirror to Azure Repos (`main`). Workspace Admin in `dev` and `ado`, no role in test or prod. No secret |
 | Group `sg-fabric-api-principals` | `infra/bootstrap/groups.tf` | Scope of the tenant setting *Service principals can use Fabric APIs* |
 | Workspace identity (system-assigned) | `infra/fabric/workspaces.tf` | ADLS and SQL connections, shortcut and mirroring without keys (`infra/azure`) |

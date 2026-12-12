@@ -14,8 +14,8 @@ locals {
   folders        = toset(["ingest", "transform", "serve"])
 }
 
-resource "fabric_deployment_pipeline" "novademo" {
-  display_name = "dp-novademo"
+resource "fabric_deployment_pipeline" "fabriclab" {
+  display_name = "dp-fabriclab"
   description  = "dev to test to prod"
 
   stages = [

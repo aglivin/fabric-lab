@@ -1,6 +1,6 @@
 # dbt on Fabric Warehouse `wh_gold`
 
-dbt Core project `novademo` that builds governed marts in the Fabric Warehouse `wh_gold`
+dbt Core project `fabriclab` that builds governed marts in the Fabric Warehouse `wh_gold`
 from the lakehouse `lh_gold`. Adapter: `dbt-fabric` 1.12 (dbt Core 1.12). The adapter now
 uses the `mssql-python` driver, so no ODBC driver install is needed.
 
@@ -120,7 +120,7 @@ or is a public name.
 | Variable | Default | Use |
 |---|---|---|
 | `DBT_TARGET` | `dev` | `dev`, `test` or `prod` |
-| `FABRIC_WS_DEV` / `FABRIC_WS_TEST` / `FABRIC_WS_PROD` | empty | Workspace id. When empty, the adapter finds the workspace by `workspace_name` (`ws-novademo-<stage>`) |
+| `FABRIC_WS_DEV` / `FABRIC_WS_TEST` / `FABRIC_WS_PROD` | empty | Workspace id. When empty, the adapter finds the workspace by `workspace_name` (`ws-fabriclab-<stage>`) |
 | `DBT_FABRIC_HOST` | empty | SQL endpoint. When empty, the adapter reads it from the Fabric API |
 | `DBT_SCHEMA` | `dbt_dev` | Schema prefix on `dev` |
 | `DBT_FABRIC_AUTH` | `CLI` | Authentication mode |
