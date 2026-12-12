@@ -44,7 +44,7 @@ jobs:
         displayName: terraform fmt
       - bash: |
           set -euo pipefail
-          for stack in bootstrap fabric devops; do
+          for stack in azure bootstrap devops fabric governance release; do
             terraform -chdir=infra/$stack init -backend=false -input=false
             terraform -chdir=infra/$stack validate
           done
