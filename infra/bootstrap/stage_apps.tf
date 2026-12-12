@@ -2,7 +2,7 @@ locals {
   deploy_stages = toset(["test", "prod"])
   stage_github_subjects = merge([
     for stage in local.deploy_stages : {
-      "${stage}"           = { stage = stage, subject = "repo:${var.github_repo}:environment:${stage}" }
+      (stage)              = { stage = stage, subject = "repo:${var.github_repo}:environment:${stage}" }
       "${stage}_immutable" = { stage = stage, subject = "repo:${var.github_repo_immutable}:environment:${stage}" }
     }
   ]...)

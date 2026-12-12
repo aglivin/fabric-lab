@@ -14,7 +14,7 @@
 | Environments `test`, `prod`; approval на `prod` | `azuredevops_environment`, `azuredevops_check_approval` |
 | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) | `azuredevops_variable_group` |
 | Pipelines `fabric-lab-ci`, `fabric-lab-deploy`, `fabric-lab-pr` (YAML из `pipelines/`) | `azuredevops_build_definition` |
-| Fabric Git integration `ws-novademo-ado` → repo, `/workspace`, `main` | `fabric_workspace_git.ado` |
+| Fabric Git integration `ws-novademo-ado` → repo, `/workspace`, ветка `fabric-git-sync` | `fabric_workspace_git.ado` |
 | Tenant setting `GitIntegrationCrossGeoTenantSwitch` (ADO org и capacity в разных geo) | `fabric_tenant_setting.git_cross_geo` |
 | Self-hosted pool (опция) | `azuredevops_agent_pool`, `azuredevops_agent_queue` |
 
