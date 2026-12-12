@@ -84,3 +84,8 @@ def test_stage_jobs_take_the_client_id_from_their_environment(name, job, environ
     assert config["environment"] == environment
     login = next(step for step in config["steps"] if step.get("uses", "").startswith("azure/login@"))
     assert login["with"]["client-id"] == "${{ vars.AZURE_CLIENT_ID }}"
+
+
+@pytest.mark.parametrize("name", ["deploy.yml", "dbt.yml"])
+def test_ado_deploy_pipelines_start_only_by_hand(name):
+    assert yaml.safe_load(ado_pipeline(name))["trigger"] == "none"
