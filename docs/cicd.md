@@ -55,7 +55,7 @@ gitGraph
 ```
 
 - `main` is protected: PR only, required checks, no direct push. In ADO, `infra/devops/repo.tf` sets the minimum reviewers and a build validation policy.
-- Fabric Git integration in the dev workspace is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
+- Fabric Git integration in the dev workspace is optional: Terraform connects it only when `TF_VAR_github_pat` is set, and it is not connected now. When connected, it is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
 - A dedicated branch `fabric-dev` is a possible change, not the current state. Its reason: UI commits would never touch `main`, and every UI change would go through a PR with checks. To switch, create `fabric-dev` from `main`, set `branch_name = "fabric-dev"` in `infra/release/main.tf`, and apply the stack. The ADO binding of the `ado` workspace takes its branch from `var.fabric_git_branch` (`infra/devops/variables.tf`).
 - Alternative for several developers: one workspace per developer, each bound to its own branch (Microsoft's recommended model for teams). Use "Branch out to a new workspace" in the UI. Each developer merges through a PR.
 
@@ -85,7 +85,7 @@ Fabric can write content that does not pass our rules. Checks catch it before `m
 | Secret in the diff or history | gitleaks (action pinned by SHA) | secret-scan job |
 | A new `infra/*` stack or `tests/*` suite not run by PR checks | `tests/cicd/test_pr_validation.py` | pytest job |
 
-Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). Only names that follow the lab pattern are removed: a prefix from `LAB_NAME_PREFIXES` plus lower-case letters, digits and `_` (`rpt_sales`). Items that users make under any other name stay. The pattern is reserved: an item that a user calls `rpt_finance` in test or prod is removed by the next deploy. The check above covers the other direction: folders in git without `.platform`.
+Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). An item is removed only if its name was in `workspace/` at some point of the Git history (`item_names_in_git_history`). Items that users make stay, whatever their name. The deploy needs a full clone (`fetch-depth: 0`) and stops on a shallow one. The check above covers the other direction: folders in git without `.platform`.
 
 Merge conflicts on item definitions:
 
@@ -102,10 +102,10 @@ Required checks (branch protection on `main`): `pytest` (all matrix legs), `terr
 |---|---|---|
 | PR validation | `.github/workflows/pr.yml`, `on: pull_request` | `pipelines/pr.yml`, attached as a build validation policy on `main` (the YAML `pr:` block works only for GitHub and Bitbucket repos) |
 | Main CI | `.github/workflows/ci.yml` | `pipelines/ci.yml` |
-| Deploy | `.github/workflows/deploy.yml` | `pipelines/deploy.yml` |
-| Auth to Azure and Fabric | OIDC: `azure/login` with `id-token: write`, federated credential on the app registration. No secret | Workload identity federation service connection `sc-fabric-lab-cicd` used by `AzureCLI@2`. No secret |
+| Deploy | `.github/workflows/deploy.yml`, on a push to `main` | `pipelines/deploy.yml`, started by hand. Only one system deploys a commit on its own, so two loads never run on one warehouse at the same time |
+| Auth to Azure and Fabric | OIDC: `azure/login` with `id-token: write`, one app per stage (`fabric-lab-cicd-test`, `fabric-lab-cicd-prod`). No secret | Workload identity federation, one service connection per stage (`sc-fabric-lab-test`, `sc-fabric-lab-prod`), usable only from `main`. No secret |
 | Environments and approvals | GitHub environments `test`, `prod`; required reviewers on `prod` | ADO environments `test`, `prod` (`infra/devops/environments.tf`); approval check on `prod` |
-| Variables | GitHub variables (`vars.AZURE_CLIENT_ID`, `vars.FABRIC_WS_TEST`, `vars.FABRIC_WS_PROD`) | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) |
+| Variables | GitHub variables `FABRIC_WS_TEST`, `FABRIC_WS_PROD`; `AZURE_CLIENT_ID` is set per environment (`test`, `prod`) and the repository value is the dev identity | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) |
 | Secrets | Not needed with OIDC. Repository secrets only as a last resort | Not needed with WIF. Key Vault-linked variable group if one appears |
 | Fabric Git integration | Supported (provider GitHub, connection `conn-github-fabric-lab`, PAT or app token) | Supported (provider AzureDevOps, automatic credentials, same Entra identity) |
 | Hosted agents | `ubuntu-latest`, free minutes on public repos; 6 h job limit | Microsoft-hosted needs a parallel-job grant on new organizations; 6 h job limit on hosted, no limit on self-hosted |
@@ -132,7 +132,7 @@ flowchart LR
     T --> TT[Post-deploy integration tests]
     TT --> A{Approval on prod}
     A --> P[Deploy prod]
-    P --> R[(Rollback: redeploy previous commit)]
+    P --> R[(Rollback: revert PR)]
 ```
 
 Promotion dev to test to prod:
@@ -150,9 +150,10 @@ Parameterization:
 Rollback:
 
 1. Find the last good commit on `main`.
-2. Run the deploy workflow on that commit (`workflow_dispatch` on GitHub, run the pipeline on that commit in ADO) for the affected environment.
-3. `fabric-cicd` republishes the old definitions and removes items that did not exist then.
-4. Revert the bad PR in git so that `main` matches the deployed state.
+2. Open a PR that reverts the bad commits (`git revert`) and merge it.
+3. The push starts the normal deploy to `test` and, after approval, to `prod`. `fabric-cicd` republishes the old definitions and removes the items that the revert deleted.
+
+The deploy jobs run only on `main`, so a run on an older tag or branch is skipped.
 
 Limits: data and lakehouse tables are not rolled back by a redeploy. Only item definitions are. Use Delta time travel for data.
 

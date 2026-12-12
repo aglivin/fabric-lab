@@ -1,12 +1,4 @@
-trigger:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - dbt
-      - pipelines/dbt.yml
-      - pipelines/requirements-dbt.txt
+trigger: none
 
 pr:
   branches:
@@ -104,7 +96,7 @@ stages:
                   - task: AzureCLI@2
                     displayName: dbt build ${{ stage }}
                     inputs:
-                      azureSubscription: ${{ variables.serviceConnection }}
+                      azureSubscription: sc-fabric-lab-${{ stage }}
                       scriptType: bash
                       scriptLocation: inlineScript
                       workingDirectory: dbt

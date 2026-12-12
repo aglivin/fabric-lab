@@ -11,15 +11,19 @@
 
 A Microsoft Fabric lab that covers most Fabric workloads end to end, all as code. Synthetic sales and data-quality data flows through a bronze, silver and gold medallion into a Warehouse, a Direct Lake semantic model and reports. Access is dynamic: three SAP Datasphere-style authorisation tables drive Warehouse RLS, CLS and masking, semantic model RLS and OneLake security roles. Terraform builds the tenant objects, `fabric-cicd` deploys the items from dev to test to prod, and the same CI/CD runs on GitHub Actions and on Azure DevOps. All data is synthetic.
 
+## Start here
+
+**[Open the interactive tour](https://aglivin.github.io/fabric-lab/)**: 13 short steps from Terraform to production, with a live example and links to the code. English and Russian.
+
 ## Architecture
 
 [![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg?raw=true)
 
-The dots show the direction of data flow. Open the diagram full size (click it), then click a box to open its code; hover a box to see its role.
+The dots show the direction of data flow. Open the [interactive diagrams](https://aglivin.github.io/fabric-lab/diagrams.html) and click a box to open its code; hover a box to see its role.
 Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).
 Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generated from [`docs/architecture.json`](docs/architecture.json). Details: [`docs/architecture.md`](docs/architecture.md).
 
-[Fabric features](#fabric-features-covered) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
+[Fabric features](#fabric-features-covered) · [Workspaces](#workspaces) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
 
 ## Diagrams
 
@@ -65,10 +69,21 @@ Open an image to see it full size; boxes link to the code, dots show the data fl
 | dbt on the Warehouse | `dbt/` (dbt-fabric) | [`dbt/`](dbt) |
 | OneLake security (RLS + CLS roles) | roles on `lh_gold` | [`infra/governance`](infra/governance), [`workspace/nb_05_security_sync.Notebook`](workspace/nb_05_security_sync.Notebook) |
 | Domain, tags, folders | `Sales & Quality`, `certified-source`, `pii`, `synthetic` | [`infra/fabric/domain.tf`](infra/fabric/domain.tf), [`infra/release/main.tf`](infra/release/main.tf) |
-| Git integration | dev workspace (GitHub), ado workspace (Azure Repos) | [`infra/release/main.tf`](infra/release/main.tf), [`infra/devops/fabric_git.tf`](infra/devops/fabric_git.tf) |
+| Git integration | ado workspace (Azure Repos); dev workspace (GitHub) as code, connected only when `TF_VAR_github_pat` is set | [`infra/release/main.tf`](infra/release/main.tf), [`infra/devops/fabric_git.tf`](infra/devops/fabric_git.tf) |
 | Deployment pipeline | `dp-fabriclab` (Development, Test, Production) | [`infra/release/main.tf`](infra/release/main.tf) |
 | Workspace identity and connections | `conn-open-meteo-anon`, ADLS and SQL connections | [`infra/fabric/workspaces.tf`](infra/fabric/workspaces.tf), [`infra/azure/fabric_links.tf`](infra/azure/fabric_links.tf) |
 | Admin and Scanner API | workspace inventory | [`ops/scan.py`](ops/scan.py), [`ops/monitoring.md`](ops/monitoring.md) |
+
+## Workspaces
+
+| Workspace | Why it exists | Who writes to it |
+|---|---|---|
+| `ws-fabriclab-dev` | Development in the Fabric UI | Developers; optional Git integration with GitHub |
+| `ws-fabriclab-test` | Release candidate; integration tests must pass here before prod | Only `fabric-cicd`, identity `fabric-lab-cicd-test` |
+| `ws-fabriclab-prod` | Production, behind an approval | Only `fabric-cicd`, identity `fabric-lab-cicd-prod` |
+| `ws-fabriclab-ado` | Optional. Shows Git integration with Azure Repos; no data and no users | Git integration with the branch `fabric-git-sync` |
+
+Dev, test and prod are the platform. The `ado` workspace is a demo: the Azure DevOps pipelines deploy to test and prod without it. Details: [`docs/architecture.md`](docs/architecture.md#environments-and-workspaces).
 
 ## Quick start
 
@@ -86,15 +101,15 @@ State is local. Each stack reads the state of the stack before it (`terraform_re
 
 | # | Stack | Creates | Sign-in |
 |---|---|---|---|
-| 1 | [`infra/bootstrap`](infra/bootstrap) | App `fabric-terraform-user` (`api://fabric_terraform_provider`), CI/CD app and service principal `fabric-lab-cicd` with GitHub OIDC credentials, groups `g-*`, test users from `data/users.csv` | `az login --tenant <tenant-id> --allow-no-subscriptions` |
+| 1 | [`infra/bootstrap`](infra/bootstrap) | App `fabric-terraform-user` (`api://fabric_terraform_provider`), CI/CD apps `fabric-lab-cicd` (dev and mirror), `fabric-lab-cicd-test` and `fabric-lab-cicd-prod` with GitHub OIDC credentials, groups `g-*`, test users from `data/users.csv` | `az login --tenant <tenant-id> --allow-no-subscriptions` |
 | 2 | [`infra/fabric`](infra/fabric) | Workspaces dev, test, prod, ado (workspace identity on), roles, domain, lakehouses, warehouse, eventhouse, KQL database, SQL database, environment, pool, variable library, Open-Meteo connection | `az login ... --scope api://fabric_terraform_provider/.default` |
 | 3 | [`infra/release`](infra/release) | Deployment pipeline, folders, OneLake shortcut, tags, optional GitHub Git integration (`TF_VAR_github_pat`) | same |
 | 4 | [`infra/governance`](infra/governance) | `gov-*` Entra groups and OneLake security roles from the auth tables, Viewer roles for FactView groups | same |
 | 5 | [`infra/azure`](infra/azure) | Budget and policies, ADLS Gen2, free Azure SQL Database, Fabric connections, shortcut, mirrored database | `az login` with a subscription |
-| 6 | [`infra/devops`](infra/devops) | ADO project, repo, policies, WIF service connection, environments, variable groups, pipelines, Fabric Git integration | same as 2 |
+| 6 | [`infra/devops`](infra/devops) | ADO project, repo, policies, one WIF service connection per stage, environments, variable groups, pipelines, Fabric Git integration | same as 2 |
 
 Between steps 1 and 2, turn on the tenant setting *Service principals can use Fabric APIs* for the group `sg-fabric-api-principals`.
-`infra/devops` has two phases. Phase 1 creates the service connection; then re-apply `infra/bootstrap` so it adds the ADO federated credential; then run phase 2 with `-var repo_seeded=true`. Details: [`infra/devops/README.md`](infra/devops/README.md).
+`infra/devops` has two phases. Phase 1 creates the service connections; then re-apply `infra/bootstrap` so it adds the ADO federated credentials; then run phase 2 with `-var repo_seeded=true`. Details: [`infra/devops/README.md`](infra/devops/README.md).
 
 ```sh
 cd infra/bootstrap && terraform init && terraform apply
@@ -138,7 +153,7 @@ The deploy workflow does the same from `main`. Full runbook: [`docs/runbook.md`]
 ├── pipelines/            Azure DevOps YAML pipelines (ci, pr, deploy)
 ├── scripts/ado-agent/    self-hosted macOS agent for Azure DevOps
 ├── tests/                unit, sql, items, reports, deploy, cicd, sources, ops, governance, integration
-├── .github/workflows/    ci, pr, deploy, integration, dbt, mirror-ado
+├── .github/workflows/    ci, pr, deploy, integration, dbt, mirror-ado, pages
 └── docs/                 architecture, governance, terraform, runbook, cicd, testing, limits
 ```
 
@@ -168,15 +183,20 @@ Details: [`docs/testing.md`](docs/testing.md).
 | Main CI | [`ci.yml`](.github/workflows/ci.yml), [`dbt.yml`](.github/workflows/dbt.yml) | [`pipelines/ci.yml`](pipelines/ci.yml) |
 | Deploy test, then prod with approval | [`deploy.yml`](.github/workflows/deploy.yml) | [`pipelines/deploy.yml`](pipelines/deploy.yml) |
 | Post-deploy tests | [`integration.yml`](.github/workflows/integration.yml) | not mirrored |
-| Repo sync | [`mirror-ado.yml`](.github/workflows/mirror-ado.yml) pushes `main` to Azure Repos | receives the mirror |
-| Auth | OIDC federated credential, no secret | workload identity federation, no secret |
+| Repo sync | [`mirror-ado.yml`](.github/workflows/mirror-ado.yml) pushes `main` and the branch `fabric-git-sync` to Azure Repos | receives the mirror |
+| Auth | OIDC, one app per stage, no secret | workload identity federation, one service connection per stage, no secret |
 
 Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure Pipelines](https://dev.azure.com/aglivin-fabric-lab/fabric-lab/_build). Design and rules: [`docs/cicd.md`](docs/cicd.md).
 
 ## Known limits
 
 - Terraform does not cover the trial capacity itself, item definitions at scale, Warehouse SQL, item permissions or sensitivity labels. See [`docs/terraform.md`](docs/terraform.md).
-- Activator (`Reflex`) items are excluded from `fabric-cicd` deploy: the service rejected the definition. Data agent, Airflow job and KQL dashboard are not in `ITEM_TYPES` of [`deploy/deploy.py`](deploy/deploy.py) either: they live in the dev workspace through Git integration and are not promoted to test and prod.
+- Activator (`Reflex`) items are excluded from `fabric-cicd` deploy: the service rejected the definition. They exist only as code.
+- Data agent, Airflow job and KQL dashboard go to the dev workspace only: `python deploy/deploy.py --environment dev --workspace-id <dev id> --only-types ApacheAirflowJob DataAgent KQLDashboard --no-unpublish`.
+- The Airflow job is published but was never run. Its DAG needs a connection with a client secret, and this lab stores no secrets. `pl_daily` does the same load without Airflow.
+- Fabric has no dbt item in this lab: dbt runs in GitHub Actions and Azure Pipelines, and its result is the schemas `staging`, `intermediate`, `security` and `marts` in `wh_gold`.
+- Fabric Git integration does not replace ids, so `ws-fabriclab-ado` gets only notebooks, the variable library, the dataflow and `pl_api_weather` ([`ops/git_sync_branch.sh`](ops/git_sync_branch.sh)).
+- When the capacity is overloaded, Fabric rejects the import of `sm_sales` and the deploy stops there. Run it again when the capacity is free.
 - OneLake security rejects range operators on string columns. `BT` rows are expanded to `IN` lists, see [`docs/governance.md`](docs/governance.md).
 - Users in several OneLake roles with different column sets get query errors (five users in the current data).
 - Capacity, Spark and API limits: [`docs/limits.md`](docs/limits.md). Live gotchas: [`docs/runbook.md`](docs/runbook.md#troubleshooting).
@@ -201,3 +221,7 @@ Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure 
 - Terraform owns tenant objects and item shells. It does not own item content.
 - Query-time security is the default for business-owned auth tables. Deploy-time OneLake roles cover every engine that reads OneLake.
 - No secrets in pipelines: GitHub OIDC and ADO workload identity federation on one app registration.
+
+## Author and license
+
+Created by Andrei Glivinschi ([@aglivin](https://github.com/aglivin)). The code and the documentation are open under the [MIT License](LICENSE): you can use and change them, but the copyright notice with the author name must stay in every copy.

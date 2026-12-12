@@ -30,9 +30,14 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
-      - name: push main to Azure Repos
+      - name: push main and the Git sync branch to Azure Repos
         run: |
           set -euo pipefail
           token=$(az account get-access-token --resource "$ADO_RESOURCE" --query accessToken -o tsv)
           echo "::add-mask::$token"
-          git -c http.extraHeader="AUTHORIZATION: bearer $token" push "$ADO_REPO_URL" "$GITHUB_SHA:refs/heads/main"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://dev.azure.com/.extraHeader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: bearer $token"
+          git push "$ADO_REPO_URL" "$GITHUB_SHA:refs/heads/main"
+          git config user.name "mirror-ado"
+          git config user.email "mirror-ado@users.noreply.github.com"
+          bash ops/git_sync_branch.sh "$ADO_REPO_URL" "$GITHUB_SHA"

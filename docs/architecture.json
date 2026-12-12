@@ -377,7 +377,7 @@
     },
     {
      "id": "c_sp",
-     "label": "fabric-lab-cicd SP\nGitHub OIDC, ADO WIF\nno secret",
+     "label": "CI/CD SP per stage\nGitHub OIDC, ADO WIF\nno secret",
      "kind": "ci",
      "w": 160,
      "h": 64,

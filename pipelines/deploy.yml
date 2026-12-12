@@ -1,21 +1,9 @@
-trigger:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - workspace
-      - deploy
-      - ops
-      - data
-      - pipelines/deploy.yml
+trigger: none
 
 pr: none
 
 variables:
   - template: pool.yml
-  - name: serviceConnection
-    value: sc-fabric-lab-cicd
 
 stages:
   - ${{ each stage in split('test,prod', ',') }}:
@@ -37,13 +25,14 @@ stages:
               deploy:
                 steps:
                   - checkout: self
+                    fetchDepth: 0
                   - template: setup-tools.yml
                     parameters:
                       sqlDriver: true
                   - task: AzureCLI@2
                     displayName: deploy.py ${{ stage }}
                     inputs:
-                      azureSubscription: ${{ variables.serviceConnection }}
+                      azureSubscription: sc-fabric-lab-${{ stage }}
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |
@@ -54,7 +43,7 @@ stages:
                           --workspace-id "$(FABRIC_WS_ID)" \
                           --repo-dir workspace --exclude-types GraphQLApi
                         uv run --with-requirements ops/requirements.txt python ops/seed_env.py \
-                          "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse
+                          "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse --admins-see-all
                         uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \

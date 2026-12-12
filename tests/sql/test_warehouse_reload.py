@@ -94,3 +94,20 @@ def test_failed_reload_keeps_reader_groups_locked(failing):
     batches = applied_batches(fail_on=failing)
     assert "DENY SELECT ON SCHEMA::dbo TO" in batches
     assert "REVOKE SELECT ON SCHEMA::dbo" not in batches
+
+
+def test_group_without_a_view_cannot_read_its_base_table():
+    rows = [{"Usergroup": "g-a", "FactView": "V_SALES_AGG"}, {"Usergroup": "g-b", "FactView": "V_SALES"}]
+    statements = gen_grants.base_table_statements(rows, ["g-a", "g-b"])
+    assert "DENY SELECT ON dbo.sales TO [g-a];" in statements
+    assert "DENY SELECT ON dbo.sales_agg TO [g-a];" not in statements
+    assert "DENY SELECT ON dbo.sales TO [g-b];" not in statements
+    for table in ("dq_result", "dq_rule", "dq_kpi"):
+        assert f"DENY SELECT ON dbo.{table} TO [g-a];" in statements
+
+
+def test_every_base_table_of_a_view_is_listed():
+    text = (SQL_DIR / "02_views.sql").read_text(encoding="utf-8")
+    for view, tables in gen_grants.BASE_TABLES.items():
+        body = re.search(rf"VIEW dbo\.{view} AS(.*?)\nGO", text, re.DOTALL).group(1)
+        assert set(re.findall(r"(?:FROM|JOIN) dbo\.(\w+)", body)) == set(tables)

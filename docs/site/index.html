@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Andrei Glivinschi">
+<meta name="description" content="Step-by-step tour of a Microsoft Fabric platform built as code">
+<title>fabric-lab: Microsoft Fabric as code, step by step</title>
+<style>
+:root { --bg: #0b1220; --card: #121c30; --line: #26344f; --text: #e8eefb; --muted: #9fb0cf; --accent: #2dd4bf; --link: #7db7ff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
+a { color: var(--link); }
+header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 28px; }
+h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.2; }
+h2 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; }
+h3 { margin: 22px 0 8px; font-size: 16px; }
+.lead { margin: 0 0 16px; color: var(--muted); max-width: 760px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"], button[aria-current="step"] { border-color: var(--accent); color: var(--accent); }
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
+nav ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+nav li { margin: 0; }
+nav button { width: 100%; text-align: left; padding: 8px 12px; }
+article { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; min-height: 560px; }
+.flow { overflow-x: auto; margin: 16px 0; background: var(--bg); border-radius: 10px; }
+.flow svg { display: block; width: 100%; min-width: 640px; }
+.flow rect { fill: #17233b; stroke-width: 1.6; }
+.flow text { fill: var(--text); font-size: 17px; font-weight: 600; text-anchor: middle; }
+.flow text.sub { fill: var(--muted); font-size: 14px; font-weight: 400; }
+.flow path { fill: none; stroke: #4a5f88; stroke-width: 1.6; stroke-dasharray: 5 5; }
+ul { margin: 0; padding-left: 20px; }
+li { margin: 5px 0; }
+pre { margin: 12px 0 0; padding: 14px; background: var(--bg); border-radius: 10px; overflow-x: auto; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links a { border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; text-decoration: none; font-size: 14px; }
+.links a:hover { border-color: var(--accent); }
+.move { display: flex; justify-content: space-between; margin-top: 24px; }
+footer { padding: 28px 20px 40px; color: var(--muted); font-size: 14px; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav ol { display: flex; overflow-x: auto; padding-bottom: 6px; }
+  nav button { white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1 id="title"></h1>
+<p class="lead" id="lead"></p>
+<div class="bar">
+<button id="play" type="button"></button>
+<button id="lang" type="button"></button>
+<a href="diagrams.html" id="diagrams"></a>
+<a href="https://github.com/aglivin/fabric-lab">GitHub</a>
+</div>
+</header>
+<main class="layout">
+<nav aria-label="Steps"><ol id="steps"></ol></nav>
+<article id="step" aria-live="polite"></article>
+</main>
+<footer id="footer"></footer>
+<script>
+const LIVE = {};
+const REPO = "https://github.com/aglivin/fabric-lab/";
+const COLORS = { source: "#d08b4c", silver: "#b8c4d6", gold: "#e8c15a", gov: "#b07cff", ci: "#60a5fa", rt: "#22d3ee", ok: "#5fd38d" };
+const UI = {
+  en: { title: "Microsoft Fabric as code, step by step", lead: "A working Fabric platform on a live tenant: Terraform, medallion, row-level access from data, tests and a gated release to production. All data is synthetic.", play: "Play the tour", stop: "Stop", lang: "Русский", diagrams: "All diagrams", what: "What happens", where: "See the code", live: "Open live", back: "Back", next: "Next" },
+  ru: { title: "Microsoft Fabric как код, шаг за шагом", lead: "Рабочая платформа Fabric на живом tenant: Terraform, medallion, доступ к строкам из данных, тесты и выпуск в prod через approval. Все данные синтетические.", play: "Показать по шагам", stop: "Остановить", lang: "English", diagrams: "Все диаграммы", what: "Что происходит", where: "Где код", live: "Открыть вживую", back: "Назад", next: "Дальше" }
+};
+const USERS = {
+  USR0002: { group: "g-sales-at", all: false, rules: { R_SALES_AT: [["CompanyCode", "EQ", "AT01", ""], ["KPI", "EQ", "COST_OF_SALES", ""], ["KPI", "EQ", "MATERIAL_MARGIN", ""], ["KPI", "EQ", "NET_SALES", ""], ["SalesOrg", "CP", "AT*", ""]] } },
+  USR0003: { group: "g-sales-de", all: false, rules: { R_SALES_DE: [["CompanyCode", "BT", "DE01", "DE02"], ["KPI", "EQ", "MATERIAL_MARGIN", ""], ["KPI", "EQ", "NET_SALES", ""], ["SalesOrg", "CP", "DE*", ""]] } },
+  USR0004: { group: "g-controlling-all", all: true, rules: { R_CONTROLLING_ALL: [["CompanyCode", "CP", "*", ""], ["KPI", "EQ", "COST_OF_SALES", ""], ["KPI", "EQ", "MATERIAL_MARGIN", ""], ["KPI", "EQ", "NET_SALES", ""]] } }
+};
+const STEPS = [
+  { id: "base", en: ["Build the base", "Terraform creates everything that must exist before the first item."], ru: ["Создать основу", "Terraform создаёт всё, что нужно до первого item."],
+    flow: [["Terraform", "6 stacks", "gov"], ["Entra ID", "apps, groups", "gov"], ["Workspaces", "dev, test, prod", "ci"], ["Item shells", "lakehouse, warehouse", "gold"]],
+    bullets: { en: ["Each stage has its own deploy identity. The test identity has no rights in prod.", "Sign-in uses OIDC, so no secret is stored in CI.", "A second terraform plan must show no changes."], ru: ["У каждого stage свой identity для deploy. У identity test нет прав в prod.", "Вход идёт через OIDC, поэтому в CI нет секретов.", "Второй terraform plan должен быть пустым."] },
+    links: [["Apps per stage", "blob/main/infra/bootstrap/stage_apps.tf"], ["Workspaces", "blob/main/infra/fabric/workspaces.tf"], ["Stack order", "blob/main/infra/README.md"]] },
+  { id: "medallion", en: ["Load the data", "One pipeline moves 50,000 sales rows from files to gold tables."], ru: ["Загрузить данные", "Один pipeline ведёт 50 000 строк продаж из файлов в gold."],
+    flow: [["CSV and APIs", "landing", "source"], ["Bronze", "nb_01", "source"], ["Silver", "nb_02", "silver"], ["DQ checks", "nb_04", "ok"], ["Gold", "nb_03", "gold"]],
+    bullets: { en: ["pl_daily runs the notebooks in this order.", "Data quality checks run before gold.", "A dataflow builds the calendar in parallel."], ru: ["pl_daily запускает notebooks в этом порядке.", "Проверки качества идут до gold.", "Dataflow параллельно строит календарь."] },
+    links: [["pl_daily", "tree/main/workspace/pl_daily.DataPipeline"], ["nb_02_silver", "blob/main/workspace/nb_02_silver.Notebook/notebook-content.py"], ["nb_03_gold", "blob/main/workspace/nb_03_gold.Notebook/notebook-content.py"]] },
+  { id: "orchestrate", en: ["Run it in the right order", "Two tools can start the load: a Fabric pipeline or Airflow."], ru: ["Запустить по порядку", "Загрузку могут запускать два инструмента: pipeline Fabric или Airflow."],
+    flow: [["Schedule", "Airflow DAG", "ci"], ["pl_daily", "Fabric pipeline", "source"], ["Notebooks", "bronze to gold", "silver"], ["dbt", "marts", "gold"]],
+    bullets: { en: ["An orchestrator moves no data. It starts steps in order, waits, retries and reports errors.", "pl_daily does this inside Fabric. The deploy starts it when the data changes.", "The Airflow DAG calls pl_daily through the Fabric API, waits for the result, then starts dbt. Airflow fits when one schedule covers Fabric and other systems.", "Here the Airflow job is published to dev but was never run: it needs a client secret, and this lab stores none."], ru: ["Оркестратор не двигает данные. Он запускает шаги по порядку, ждёт, повторяет и сообщает об ошибках.", "pl_daily делает это внутри Fabric. Deploy запускает его, когда данные изменились.", "Airflow DAG вызывает pl_daily через API Fabric, ждёт результат и запускает dbt. Airflow нужен, когда одно расписание управляет Fabric и другими системами.", "Здесь Airflow job опубликован в dev, но не запускался: ему нужен client secret, а в этом лабе секретов нет."] },
+    links: [["Airflow DAG", "blob/main/workspace/af_orchestration.ApacheAirflowJob/dags/dag_pl_daily_then_dbt.py"], ["pl_daily", "tree/main/workspace/pl_daily.DataPipeline"], ["Seed script", "blob/main/ops/seed_env.py"]] },
+  { id: "dbt", en: ["Build the marts with dbt", "dbt turns SQL files into tested tables in the Warehouse."], ru: ["Построить витрины через dbt", "dbt превращает SQL файлы в проверенные таблицы в Warehouse."],
+    flow: [["lh_gold", "source tables", "gold"], ["Staging", "9 views", "silver"], ["Intermediate", "4 views", "silver"], ["Marts", "5 tables", "gold"], ["Tests", "78 data, 9 unit", "ok"]],
+    bullets: { en: ["One model is one SELECT. dbt finds the order from ref() and creates the views and tables.", "Tests run together with the models. A failed test stops the models that depend on it.", "dbt also creates the row filter and the column rights after each run.", "There is no dbt item in this Fabric workspace. GitHub Actions runs dbt, and you see the result as schemas in wh_gold."], ru: ["Одна модель это один SELECT. dbt находит порядок по ref() и создаёт views и таблицы.", "Тесты идут вместе с моделями. Красный тест останавливает зависимые модели.", "После каждого запуска dbt создаёт фильтр строк и права на колонки.", "Отдельного item dbt в этом workspace нет. dbt запускает GitHub Actions, а результат виден как schemas в wh_gold."] },
+    links: [["dbt project", "tree/main/dbt"], ["fct_sales", "blob/main/dbt/models/marts/fct_sales.sql"], ["dbt guide", "blob/main/docs/dbt.md"], ["dbt runs", "actions/workflows/dbt.yml"]] },
+  { id: "access", en: ["Decide who sees what", "Access rules are rows in tables, in the style of SAP Datasphere."], ru: ["Решить, кто что видит", "Правила доступа лежат строками в таблицах, в стиле SAP Datasphere."],
+    flow: [["Auth tables", "user, rule, value", "gov"], ["fn_scope", "row filter", "gov"], ["DENY and masks", "columns", "gov"], ["User query", "filtered result", "gold"]],
+    bullets: { en: ["Measured live on the same table: 50,000 rows for controlling, 9,340 for Austrian sales, 0 for an unknown user.", "A new rule is a new row. No deploy is needed for the Warehouse.", "The same rules also drive the semantic model and the OneLake roles."], ru: ["Измерено вживую на одной таблице: 50 000 строк для controlling, 9 340 для продаж Австрии, 0 для неизвестного пользователя.", "Новое правило это новая строка. Для Warehouse deploy не нужен.", "Те же правила управляют semantic model и ролями OneLake."] },
+    links: [["Row-level security", "blob/main/workspace/warehouse/03_rls.sql"], ["Rules as data", "blob/main/data/TR_AUTH_PERMISSIONS.csv"], ["Governance guide", "blob/main/docs/governance.md"]] },
+  { id: "udf", en: ["Example: a user data function", "udf_scope answers the question \"What am I allowed to see?\""], ru: ["Пример: user data function", "udf_scope отвечает на вопрос «Что мне можно видеть?»"],
+    flow: [["Caller", "signed-in user", "ci"], ["udf_scope", "Python function", "gov"], ["wh_gold", "auth tables", "gold"], ["JSON", "own rules only", "ok"]],
+    bullets: { en: ["The function takes the user from the sign-in, not from a parameter. Nobody can ask for another person.", "A second function, udf_access_request, writes an access request and an audit row to the SQL database.", "Choose a user to see the answer. It is built in this page from the repository data."], ru: ["Функция берёт пользователя из входа, а не из параметра. Чужие права запросить нельзя.", "Вторая функция, udf_access_request, пишет запрос доступа и строку аудита в SQL database.", "Выберите пользователя и посмотрите ответ. Страница строит его из данных repo."] },
+    links: [["udf_scope", "blob/main/workspace/udf_scope.UserDataFunction/function_app.py"], ["udf_access_request", "blob/main/workspace/udf_access_request.UserDataFunction/function_app.py"]], udf: true },
+  { id: "serve", en: ["Serve the numbers", "Reports read gold data without a second copy."], ru: ["Показать цифры", "Отчёты читают gold без второй копии."],
+    flow: [["lh_gold", "Delta tables", "gold"], ["sm_sales", "Direct Lake", "gold"], ["Reports", "sales, DQ, access", "ok"], ["GraphQL", "API for apps", "ci"]],
+    bullets: { en: ["Direct Lake reads Delta files, so there is no import of the data.", "The model filters rows by the signed-in user.", "Reports are stored as text files and reviewed in pull requests."], ru: ["Direct Lake читает файлы Delta, импорта данных нет.", "Модель фильтрует строки по вошедшему пользователю.", "Отчёты лежат в repo текстом и проходят review."] },
+    links: [["sm_sales", "tree/main/workspace/sm_sales.SemanticModel"], ["rpt_sales", "tree/main/workspace/rpt_sales.Report"], ["gql_sales", "tree/main/workspace/gql_sales.GraphQLApi"]] },
+  { id: "realtime", en: ["Watch orders in real time", "Events go from the producer to a dashboard within seconds."], ru: ["Следить за заказами", "События попадают на dashboard за секунды."],
+    flow: [["Producer", "test orders", "source"], ["Eventstream", "es_orders_rt", "rt"], ["Eventhouse", "KQL tables", "rt"], ["Dashboard", "and spike check", "ok"]],
+    bullets: { en: ["Measured with 800 events: 95% arrived within 1.03 seconds.", "A KQL function finds sudden spikes in orders.", "The streams are paused between demos to save capacity."], ru: ["Измерено на 800 событиях: 95 % дошли за 1,03 секунды.", "KQL функция находит резкие всплески заказов.", "Между демо потоки на паузе, чтобы беречь capacity."] },
+    links: [["Producer", "blob/main/ops/stream_producer.py"], ["Eventstream", "tree/main/workspace/es_orders_rt.Eventstream"], ["KQL", "tree/main/workspace/kql"]] },
+  { id: "review", en: ["Check every change", "Automatic checks run on every pull request."], ru: ["Проверить каждое изменение", "Автоматические проверки идут на каждом pull request."],
+    flow: [["Pull request", "one change", "ci"], ["pytest", "722 tests", "ok"], ["Terraform", "validate, lint", "gov"], ["Secret scan", "gitleaks", "ok"], ["main", "starts the release", "ci"]],
+    bullets: { en: ["Tests run the real SQL and Spark logic without Fabric.", "The same access rules are tested in SQL, DAX and Python.", "dbt tests run in a temporary schema for each pull request."], ru: ["Тесты запускают настоящую логику SQL и Spark без Fabric.", "Одни правила доступа проверяются в SQL, DAX и Python.", "dbt для каждого pull request работает во временной schema."] },
+    links: [["pr.yml", "blob/main/.github/workflows/pr.yml"], ["Testing guide", "blob/main/docs/testing.md"], ["Recent runs", "actions"]] },
+  { id: "release", en: ["Release to test and prod", "fabric-cicd publishes the same commit to each stage."], ru: ["Выпустить в test и prod", "fabric-cicd публикует один и тот же commit в каждый stage."],
+    flow: [["main", "one commit", "ci"], ["Test", "publish and load", "ci"], ["Integration", "SQL and notebook", "ok"], ["Approval", "a person decides", "gov"], ["Prod", "publish and load", "gold"]],
+    bullets: { en: ["A failed integration test stops the release before prod.", "Ids of lakehouses and warehouses are replaced for each stage.", "The deploy removes only items that were in Git. Items that users make stay."], ru: ["Красный integration тест останавливает выпуск до prod.", "Id lakehouse и warehouse подставляются для каждого stage.", "Deploy удаляет только items, которые были в Git. Items пользователей остаются."] },
+    links: [["deploy.yml", "blob/main/.github/workflows/deploy.yml"], ["deploy.py", "blob/main/deploy/deploy.py"], ["parameter.yml", "blob/main/deploy/parameter.yml"], ["Deploy runs", "actions/workflows/deploy.yml"]] },
+  { id: "pipelines", en: ["Why not deployment pipelines?", "The Fabric deployment pipeline exists, but only to compare stages."], ru: ["Почему не deployment pipelines?", "Deployment pipeline в Fabric есть, но только для сравнения stages."],
+    flow: [["Development", "stage 1", "ci"], ["Test", "stage 2", "ci"], ["Production", "stage 3", "gold"]],
+    bullets: { en: ["Its Deploy button copies items from workspace to workspace. It skips the pull request, the tests and the approval.", "It does not run the Warehouse SQL and the data load that this platform needs.", "Two release paths would let test and prod drift away from Git. So there is one path: fabric-cicd.", "Deployment pipelines fit well when a team works only in the Fabric UI."], ru: ["Кнопка Deploy копирует items из workspace в workspace. Она обходит pull request, тесты и approval.", "Она не запускает Warehouse SQL и загрузку данных, которые нужны платформе.", "При двух путях выпуска test и prod расходятся с Git. Поэтому путь один: fabric-cicd.", "Deployment pipelines хороши, когда команда работает только в UI Fabric."] },
+    links: [["Pipeline as code", "blob/main/infra/release/main.tf"], ["Comparison of three ways", "blob/main/docs/cicd.md"]] },
+  { id: "ado", en: ["Run it in Azure DevOps too", "The same repository works on both platforms."], ru: ["То же в Azure DevOps", "Один repo работает на двух платформах."],
+    flow: [["GitHub main", "source of truth", "ci"], ["mirror-ado", "OIDC push", "ci"], ["Azure Repos", "copy of main", "ci"], ["Azure Pipelines", "same stages", "ok"]],
+    bullets: { en: ["Each stage has its own service connection, and only main can use it.", "A separate workspace shows Fabric Git integration with Azure Repos.", "GitHub stays the source of truth. The mirror never forces a push."], ru: ["У каждого stage свой service connection, и доступен он только из main.", "Отдельный workspace показывает Git integration с Azure Repos.", "Источник правды остаётся в GitHub. Зеркало не делает force push."] },
+    links: [["mirror-ado.yml", "blob/main/.github/workflows/mirror-ado.yml"], ["pipelines/", "tree/main/pipelines"], ["Service connections", "blob/main/infra/devops/service_connection.tf"]] },
+  { id: "lessons", en: ["What the live tenant taught", "Problems that the documentation did not make obvious."], ru: ["Чему научил живой tenant", "Проблемы, которые из документации не очевидны."],
+    flow: [["Symptom", "failed run", "source"], ["Cause", "found live", "gov"], ["Fix", "in code", "ci"], ["Test", "stays fixed", "ok"]],
+    bullets: { en: ["Git integration does not replace ids, and one bad item fails the whole sync.", "Only the owner can update a user data function that has connections.", "An overloaded capacity rejects semantic models, while notebooks and the Warehouse still work.", "OneLake roles reject range operators on text, so ranges become lists."], ru: ["Git integration не подставляет id, и один плохой item роняет весь sync.", "User data function с connections может обновить только её owner.", "Перегруженная capacity отклоняет semantic model, а notebooks и Warehouse работают.", "Роли OneLake не принимают диапазоны по тексту, поэтому диапазон превращается в список."] },
+    links: [["Troubleshooting", "blob/main/docs/runbook.md"], ["Fabric limits", "blob/main/docs/limits.md"]] }
+];
+let lang = new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en";
+let current = Math.max(0, STEPS.findIndex(step => "#" + step.id === location.hash));
+let user = "USR0002";
+let timer = null;
+const byId = id => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function flowSvg(nodes) {
+  const gap = 46, width = (1000 - gap * (nodes.length - 1) - 24) / nodes.length;
+  const x = k => 12 + k * (width + gap);
+  const boxes = nodes.map(([name, sub, color], k) => `<rect x="${x(k)}" y="28" width="${width}" height="66" rx="10" stroke="${COLORS[color]}"/><text x="${x(k) + width / 2}" y="57">${name}</text><text class="sub" x="${x(k) + width / 2}" y="77">${sub}</text>`).join("");
+  const lines = nodes.slice(1).map((node, k) => {
+    const path = `M${x(k) + width} 61 H${x(k + 1)}`;
+    const dot = still ? "" : `<circle r="4.5" fill="${COLORS[node[2]]}"><animateMotion dur="1.5s" begin="${k * 0.25}s" repeatCount="indefinite" path="${path}"/></circle>`;
+    return `<path d="${path}"/>${dot}`;
+  }).join("");
+  return `<div class="flow"><svg viewBox="0 0 1000 122" role="img" aria-label="${nodes.map(node => node[0]).join(" → ")}">${boxes}${lines}</svg></div>`;
+}
+
+function udfAnswer() {
+  const { all, rules } = USERS[user];
+  const restrictions = Object.fromEntries(Object.entries(rules).map(([name, rows]) => [name, rows.map(([criterion, operator, low, high]) => ({ criterion, operator, low, high }))]));
+  const rows = Object.entries(restrictions).map(([name, list]) => `    "${name}": [\n${list.map(rule => "      " + JSON.stringify(rule)).join(",\n")}\n    ]`).join(",\n");
+  return `my_scope()  →  {\n  "upn": "${user.toLowerCase()}@example.com",\n  "sees_all": ${all},\n  "restrictions": {\n${rows}\n  }\n}`;
+}
+
+function udfDemo() {
+  const buttons = Object.entries(USERS).map(([id, info]) => `<button type="button" data-user="${id}" aria-pressed="${id === user}">${info.group}</button>`).join("");
+  return `<div class="bar" style="margin:18px 0 0">${buttons}</div><pre>${udfAnswer()}</pre>`;
+}
+
+function render(moveFocus) {
+  const ui = UI[lang], step = STEPS[current], [name, summary] = step[lang];
+  document.documentElement.lang = lang;
+  byId("title").textContent = ui.title;
+  byId("lead").textContent = ui.lead;
+  byId("play").textContent = timer ? ui.stop : ui.play;
+  byId("lang").textContent = ui.lang;
+  byId("diagrams").textContent = ui.diagrams;
+  byId("steps").innerHTML = STEPS.map((item, k) => `<li><button type="button" data-step="${k}"${k === current ? ' aria-current="step"' : ""}>${k + 1}. ${item[lang][0]}</button></li>`).join("");
+  const links = step.links.map(([label, path]) => `<a href="${REPO}${path}" target="_blank" rel="noopener">${label}</a>`).join("");
+  const live = (LIVE[step.id] || []).map(([label, url]) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`).join("");
+  byId("step").innerHTML = `<h2 tabindex="-1">${name}</h2><p class="lead">${summary}</p>${flowSvg(step.flow)}<h3>${ui.what}</h3><ul>${step.bullets[lang].map(text => `<li>${text}</li>`).join("")}</ul>${step.udf ? udfDemo() : ""}<h3>${ui.where}</h3><div class="links">${links}</div>${live ? `<h3>${ui.live}</h3><div class="links">${live}</div>` : ""}<div class="move"><button type="button" data-step="${current - 1}"${current ? "" : " disabled"}>${ui.back}</button><button type="button" data-step="${current + 1}"${current < STEPS.length - 1 ? "" : " disabled"}>${ui.next}</button></div>`;
+  byId("footer").innerHTML = `© 2026 Andrei Glivinschi · <a href="${REPO}blob/main/LICENSE">MIT License</a>`;
+  history.replaceState(null, "", "#" + step.id);
+  if (moveFocus) byId("step").querySelector("h2").focus({ preventScroll: true });
+}
+
+function stop() { clearInterval(timer); timer = null; }
+function go(index, moveFocus) { current = Math.min(Math.max(index, 0), STEPS.length - 1); render(moveFocus); }
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.step) { stop(); go(Number(button.dataset.step), true); }
+  if (button.dataset.user) { stop(); user = button.dataset.user; render(); document.querySelector(`[data-user="${user}"]`).focus(); }
+  if (button.id === "lang") { lang = lang === "en" ? "ru" : "en"; render(); }
+  if (button.id === "play") {
+    if (timer) stop();
+    else timer = setInterval(() => { if (current === STEPS.length - 1) stop(); go(current + (timer ? 1 : 0)); }, 9000);
+    render();
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "ArrowRight") { stop(); go(current + 1); }
+  if (event.key === "ArrowLeft") { stop(); go(current - 1); }
+});
+render();
+</script>
+</body>
+</html>

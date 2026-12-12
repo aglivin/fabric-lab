@@ -1,5 +1,6 @@
 import logging
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -129,6 +130,17 @@ def test_sql_database_is_not_deployed():
     assert "SQLDatabase" not in deploy.ITEM_TYPES
 
 
+def test_default_scope_has_no_dev_only_types():
+    assert deploy.item_types_in_scope() == deploy.ITEM_TYPES
+
+
+def test_dev_only_types_are_refused_outside_dev():
+    arguments = ["--workspace-id", "ws", "--only-types", "ApacheAirflowJob"]
+    assert deploy.parse_args(["--environment", "dev", *arguments]).only_types == ["ApacheAirflowJob"]
+    with pytest.raises(SystemExit):
+        deploy.parse_args(["--environment", "test", *arguments])
+
+
 def test_only_types_limits_scope():
     assert deploy.item_types_in_scope(only_types=["GraphQLApi"]) == ["GraphQLApi"]
 
@@ -159,6 +171,8 @@ def test_cooldown_read_from_the_real_publish_error():
 
 USER_NAMES = [
     "My Report",
+    "rpt_finance",
+    "nb_scratch",
     "rpt_My Report",
     "Report rpt_sales",
     "rpt-finance",
@@ -180,11 +194,15 @@ def workspace_items():
     return [tuple(folder.name.rsplit(".", 1)) for folder in sorted(folders)]
 
 
+def lab_filter():
+    return deploy.keep_items_outside({name for name, _ in workspace_items()})
+
+
 def orphans(deployed, repository):
     publisher = pytest.importorskip("fabric_cicd._items._base_publisher").ItemPublisher
     workspace = SimpleNamespace(deployed_items=deployed, repository_items=repository)
     return {
-        item_type: set(publisher.get_orphaned_items(workspace, item_type, item_name_exclude_regex=deploy.KEEP_USER_ITEMS_REGEX))
+        item_type: set(publisher.get_orphaned_items(workspace, item_type, item_name_exclude_regex=lab_filter()))
         for item_type in deployed
     }
 
@@ -211,15 +229,49 @@ def test_deploy_passes_the_user_item_filter_to_unpublish(monkeypatch):
         publish_all_items=lambda workspace: calls.append("publish"),
         unpublish_all_orphan_items=lambda workspace, **kwargs: calls.append(kwargs),
     )
+    monkeypatch.setattr(deploy, "item_names_in_git_history", lambda repo_dir: {"rpt_sales"})
     monkeypatch.setitem(sys.modules, "fabric_cicd", fabric_cicd)
     monkeypatch.setitem(sys.modules, "azure.identity", SimpleNamespace(AzureCliCredential=lambda: None))
     deploy.deploy("test", "ws", str(ROOT / "workspace"))
-    assert calls == ["publish", {"item_name_exclude_regex": deploy.KEEP_USER_ITEMS_REGEX}]
+    assert calls == ["publish", {"item_name_exclude_regex": deploy.keep_items_outside({"rpt_sales"})}]
+
+
+def git(folder, *args):
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", "-C", str(folder), *identity, *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo_with_removed_item(tmp_path):
+    repo = tmp_path / "repo"
+    items = make_repo(repo / "workspace", 2)
+    git(repo, "init", "-q")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "add")
+    git(repo, "rm", "-q", "-r", "workspace/item_1.Notebook")
+    git(repo, "commit", "-q", "-m", "remove")
+    return items
+
+
+def test_git_history_keeps_the_names_of_removed_items(repo_with_removed_item):
+    assert deploy.item_names_in_git_history(repo_with_removed_item) == {"item_0", "item_1"}
+
+
+def test_git_history_is_refused_in_a_shallow_clone(repo_with_removed_item, tmp_path):
+    clone = tmp_path / "clone"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", repo_with_removed_item.parent.as_uri(), str(clone)], check=True, capture_output=True)
+    with pytest.raises(RuntimeError, match="shallow"):
+        deploy.item_names_in_git_history(clone / "workspace")
+
+
+def test_unpublish_is_refused_without_item_names():
+    with pytest.raises(RuntimeError, match="refusing to unpublish"):
+        deploy.keep_items_outside(set())
 
 
 def test_every_item_type_is_deployed_or_listed_as_manual():
     found = {item_type for _, item_type in workspace_items()}
-    assert found == set(deploy.ITEM_TYPES) | set(deploy.MANUAL_ITEM_TYPES)
+    assert found == set(deploy.ITEM_TYPES) | set(deploy.DEV_ONLY_ITEM_TYPES) | set(deploy.MANUAL_ITEM_TYPES)
     assert not set(deploy.ITEM_TYPES) & set(deploy.MANUAL_ITEM_TYPES)
 
 

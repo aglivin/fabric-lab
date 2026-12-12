@@ -46,7 +46,7 @@ Materialization and schema per layer come from [`dbt/dbt_project.yml`](../dbt/db
 | `test` | `ws-fabriclab-test` | `dbo` base, layer schemas as is | `FABRIC_WS_TEST` | Job `test` after a push to `main` |
 | `prod` | `ws-fabriclab-prod` | `dbo` base, layer schemas as is | `FABRIC_WS_PROD` | Job `prod` after `test`, behind the environment approval |
 
-All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI logs in with `azure/login` through OIDC and the `fabric-lab-cicd` app, so no secret is stored. Azure DevOps runs the same stages in [`pipelines/dbt.yml`](../pipelines/dbt.yml) with service connection `sc-fabric-lab-cicd`.
+All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI logs in with `azure/login` through OIDC with one app per stage (`fabric-lab-cicd` for dev, `fabric-lab-cicd-test`, `fabric-lab-cicd-prod`), so no secret is stored. Azure DevOps runs the same stages in [`pipelines/dbt.yml`](../pipelines/dbt.yml) with service connections `sc-fabric-lab-cicd` (dev), `sc-fabric-lab-test` and `sc-fabric-lab-prod`.
 
 ### threads = 1
 
@@ -99,7 +99,7 @@ Policy background: [row-level security](https://learn.microsoft.com/en-us/fabric
 | `test` | Push to `main`, environment `test` | `dbt build`, `dbt docs generate`, upload artifacts |
 | `prod` | After `test`, environment `prod` (approval) | `dbt build`, `dbt docs generate`, upload artifacts |
 
-The Airflow DAG `dag_pl_daily_then_dbt` (`workspace/af_orchestration.ApacheAirflowJob`) runs dbt after `pl_daily`.
+The Airflow DAG `dag_pl_daily_then_dbt` (`workspace/af_orchestration.ApacheAirflowJob`) is the design for one schedule: `pl_daily`, then dbt. It is published to the dev workspace and was never run, see "Known limits" in the [README](../README.md).
 
 ## Live result
 
