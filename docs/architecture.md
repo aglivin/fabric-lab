@@ -126,6 +126,37 @@ Notebooks read lakehouse names from the Variable Library `vl_settings` (`noteboo
 | Spark job definition | `sjd_optimize` | Table maintenance |
 | Notebook | `nb_90_tests` | In-Fabric tests, optional end-to-end `runMultiple` |
 
+## Environments and workspaces
+
+One workspace per stage: `ws-novademo-dev`, `-test`, `-prod`, plus `-ado` (`infra/fabric/workspaces.tf`, `stages` default `dev`, `test`, `prod`). Microsoft Learn: [workspaces](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces).
+
+Why one workspace per stage:
+
+| Reason | Effect in this lab |
+|---|---|
+| Security boundary | Workspace roles and the OneLake roles are per workspace. A tester in `test` has no access to `prod`. See [permission model](https://learn.microsoft.com/en-us/fabric/security/permission-model) |
+| Git branch connection | A workspace binds to one branch and one folder. Only `ws-novademo-dev` (GitHub) and `ws-novademo-ado` (Azure Repos) are bound (`infra/release/main.tf`, `infra/devops/fabric_git.tf`). See [Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration) |
+| Item ids | Every item gets a new id per workspace. `deploy/parameter.yml` maps the placeholder ids in the item definitions to the ids of the target workspace |
+| Workspace identity | Each workspace has its own system-assigned identity (`infra/fabric/workspaces.tf`), used for ADLS and SQL connections. See [workspace identity](https://learn.microsoft.com/en-us/fabric/security/workspace-identity) |
+| Capacity assignment | Each workspace is assigned to a capacity (`capacity_id` in `workspaces.tf`; the lab uses one trial capacity for all). A paid setup can put `prod` on its own capacity |
+
+| Workspace | Purpose | Who writes | Data | Tests |
+|---|---|---|---|---|
+| `ws-novademo-dev` | Development in the Fabric UI | Developers through Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
+| `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
+| `ws-novademo-prod` | Production | Same SP and commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
+| `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the mirrored repo (`mirror-ado.yml`) | Not part of the seed path | None. `updateFromGit` returns 500 for some item types (see [`runbook.md`](runbook.md)) |
+
+`ops/seed_env.py <workspace id>` loads `data/` into the lakehouse, runs the Warehouse SQL in `workspace/warehouse` and starts `pl_daily` (`--skip-pipeline` skips it).
+
+### Parameters per stage
+
+[`deploy/parameter.yml`](../deploy/parameter.yml) holds `find_replace` rules. Every rule has the keys `dev`, `test` and `prod`. In the current file the replacement is the same expression for all three: `$items.<Type>.<name>.$id` or `$workspace.$id`, which `fabric-cicd` resolves against the target workspace. So the same item folder produces the right ids in each stage. `tests/deploy/test_parameter.py` fails when a placeholder has no rule for a stage. Stage values that are not ids go into the Variable Library `vl_settings` (value sets `test` and `prod`).
+
+### Deployment pipelines
+
+The deployment pipeline `dp-novademo` (Development, Test, Production; `infra/release/main.tf`) exists to compare the Fabric-native promotion with `fabric-cicd`. It is not the promotion path. Microsoft Learn: [deployment pipelines](https://learn.microsoft.com/en-us/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines), [manage deployment](https://learn.microsoft.com/en-us/fabric/cicd/manage-deployment).
+
 ## CI/CD band
 
 - Developers work on GitHub. `main` is protected; PR checks run in `pr.yml`.

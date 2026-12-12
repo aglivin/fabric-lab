@@ -21,6 +21,19 @@ Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generat
 
 [Fabric features](#fabric-features-covered) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
 
+## Diagrams
+
+Open an image to see it full size; boxes link to the code, dots show the data flow.
+
+| Diagram | Caption | Doc |
+|---|---|---|
+| [![Architecture diagram](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg?raw=true) | Platform from sources to reports, governance, orchestration and CI/CD | [`docs/architecture.md`](docs/architecture.md) |
+| [![Real-time diagram](docs/diagrams/realtime.svg)](docs/diagrams/realtime.svg?raw=true) | Orders from the producer through Eventstream and Eventhouse to the dashboard | [`docs/architecture.md`](docs/architecture.md#real-time-path) |
+| [![Terraform diagram](docs/diagrams/terraform.svg)](docs/diagrams/terraform.svg?raw=true) | Terraform stacks in apply order and what each creates | [`docs/terraform.md`](docs/terraform.md) |
+| [![Governance diagram](docs/diagrams/governance.svg)](docs/diagrams/governance.svg?raw=true) | Auth tables to query-time and deploy-time access | [`docs/governance.md`](docs/governance.md) |
+| [![Environments diagram](docs/diagrams/environments.svg)](docs/diagrams/environments.svg?raw=true) | Dev, test, prod and ado workspaces and who writes each | [`docs/architecture.md`](docs/architecture.md#environments-and-workspaces) |
+| [![dbt diagram](docs/diagrams/dbt.svg)](docs/diagrams/dbt.svg?raw=true) | dbt layers, governance hooks and targets per stage | [`docs/dbt.md`](docs/dbt.md) |
+
 ## Fabric features covered
 
 | Feature | Item | Path |
@@ -172,8 +185,9 @@ Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure 
 
 | Page | Content |
 |---|---|
-| [`docs/architecture.md`](docs/architecture.md) | Layers, sources, real-time path, orchestration, CI/CD, identities |
-| [`docs/governance.md`](docs/governance.md) | Auth tables, query-time vs deploy-time security, verified results |
+| [`docs/architecture.md`](docs/architecture.md) | Layers, sources, real-time path, orchestration, environments and workspaces, CI/CD, identities |
+| [`docs/governance.md`](docs/governance.md) | Auth tables, query-time vs deploy-time security, dynamic governance at scale, verified results |
+| [`docs/dbt.md`](docs/dbt.md) | dbt project, targets, governance hooks, tests, CI job |
 | [`docs/terraform.md`](docs/terraform.md) | What Terraform can manage in Fabric and what needs fabric-cicd, REST or UI |
 | [`docs/runbook.md`](docs/runbook.md) | Deploy, tests, GitHub and ADO sync, troubleshooting |
 | [`docs/cicd.md`](docs/cicd.md) | Deployment mechanisms, branching, parity, promotion, rollback |

@@ -110,6 +110,57 @@ OneLake answers a query with an error when a user is in several roles with diffe
 
 `nb_05_security_sync` PUTs the full role list and deletes the Terraform roles. The next `terraform apply` creates them again. Run `nb_05` with `dry_run = True` where Terraform owns the roles, or set `manage_onelake_roles = false`.
 
+## Dynamic governance at scale
+
+The design keeps the rules in data and keeps the identity layer small.
+
+### Rules in data, few groups
+
+- A rule is a row in `TR_AUTH_PERMISSIONS` with an operator `EQ`, `BT` or `CP`. A new rule is a new row. It needs no new Entra group.
+- Entra holds a few coarse groups: five `g-*` personas and one `gov-*` group per Restriction (five Restrictions).
+- The user-specific part stays in the rows. `R_VIEWER_OFFICE` gives every viewer another office range with the same Restriction and the same group.
+
+| Change | Query-time | Deploy-time |
+|---|---|---|
+| New value for a user | New row | New row, then `terraform apply` |
+| New user in an existing Restriction | Rows plus `user_directory` | Same, membership in `gov-<restriction>` |
+| New Restriction | Rows only | Rows, then apply creates the group and role |
+
+### Query-time engine
+
+| Layer | Mechanism | Identity function |
+|---|---|---|
+| Warehouse rows | `sec.fn_scope` with security policy `sec.scope_policy` ([`03_rls.sql`](../workspace/warehouse/03_rls.sql)) | `USER_NAME()` |
+| Warehouse columns | `DENY SELECT (column)` generated from KPI rows ([`gen_grants.py`](../workspace/warehouse/gen_grants.py), dbt `apply_kpi_grants`) | database user |
+| Warehouse masking | Dynamic data masking on `customer_id` ([`04_ddm.sql`](../workspace/warehouse/04_ddm.sql)) | `UNMASK` for two groups |
+| Semantic model rows | Role `dynamic_scope` ([`dynamic_scope.tmdl`](../workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl)) | `USERPRINCIPALNAME()` |
+
+The engine reads the tables at each query, so a new row is live at the next query. Microsoft Learn: [row-level security](https://learn.microsoft.com/en-us/fabric/data-warehouse/row-level-security), [column-level security](https://learn.microsoft.com/en-us/fabric/data-warehouse/column-level-security), [dynamic data masking](https://learn.microsoft.com/en-us/fabric/data-warehouse/dynamic-data-masking), [Warehouse security overview](https://learn.microsoft.com/en-us/fabric/data-warehouse/security).
+
+### Deploy-time engine
+
+- Terraform stack [`infra/governance`](../infra/governance) reads the same CSVs with `csvdecode` ([`locals.tf`](../infra/governance/locals.tf)).
+- `for_each` over the Restrictions creates the `gov-*` groups and memberships ([`entra.tf`](../infra/governance/entra.tf)). `for_each` over the role map creates one `fabric_onelake_data_access_security` per role ([`onelake.tf`](../infra/governance/onelake.tf)).
+- With the current data this gives 19 OneLake roles. `BT` and `CP` become `IN` lists, because the OneLake API rejects range operators on string columns (see [Operator mapping](#operator-mapping)).
+- Adding a rule means a CSV row and a PR. `terraform plan` shows the changed role. No Terraform code changes.
+- Microsoft Learn: [OneLake security overview](https://learn.microsoft.com/en-us/fabric/onelake/security/get-started-security), [data access control model](https://learn.microsoft.com/en-us/fabric/onelake/security/data-access-control-model).
+
+### Scaling options
+
+| Option | Effect | Cost or limit |
+|---|---|---|
+| [Entra dynamic membership groups](https://learn.microsoft.com/en-us/entra/identity/users/groups-dynamic-membership) | Membership of a `g-*` or `gov-*` group follows a user attribute (department, country) with no manual member list | Needs Entra ID P1. Not used in this lab: the lab groups have static members from `data/users.csv` |
+| Attribute-based rows | One row per attribute value (`SalesOrg CP AT*`) for a group, instead of one group per value | Fewer groups and roles. Rows stay in the engine that reads the table |
+| Query-time first | Per-user values live in rows, so the OneLake role count does not grow with users | The OneLake `nb_05_security_sync` still builds one role per user; use Terraform roles per Restriction where it matters |
+
+Limits to plan for:
+
+- OneLake roles per item: I did not find a confirmed number on the Learn pages above. Treat it as unknown and keep the role count low by grouping users with identical rows (the current 19 roles come from 5 Restrictions).
+- Overlapping roles: a user in several roles with different column sets and RLS gets a query error (five users today, see [Conflicting roles](#conflicting-roles)). In the Warehouse, a `DENY` on a column from one group stays in force for a member even when another group has a `GRANT` (T-SQL `DENY` precedence).
+- Workspace roles bypass the data-plane rules: users with Admin, Member or Contributor on a workspace see all data regardless of RLS and OneLake roles. Give report consumers Viewer or item permissions only. See [workspaces and roles](https://learn.microsoft.com/en-us/fabric/security/permission-model).
+- Direct Lake on OneLake does not apply SQL endpoint RLS, so the semantic model keeps its own DAX role.
+- Rule length: `check.onelake_rule_length` warns on row rules over 1 000 characters.
+
 ## Query-time vs deploy-time
 
 | | Query-time | Deploy-time |
