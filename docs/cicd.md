@@ -155,6 +155,8 @@ Rollback:
 
 Limits: data and lakehouse tables are not rolled back by a redeploy. Only item definitions are. Use Delta time travel for data.
 
+SQL database `sqldb_app`: `ops/seed_env.py` creates missing objects and changes nothing that exists. It compares column names, types and nullability of the tables, and column names of the views, with `workspace/sqldb_app.SQLDatabase`. A difference fails the seed with the list of columns. Run the `ALTER` by hand in that stage, then run the deploy again. The check does not see changed constraints, defaults, indexes or the filter of a view.
+
 Secrets policy:
 
 - No secret in git, workflow files, variable groups or item definitions. gitleaks runs on every PR with full history.
