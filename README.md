@@ -11,11 +11,15 @@
 
 A Microsoft Fabric lab that covers most Fabric workloads end to end, all as code. Synthetic sales and data-quality data flows through a bronze, silver and gold medallion into a Warehouse, a Direct Lake semantic model and reports. Access is dynamic: three SAP Datasphere-style authorisation tables drive Warehouse RLS, CLS and masking, semantic model RLS and OneLake security roles. Terraform builds the tenant objects, `fabric-cicd` deploys the items from dev to test to prod, and the same CI/CD runs on GitHub Actions and on Azure DevOps. All data is synthetic.
 
+## Start here
+
+**[Open the interactive tour](https://aglivin.github.io/fabric-lab/)**: 11 short steps from Terraform to production, with a live example and links to the code. English and Russian.
+
 ## Architecture
 
 [![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg?raw=true)
 
-The dots show the direction of data flow. Open the [interactive page](https://aglivin.github.io/fabric-lab/) and click a box to open its code; hover a box to see its role.
+The dots show the direction of data flow. Open the [interactive diagrams](https://aglivin.github.io/fabric-lab/diagrams.html) and click a box to open its code; hover a box to see its role.
 Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).
 Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generated from [`docs/architecture.json`](docs/architecture.json). Details: [`docs/architecture.md`](docs/architecture.md).
 
@@ -214,3 +218,7 @@ Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure 
 - Terraform owns tenant objects and item shells. It does not own item content.
 - Query-time security is the default for business-owned auth tables. Deploy-time OneLake roles cover every engine that reads OneLake.
 - No secrets in pipelines: GitHub OIDC and ADO workload identity federation on one app registration.
+
+## Author and license
+
+Created by Andrei Glivinschi ([@aglivin](https://github.com/aglivin)). The code and the documentation are open under the [MIT License](LICENSE): you can use and change them, but the copyright notice with the author name must stay in every copy.

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fabric-lab architecture</title>
+<style>
+body { margin: 0; font-family: -apple-system, "Segoe UI", Inter, Roboto, sans-serif; background: #f6f8fa; color: #1f2328; }
+main { max-width: 1400px; margin: 0 auto; padding: 24px 16px 48px; }
+h2 { margin: 40px 0 8px; }
+nav a { margin-right: 16px; }
+a { color: #0969da; }
+.diagram { overflow-x: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 8px; }
+object { display: block; width: 100%; min-width: 900px; }
+</style>
+</head>
+<body>
+<main>
+<h1>fabric-lab architecture</h1>
+<p><a href="index.html">Step-by-step tour</a> · A Microsoft Fabric lab as code. Select a box in a diagram to open its source file. Code and docs: <a href="https://github.com/aglivin/fabric-lab">github.com/aglivin/fabric-lab</a></p>
+<nav><a href="#architecture">Platform</a><a href="#environments">Environments</a><a href="#governance">Governance</a><a href="#realtime">Real-time</a><a href="#terraform">Terraform</a><a href="#dbt">dbt</a></nav>
+<h2 id="architecture">Platform</h2>
+<div class="diagram"><object type="image/svg+xml" data="architecture.svg" aria-label="Platform architecture"></object></div>
+<h2 id="environments">Environments</h2>
+<div class="diagram"><object type="image/svg+xml" data="environments.svg" aria-label="Environments and who writes each"></object></div>
+<h2 id="governance">Governance</h2>
+<div class="diagram"><object type="image/svg+xml" data="governance.svg" aria-label="Access from auth tables to queries"></object></div>
+<h2 id="realtime">Real-time</h2>
+<div class="diagram"><object type="image/svg+xml" data="realtime.svg" aria-label="Real-time path"></object></div>
+<h2 id="terraform">Terraform</h2>
+<div class="diagram"><object type="image/svg+xml" data="terraform.svg" aria-label="Terraform stacks"></object></div>
+<h2 id="dbt">dbt</h2>
+<div class="diagram"><object type="image/svg+xml" data="dbt.svg" aria-label="dbt layers and targets"></object></div>
+<p>© 2026 Andrei Glivinschi · <a href="https://github.com/aglivin/fabric-lab/blob/main/LICENSE">MIT License</a></p>
+</main>
+</body>
+</html>
