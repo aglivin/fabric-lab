@@ -38,6 +38,7 @@ Rules:
 
 - One mechanism promotes to test and prod: `fabric-cicd`. Using the deployment pipeline UI in parallel creates drift between workspaces and git.
 - The deployment pipeline `dp-novademo` stays as a read-only comparison tool and as a documented alternative.
+- Never click **Deploy** to the Production stage of `dp-novademo`. It copies items without `deploy/parameter.yml` and without the seed order. Reason and recovery: [`infra/release/README.md`](../infra/release/README.md).
 - Git integration is never bound to test or prod workspaces. Those receive items only through `fabric-cicd`.
 
 ## 2. Branching strategy
