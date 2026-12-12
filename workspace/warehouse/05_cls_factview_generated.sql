@@ -39,3 +39,10 @@ GRANT SELECT ON dbo.V_SALES_AGG TO [g-viewers];
 DENY SELECT ON dbo.V_DQ_RESULT TO [g-viewers];
 DENY SELECT ON dbo.V_DQ_KPI TO [g-viewers];
 GO
+
+REVOKE SELECT ON SCHEMA::dbo FROM [g-controlling-all];
+REVOKE SELECT ON SCHEMA::dbo FROM [g-dq-stewards];
+REVOKE SELECT ON SCHEMA::dbo FROM [g-sales-at];
+REVOKE SELECT ON SCHEMA::dbo FROM [g-sales-de];
+REVOKE SELECT ON SCHEMA::dbo FROM [g-viewers];
+GO

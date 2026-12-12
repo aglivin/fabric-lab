@@ -1,0 +1,82 @@
+import importlib.util
+import re
+import sys
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SQL_DIR = ROOT / "workspace" / "warehouse"
+DATA_DIR = ROOT / "data"
+sys.path.insert(0, str(ROOT / "ops"))
+
+import seed_env  # noqa: E402
+
+
+def load_gen_grants():
+    spec = importlib.util.spec_from_file_location("gen_grants", SQL_DIR / "gen_grants.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+gen_grants = load_gen_grants()
+
+
+def applied_batches(fail_on=None):
+    executed = []
+
+    def execute(batch):
+        if fail_on and fail_on in batch:
+            raise RuntimeError(f"failed: {fail_on}")
+        executed.append(batch)
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = execute
+    try:
+        seed_env.apply_sql_files(connection, SQL_DIR)
+    except RuntimeError:
+        pass
+    return "\n".join(executed)
+
+
+def reader_groups():
+    text = (SQL_DIR / "05_cls_factview_generated.sql").read_text(encoding="utf-8")
+    return set(re.findall(r"^GRANT SELECT ON dbo\.\w+ TO \[([^\]]+)\];", text, re.M))
+
+
+def test_generated_files_match_data():
+    assert (SQL_DIR / "05_cls_factview_generated.sql").read_text(encoding="utf-8") == gen_grants.build_sql(DATA_DIR)
+    assert (SQL_DIR / gen_grants.LOCK_FILE).read_text(encoding="utf-8") == gen_grants.build_lock_sql(DATA_DIR)
+
+
+def test_lock_and_unlock_statements():
+    assert gen_grants.lock_statements(["g-a", "g-b"]) == [
+        "DENY SELECT ON SCHEMA::dbo TO [g-a];",
+        "DENY SELECT ON SCHEMA::dbo TO [g-b];",
+    ]
+    assert gen_grants.unlock_statements(["g-a"]) == ["REVOKE SELECT ON SCHEMA::dbo FROM [g-a];"]
+
+
+def test_every_reader_group_is_locked_before_the_policy_is_dropped():
+    batches = applied_batches()
+    first_drop = batches.index("DROP SECURITY POLICY")
+    for group in reader_groups():
+        assert batches.index(f"DENY SELECT ON SCHEMA::dbo TO [{group}];") < first_drop
+
+
+def test_unlock_runs_after_policy_and_grants():
+    batches = applied_batches()
+    policy = batches.index("CREATE SECURITY POLICY")
+    last_grant = max(match.start() for match in re.finditer(r"^GRANT SELECT ON dbo\.", batches, re.M))
+    for group in reader_groups():
+        unlock = batches.index(f"REVOKE SELECT ON SCHEMA::dbo FROM [{group}];")
+        assert unlock > policy and unlock > last_grant
+
+
+@pytest.mark.parametrize("failing", ["FROM lh_gold.dbo.sales_agg", "CREATE SECURITY POLICY", "GRANT UNMASK"])
+def test_failed_reload_keeps_reader_groups_locked(failing):
+    batches = applied_batches(fail_on=failing)
+    assert "DENY SELECT ON SCHEMA::dbo TO" in batches
+    assert "REVOKE SELECT ON SCHEMA::dbo" not in batches
