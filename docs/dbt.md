@@ -60,7 +60,8 @@ All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI l
 | `on-run-start` | `drop_scope_security()` | Drops `security.scope_policy` and `security.fn_scope`. The function is schema-bound, so the tables it reads cannot be rebuilt while it exists |
 | `on-run-end` | `apply_scope_security()` | Creates `security.fn_scope` (same logic as [`workspace/warehouse/03_rls.sql`](../workspace/warehouse/03_rls.sql)) and one security policy with a filter predicate on every model with `meta.row_scope`. The run fails when a scoped table is missing |
 | `on-run-end` | `apply_kpi_grants()` | `GRANT`/`DENY SELECT` on each model with `meta.fact_view` from `TR_AUTH_PERMISSIONS_FACT_VIEW`; `DENY SELECT (column)` on each column with `meta.kpi` when not every group member has that KPI (`int_group_denied_kpis`) |
-| `on-run-end` | `unlock_readers()` | Checks that `security.scope_policy` exists and is enabled, then revokes the schema `DENY`s. When the policy is missing, the macro fails and readers stay denied |
+| `on-run-end` | `unlock_readers()` | Checks that `security.scope_policy` exists and is enabled and that every column with `meta.mask` is masked, then revokes the schema `DENY`s. When a check fails, readers stay denied |
+| post-hook on `fct_sales` | `apply_column_masks()` | `ALTER COLUMN customer_id ADD MASKED` from `meta.mask`, only when the mask is missing |
 
 - The vars `apply_security` and `apply_grants` (both `true` in `dbt_project.yml`) switch the hooks. The PR job sets both to `false`.
 - The hooks run only for `dbt run` and `dbt build`. `dbt test`, `dbt compile` and the unit-test job do not touch security.

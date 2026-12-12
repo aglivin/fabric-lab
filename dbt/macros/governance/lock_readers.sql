@@ -12,6 +12,17 @@
     {{ return(schemas | sort) }}
 {%- endmacro %}
 
+{% macro internal_schemas() -%}
+    {%- set schemas = [] -%}
+    {%- for node in graph.nodes.values() if node.resource_type == 'model' -%}
+        {%- set schema = model_relation(node.name).schema -%}
+        {%- if schema not in schemas and schema not in reader_schemas() -%}
+            {%- do schemas.append(schema) -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {{ return(schemas | sort) }}
+{%- endmacro %}
+
 {% macro reader_schema_filter() -%}
     {%- set quoted = [] -%}
     {%- for schema in reader_schemas() -%}
@@ -59,6 +70,7 @@ deny select on schema::[{{ row[1] }}] to [{{ row[0] }}];
         {%- if policy.columns[0].values()[0] == 0 -%}
             {{ exceptions.raise_compiler_error("Security policy " ~ scope_policy_name() ~ " is missing or disabled; readers stay denied") }}
         {%- endif -%}
+        {%- do assert_column_masks() -%}
         {%- for row in run_query(locked_readers_sql()) %}
 revoke select on schema::[{{ row[1] }}] from [{{ row[0] }}];
         {%- endfor -%}

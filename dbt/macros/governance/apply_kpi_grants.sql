@@ -28,6 +28,11 @@
     {%- for row in run_query('select usergroup, kpi_name from ' ~ model_relation('int_group_denied_kpis')) -%}
         {%- do denied_kpis.setdefault(row[0], []).append(row[1]) -%}
     {%- endfor -%}
+    {%- for schema in internal_schemas() -%}
+        {%- for group in groups %}
+deny select on schema::[{{ schema }}] to [{{ group }}];
+        {%- endfor -%}
+    {%- endfor -%}
     {%- for statement in kpi_grant_statements(groups, fact_view_grants, denied_kpis) %}
 {{ statement }};
     {%- endfor -%}

@@ -56,8 +56,11 @@ models:
           - type: not_null
         data_tests: [not_null]
       - name: customer_id
-        description: Customer number.
+        description: Customer number. Masked for readers without `UNMASK`, as `dbo.sales` in `workspace/warehouse/04_ddm.sql`.
         data_type: varchar(20)
+        config:
+          meta:
+            mask: partial(1, "XXXX", 2)
       - name: material_id
         description: Material number.
         data_type: varchar(20)

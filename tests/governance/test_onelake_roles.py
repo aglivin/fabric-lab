@@ -311,6 +311,7 @@ def run_terraform(*args, stage=None):
         ["terraform", *args],
         cwd=FIXTURE_DIR,
         env=environment,
+        check=False,
         capture_output=True,
         text=True,
     )
