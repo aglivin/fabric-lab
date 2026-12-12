@@ -1,9 +1,6 @@
 name: integration
 
 on:
-  workflow_run:
-    workflows: [deploy]
-    types: [completed]
   workflow_call:
   workflow_dispatch:
 
@@ -29,7 +26,6 @@ jobs:
 
   test:
     needs: dry-run
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment: test
     steps:

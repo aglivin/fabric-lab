@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: test
     steps:
@@ -42,8 +43,18 @@ jobs:
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment test --workspace-id "${{ vars.FABRIC_WS_TEST }}" --repo-dir workspace --only-types GraphQLApi
 
-  prod:
+  integration:
+    if: github.ref == 'refs/heads/main'
     needs: test
+    uses: ./.github/workflows/integration.yml
+    permissions:
+      id-token: write
+      contents: read
+      checks: write
+
+  prod:
+    if: github.ref == 'refs/heads/main'
+    needs: [test, integration]
     runs-on: ubuntu-latest
     environment: prod
     steps:

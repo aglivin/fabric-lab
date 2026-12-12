@@ -70,7 +70,7 @@ jobs:
         run: uv run --with "$DBT_VERSION_SPEC" dbt run-operation drop_ci_schemas
 
   test:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: parse
     runs-on: ubuntu-latest
     environment: test
@@ -107,7 +107,7 @@ jobs:
             dbt/logs/dbt.log
 
   prod:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     environment: prod
