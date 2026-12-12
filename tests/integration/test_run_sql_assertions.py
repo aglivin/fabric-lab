@@ -72,10 +72,18 @@ def test_connection_string_adds_default_port_once(server, expected):
     assert runner.connection_string(server, "wh_gold").startswith(expected)
 
 
-def test_last_result_set_wins():
-    cursor = FakeCursor({"q": [(["a"], [(1,)]), (["b", "c"], [])]})
+def test_rows_of_every_result_set_are_collected():
+    cursor = FakeCursor({"q": [(["a"], [(1,)]), (None, []), (["b", "c"], [(2, 3)]), (["d"], [])]})
     cursor.execute("q")
-    assert runner.last_result_set(cursor) == (["b", "c"], [])
+    assert runner.failing_result_sets(cursor) == [(["a"], [(1,)]), (["b", "c"], [(2, 3)])]
+
+
+@pytest.mark.parametrize("batches", [["two"], ["bad", "ok"]])
+def test_failure_rows_before_an_empty_result_set_fail_the_assertion(batches):
+    cursor = FakeCursor({"two": [(["x"], [("sales",)]), (["y"], [])], "bad": [(["x"], [("sales",)])], "ok": [(["y"], [])]})
+    result = runner.run_assertion(cursor, runner.Assertion("a", batches))
+    assert not result.passed
+    assert runner.describe_failure(result) == "1 unexpected row(s); columns: x\nsales"
 
 
 def test_run_assertion_pass_fail_error():
