@@ -120,11 +120,11 @@ RLS in the Warehouse also applies to workspace Admins, Members and Contributors.
 
 ```bash
 az login --tenant <tenant-id> --allow-no-subscriptions
-uv run --with azure-identity --with mssql-python python tests/integration/run_sql_assertions.py \
+uv run --with-requirements ops/requirements.txt python tests/integration/run_sql_assertions.py \
   --server <warehouse-sql-endpoint> --database wh_gold \
   --assertions tests/integration/warehouse --junit reports/warehouse.xml
 
-uv run --with azure-identity --with mssql-python python tests/integration/run_sql_assertions.py \
+uv run --with-requirements ops/requirements.txt python tests/integration/run_sql_assertions.py \
   --server <sqldb-server>,1433 --database <sqldb-database-name> \
   --setup tests/integration/sqldb/test_app.sql --assertions tests/integration/sqldb/run_tests.sql
 ```

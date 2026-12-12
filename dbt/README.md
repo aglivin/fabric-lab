@@ -139,9 +139,9 @@ export AZURE_CONFIG_DIR=$HOME/.azure-fabric-lab
 az login --tenant <tenant-id>
 export DBT_PROFILES_DIR=$PWD
 cd dbt
-uv run --with "dbt-fabric>=1.12,<2" dbt deps
-uv run --with "dbt-fabric>=1.12,<2" dbt build
-uv run --with "dbt-fabric>=1.12,<2" dbt docs generate && uv run --with "dbt-fabric>=1.12,<2" dbt docs serve
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt deps
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt build
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt docs generate && uv run --with-requirements ../pipelines/requirements-dbt.txt dbt docs serve
 ```
 
 On macOS `mssql-python` needs OpenSSL 3 on the library path:

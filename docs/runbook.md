@@ -21,7 +21,7 @@ uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
   --environment test --workspace-id <test workspace id> --repo-dir workspace
 ```
 
-- `deploy.py` publishes the types in `ITEM_TYPES` and then removes orphan items (`unpublish_all_orphan_items`).
+- `deploy.py` publishes the types in `ITEM_TYPES` and then removes orphan items (`unpublish_all_orphan_items`) whose name has a lab prefix such as `nb_` or `rpt_`; see [`cicd.md`](cicd.md).
 - `deploy/parameter.yml` replaces placeholder GUIDs (`00000000-0000-0000-0000-0000000000xx`) with the ids of the target workspace. `tests/deploy/test_parameter.py` fails when a placeholder has no rule for an environment.
 - Warehouse SQL is not a `fabric-cicd` item. Run `workspace/warehouse/00_schemas.sql` to `05_cls_factview_generated.sql` in order on `wh_gold` (or the dbt project). `01_load.sql` drops the security policy, so always run `03_rls.sql` after a load.
 
@@ -53,11 +53,11 @@ uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml \
 `integration.yml` runs after `deploy` (or by `workflow_dispatch`). By hand:
 
 ```sh
-uv run --with azure-identity --with mssql-python python tests/integration/run_sql_assertions.py \
+uv run --with-requirements ops/requirements.txt python tests/integration/run_sql_assertions.py \
   --server <warehouse SQL endpoint> --database wh_gold \
   --assertions tests/integration/warehouse --junit reports/warehouse.xml
 
-uv run --with azure-identity --with mssql-python python tests/integration/run_sql_assertions.py \
+uv run --with-requirements ops/requirements.txt python tests/integration/run_sql_assertions.py \
   --server <sqldb server>,1433 --database <sqldb database> \
   --setup tests/integration/sqldb/test_app.sql --assertions tests/integration/sqldb/run_tests.sql
 
@@ -135,37 +135,16 @@ The lab accepts these risks. A production setup closes them.
 
 ## 6. Backlog
 
-Source: the code review of 2026-12-12 (MEDIUM and LOW findings that still hold at commit `1a3998d`) plus planned improvements. Each row names the file to change. Section 5 lists risks the lab accepts on purpose; this list is work to do.
+Open work after the code review of 2026-12-12. Each row names the file to change. Section 5 lists risks the lab accepts on purpose.
 
 | Item | Severity | Risk | Fix | Where |
 |---|---|---|---|---|
-| `sm_sales` role gives DQ stewards every company | MEDIUM | A steward with Viewer or Build sees DQ KPIs of all companies; the warehouse limits stewards to their companies | Reuse the `sales` company-code filter for `dq_kpi[company_code]`; keep the group check as an extra condition | `workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl`, `workspace/warehouse/03_rls.sql` |
-| Auth tables readable by every reader | MEDIUM | `TR_AUTH_PERMISSIONS*` and `user_directory` expose all users' rows and UPNs through DAX, XMLA and the SQL endpoint; `isHidden` only hides them in the field list | Filter each auth table in the role to the current user; `DENY SELECT ON SCHEMA::sec` to the reader groups | `workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl`, `workspace/warehouse/05_cls_factview_generated.sql` |
-| `customer_id` masking bypassed | MEDIUM | The dbt mart and the OneLake roles return full customer numbers to `g-sales-*`; only `dbo.sales` is masked | Mask `fct_sales.customer_id` in a post-hook; drop `customer_id` from the base columns of non-controlling roles | `workspace/warehouse/04_ddm.sql`, `dbt/models/marts/fct_sales.sql`, `infra/governance/modules/onelake_roles/variables.tf` |
-| OneLake role module accepts any operator | MEDIUM | `NE`, `GT` and others are treated as `CP` and give the inverse rule; `+` acts as a wildcard, unlike `lib/novademo_lib/scope.py` | Add a `validation` on `var.permissions` for `EQ`, `BT`, `CP`; escape `+` | `infra/governance/modules/onelake_roles/main.tf`, `infra/governance/modules/onelake_roles/variables.tf` |
-| Unpublish removes user-made items | MEDIUM | `unpublish_all_orphan_items` deletes any test or prod item that is not in git, including reports built by users | Pass `item_name_exclude_regex` so only lab-owned name prefixes are removed, or unpublish in test only | `deploy/deploy.py` |
-| Deploy tools not pinned | MEDIUM | `fabric-cicd`, `azure-identity` and `dbt-fabric>=1.12,<2` float; `deploy.py` reads `PublishError.errors` internals | Pin exact versions or add a lock file; update through a PR (see the pin item below) | `deploy/requirements.txt`, `pipelines/deploy.yml`, `.github/workflows/dbt.yml`, `pipelines/dbt.yml` |
-| Unit tests cover a copy of the notebook logic | MEDIUM | `nb_02` and `nb_03` do not import `novademo_lib`; an edit in the notebook keeps tests green and can change gold numbers | Attach `novademo_lib` through `env_spark` and import it in the notebooks, or test that notebook cells equal the library source | `workspace/nb_02_silver.Notebook/notebook-content.py`, `workspace/nb_03_gold.Notebook/notebook-content.py`, `tests/unit` |
-| No guard for generated security SQL | MEDIUM | A CSV PR that skips `gen_grants.py` deploys stale `GRANT` and `DENY`; no parity test for the dbt scope function | Assert `build_sql(data/)` equals `05_cls_factview_generated.sql`; render the dbt scope function in CI and test it on the same fixture | `tests/sql`, `workspace/warehouse/05_cls_factview_generated.sql`, `dbt/macros/governance/apply_scope_security.sql` |
-| Seed hides errors; SQL DB schema never migrates | MEDIUM | `gold_row_count` returns 0 on any exception, so prod can re-run the pipeline; `apply_sqldb_project` skips a file when the object exists, so column changes never apply | Catch only the "invalid object name" error; publish `sqldb_app` with SqlPackage or fail on a changed definition | `ops/seed_env.py` |
-| No `prevent_destroy` on stateful items | MEDIUM | Removing a stage from `var.stages` or renaming a lakehouse key destroys workspace items and data | Add `lifecycle { prevent_destroy = true }` to workspaces, lakehouses, warehouse and SQL database, at least for `prod` | `infra/fabric/items.tf`, `infra/fabric/workspaces.tf` |
-| ADO deploy differs from GitHub; tools fetched without checks | MEDIUM | ADO `seed_env.py` lacks `libltdl7` and fails on a clean image; `curl \| sh` for uv and an unchecked Terraform zip | Install `libltdl7` in `setup-tools.yml`; pin the uv installer version; verify the Terraform `SHA256SUMS` | `pipelines/setup-tools.yml`, `pipelines/deploy.yml` |
-| Tenant domain with a personal handle in sample data | MEDIUM | The domain sits in the public history and in the CSVs and tests; `infra/devops/README.md` names the owner UPN prefix | Replace the domain with a neutral placeholder that `datagen` substitutes at load time; remove the UPN prefix from the README | `data/user_directory.csv`, `data/users.csv`, `infra/bootstrap/testdata/users.csv`, `datagen/generate.py`, `infra/devops/README.md` |
-| `430` matched as a substring | LOW | Any failure text with `430` (an id, a count) counts as "Spark busy" and re-runs the pipeline up to 3 times | Match `TooManyRequestsForCapacity` or the status code field only | `ops/seed_env.py` |
-| Cooldown wait has no upper limit | LOW | A server value of hours blocks the runner until the job times out | Cap the wait (for example 300 s) and fail above it | `deploy/deploy.py` |
-| SQL assertions read only the last result set | LOW | A file with two `SELECT`s passes when only the first one returns failure rows | Collect the rows of every result set | `tests/integration/run_sql_assertions.py` |
-| Items not deployed or not used | LOW | `kqldash_ops`, `da_sales`, `af_orchestration` are not in `ITEM_TYPES`; `workspace/airflow/dags` and `v_approved_usergroups` have no consumer outside tests | Delete them, or list them as manual and test that each item folder type is deployed or excluded | `deploy/deploy.py`, `workspace/airflow`, `workspace/sqldb_app.SQLDatabase/app/Views/v_approved_usergroups.sql` |
-| Copy job loads every CSV into one table | LOW | `*.csv` with `Append` adds duplicates into `landing_sales` on each run; nothing reads the table | Set `wildcardFileName` to `sales.csv` and `Overwrite`, or delete the job | `workspace/cj_landing_copy.CopyJob/copyjob-content.json` |
-| `ops/out/` not ignored | LOW | The scan output with user e-mail addresses can be committed by `git add -A` | Add `ops/out/` to `.gitignore` | `.gitignore`, `ops/scan.py` |
-| CI checks Terraform for 2 of 6 stacks; `tflint` never fails | LOW | Errors in `release`, `governance`, `azure`, `devops` reach apply | Add all six stacks to the matrix; remove `continue-on-error` from `tflint` | `.github/workflows/ci.yml`, `pipelines/ci.yml` |
-| Stewards get no workspace role in test and prod | LOW | `usergroups_with_workspace_role` always skips `g-dq-stewards`, but `infra/fabric` assigns it in `dev` only | Derive the skip list from the `infra/fabric` outputs for the same stage | `infra/governance/variables.tf`, `infra/fabric/roles.tf` |
-| DAX edge cases in `dynamic_scope` | LOW | `LOOKUPVALUE` fails when one UPN has two `user_id`s; DAX `CP` supports one trailing `*` only (SQL matches more) | Use `CALCULATETABLE(VALUES(...))` with `IN`; document or extend `CP` | `workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl` |
-| `request_access` UDF input and cleanup | LOW | `usergroup` is free text; the connection stays open on an exception | Validate against `TR_AUTH_PERMISSIONS_FACT_VIEW.Usergroup`; use `try/finally` | `workspace/udf_access_request.UserDataFunction/function_app.py` |
-| Deployment pipeline binds prod | LOW | A "Deploy" click in the Fabric UI copies dev items to prod without `deploy/parameter.yml` and without the seed order | Remove the prod stage binding, or document that `dp-novademo` is never used for prod | `infra/release/main.tf`, [`cicd.md`](cicd.md#1-three-deployment-mechanisms) |
+| Tenant domain with a personal handle in sample data | MEDIUM | The domain sits in the public history and in the CSVs and tests | Replace the domain with a neutral placeholder that `datagen` substitutes at load time | `data/user_directory.csv`, `data/users.csv`, `infra/bootstrap/testdata/users.csv`, `datagen/generate.py` |
 | One identity per stage | HIGH | One service principal is Admin on dev, test and prod; the prod OIDC subject is not tied to the `prod` environment | One app and credential per stage; prod subject only for the `prod` environment with a required reviewer | `infra/bootstrap/apps.tf`, `infra/fabric/roles.tf`, `.github/workflows/deploy.yml` |
-| OneLake roles in test and prod | MEDIUM | `infra/governance` runs for one `stage` (default `dev`); test and prod depend on `nb_05`, which cannot get a Graph token | Run `infra/governance` per stage (one state per stage) and keep `nb_05` on `dry_run` | `infra/governance/variables.tf`, `infra/governance/locals.tf`, `workspace/nb_05_security_sync.Notebook/notebook-content.py` |
+| OneLake roles in test and prod | MEDIUM | The code supports every stage, but only dev is applied; test and prod depend on `nb_05`, which cannot get a Graph token | Apply `infra/governance` in the `test` Terraform workspace, check one reader, then apply `prod` | `infra/governance/README.md` |
 | `updateFromGit` HTTP 500 on `ws-novademo-ado` | MEDIUM | The ADO workspace cannot sync from Git; Fabric returns no item detail | Bisect: bind with a copy of the repo and add item folders in halves until the call fails; then exclude or fix that item type | `infra/devops/fabric_git.tf`, `pipelines/deploy.yml` |
 | Interactive architecture page not published | LOW | The clickable diagram works only from a local clone or the raw SVG | Publish `docs/diagrams` with GitHub Pages from a workflow | `README.md`, `docs/diagrams/architecture.svg` |
-| `fabric-cicd` version not pinned | MEDIUM | A new release can change publish or unpublish behaviour in prod; `deploy.py` relies on `PublishError` internals | Pin `fabric-cicd==<tested version>` in the requirements and in both pipeline files; bump in a PR with a test run | `deploy/requirements.txt`, `pipelines/deploy.yml`, `deploy/deploy.py` |
+| Unpublish matches by name | LOW | A user item with a lab-style name, for example `rpt_finance`, is still removed | Keep a list of published item ids and remove only those | `deploy/deploy.py` |
+| Identity of the UDF connections | LOW | Reader groups have `DENY` on `sec`; if `udf_scope` and `udf_access_request` connect as the caller, they fail for readers (they never return more rows) | Call both as a test reader; if they fail, read the scope through a view with ownership chaining | `workspace/udf_scope.UserDataFunction`, `workspace/udf_access_request.UserDataFunction` |
 
 Capacity, API and item limits with sources: [`limits.md`](limits.md).
