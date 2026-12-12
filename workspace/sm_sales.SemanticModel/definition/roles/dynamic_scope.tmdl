@@ -2,19 +2,23 @@ role dynamic_scope
 	modelPermission: read
 
 	tablePermission sales = ```
-				VAR CurrentUserId =
-				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
 				VAR SeesAll =
 				    NOT ISEMPTY (
 				        FILTER (
 				            ALL ( TR_AUTH_PERMISSIONS_USER_USERGROUPS ),
-				            TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] = CurrentUserId
+				            TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] IN CurrentUserIds
 				                && TR_AUTH_PERMISSIONS_USER_USERGROUPS[Usergroup] = "g-controlling-all"
 				        )
 				    )
 				VAR UserRules =
 				    SELECTCOLUMNS (
-				        FILTER ( ALL ( TR_AUTH_PERMISSIONS ), TR_AUTH_PERMISSIONS[User-ID] = CurrentUserId && NOT ISBLANK ( CurrentUserId ) ),
+				        FILTER ( ALL ( TR_AUTH_PERMISSIONS ), TR_AUTH_PERMISSIONS[User-ID] IN CurrentUserIds ),
+				        "RuleUser", TR_AUTH_PERMISSIONS[User-ID],
 				        "Restriction", TR_AUTH_PERMISSIONS[Restriction],
 				        "Criterion", TR_AUTH_PERMISSIONS[Criterion],
 				        "Operator", TR_AUTH_PERMISSIONS[Operator],
@@ -25,75 +29,145 @@ role dynamic_scope
 				    DISTINCT (
 				        SELECTCOLUMNS (
 				            FILTER ( UserRules, [Criterion] IN { "CompanyCode", "SalesOrg", "SalesOffice" } ),
+				            "RuleUser", [RuleUser],
 				            "Restriction", [Restriction]
 				        )
 				    )
 				VAR GrantingRestrictions =
 				    FILTER (
 				        DimensionRestrictions,
+				        VAR CurrentRuleUser = [RuleUser]
 				        VAR CurrentRestriction = [Restriction]
 				        RETURN
 				            TRUE ()
 				            && (
-				                ISEMPTY ( FILTER ( UserRules, [Restriction] = CurrentRestriction && [Criterion] = "CompanyCode" ) )
+				                ISEMPTY ( FILTER ( UserRules, [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "CompanyCode" ) )
 				                    || NOT ISEMPTY (
 				                        FILTER (
 				                            UserRules,
-				                            [Restriction] = CurrentRestriction && [Criterion] = "CompanyCode"
+				                            [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "CompanyCode"
 				                                && (
 				                                    ( [Operator] = "EQ" && sales[company_code] = [First Value] )
 				                                        || ( [Operator] = "BT" && sales[company_code] >= [First Value] && sales[company_code] <= [Second Values] )
-				                                        || ( [Operator] = "CP" && LEFT ( sales[company_code], LEN ( [First Value] ) - 1 ) = SUBSTITUTE ( [First Value], "*", "" ) && RIGHT ( [First Value], 1 ) = "*" )
-				                                        || ( [Operator] = "CP" && sales[company_code] = [First Value] )
+				                                        || ( [Operator] = "CP" && NOT ISBLANK ( sales[company_code] ) && SEARCH ( "|" & SUBSTITUTE ( SUBSTITUTE ( [First Value], "~", "~~" ), "?", "~?" ) & "|", "|" & sales[company_code] & "|", 1, 0 ) = 1 )
 				                                )
 				                        )
 				                    )
 				            )
 				            && (
-				                ISEMPTY ( FILTER ( UserRules, [Restriction] = CurrentRestriction && [Criterion] = "SalesOrg" ) )
+				                ISEMPTY ( FILTER ( UserRules, [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "SalesOrg" ) )
 				                    || NOT ISEMPTY (
 				                        FILTER (
 				                            UserRules,
-				                            [Restriction] = CurrentRestriction && [Criterion] = "SalesOrg"
+				                            [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "SalesOrg"
 				                                && (
 				                                    ( [Operator] = "EQ" && sales[sales_org] = [First Value] )
 				                                        || ( [Operator] = "BT" && sales[sales_org] >= [First Value] && sales[sales_org] <= [Second Values] )
-				                                        || ( [Operator] = "CP" && LEFT ( sales[sales_org], LEN ( [First Value] ) - 1 ) = SUBSTITUTE ( [First Value], "*", "" ) && RIGHT ( [First Value], 1 ) = "*" )
-				                                        || ( [Operator] = "CP" && sales[sales_org] = [First Value] )
+				                                        || ( [Operator] = "CP" && NOT ISBLANK ( sales[sales_org] ) && SEARCH ( "|" & SUBSTITUTE ( SUBSTITUTE ( [First Value], "~", "~~" ), "?", "~?" ) & "|", "|" & sales[sales_org] & "|", 1, 0 ) = 1 )
 				                                )
 				                        )
 				                    )
 				            )
 				            && (
-				                ISEMPTY ( FILTER ( UserRules, [Restriction] = CurrentRestriction && [Criterion] = "SalesOffice" ) )
+				                ISEMPTY ( FILTER ( UserRules, [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "SalesOffice" ) )
 				                    || NOT ISEMPTY (
 				                        FILTER (
 				                            UserRules,
-				                            [Restriction] = CurrentRestriction && [Criterion] = "SalesOffice"
+				                            [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "SalesOffice"
 				                                && (
 				                                    ( [Operator] = "EQ" && sales[sales_office] = [First Value] )
 				                                        || ( [Operator] = "BT" && sales[sales_office] >= [First Value] && sales[sales_office] <= [Second Values] )
-				                                        || ( [Operator] = "CP" && LEFT ( sales[sales_office], LEN ( [First Value] ) - 1 ) = SUBSTITUTE ( [First Value], "*", "" ) && RIGHT ( [First Value], 1 ) = "*" )
-				                                        || ( [Operator] = "CP" && sales[sales_office] = [First Value] )
+				                                        || ( [Operator] = "CP" && NOT ISBLANK ( sales[sales_office] ) && SEARCH ( "|" & SUBSTITUTE ( SUBSTITUTE ( [First Value], "~", "~~" ), "?", "~?" ) & "|", "|" & sales[sales_office] & "|", 1, 0 ) = 1 )
 				                                )
 				                        )
 				                    )
 				            )
 				    )
 				RETURN
-				    NOT ISBLANK ( CurrentUserId ) && ( SeesAll || NOT ISEMPTY ( GrantingRestrictions ) )
+				    SeesAll || NOT ISEMPTY ( GrantingRestrictions )
 				```
 
 	tablePermission dq_kpi = ```
-				VAR CurrentUserId =
-				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
-				RETURN
-				    NOT ISBLANK ( CurrentUserId )
-				        && NOT ISEMPTY (
-				            FILTER (
-				                ALL ( TR_AUTH_PERMISSIONS_USER_USERGROUPS ),
-				                TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] = CurrentUserId
-				                    && TR_AUTH_PERMISSIONS_USER_USERGROUPS[Usergroup] IN { "g-controlling-all", "g-dq-stewards" }
-				            )
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
+				VAR SeesAll =
+				    NOT ISEMPTY (
+				        FILTER (
+				            ALL ( TR_AUTH_PERMISSIONS_USER_USERGROUPS ),
+				            TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] IN CurrentUserIds
+				                && TR_AUTH_PERMISSIONS_USER_USERGROUPS[Usergroup] = "g-controlling-all"
 				        )
+				    )
+				VAR IsSteward =
+				    NOT ISEMPTY (
+				        FILTER (
+				            ALL ( TR_AUTH_PERMISSIONS_USER_USERGROUPS ),
+				            TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] IN CurrentUserIds
+				                && TR_AUTH_PERMISSIONS_USER_USERGROUPS[Usergroup] = "g-dq-stewards"
+				        )
+				    )
+				VAR UserRules =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( TR_AUTH_PERMISSIONS ), TR_AUTH_PERMISSIONS[User-ID] IN CurrentUserIds ),
+				        "RuleUser", TR_AUTH_PERMISSIONS[User-ID],
+				        "Restriction", TR_AUTH_PERMISSIONS[Restriction],
+				        "Criterion", TR_AUTH_PERMISSIONS[Criterion],
+				        "Operator", TR_AUTH_PERMISSIONS[Operator],
+				        "First Value", TR_AUTH_PERMISSIONS[First Value],
+				        "Second Values", TR_AUTH_PERMISSIONS[Second Values]
+				    )
+				VAR DimensionRestrictions =
+				    DISTINCT (
+				        SELECTCOLUMNS (
+				            FILTER ( UserRules, [Criterion] IN { "CompanyCode", "SalesOrg", "SalesOffice" } ),
+				            "RuleUser", [RuleUser],
+				            "Restriction", [Restriction]
+				        )
+				    )
+				VAR GrantingRestrictions =
+				    FILTER (
+				        DimensionRestrictions,
+				        VAR CurrentRuleUser = [RuleUser]
+				        VAR CurrentRestriction = [Restriction]
+				        RETURN
+				            ISEMPTY ( FILTER ( UserRules, [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] IN { "SalesOrg", "SalesOffice" } ) )
+				                && NOT ISEMPTY (
+				                    FILTER (
+				                        UserRules,
+				                        [RuleUser] = CurrentRuleUser && [Restriction] = CurrentRestriction && [Criterion] = "CompanyCode"
+				                            && (
+				                                ( [Operator] = "EQ" && dq_kpi[company_code] = [First Value] )
+				                                    || ( [Operator] = "BT" && dq_kpi[company_code] >= [First Value] && dq_kpi[company_code] <= [Second Values] )
+				                                    || ( [Operator] = "CP" && NOT ISBLANK ( dq_kpi[company_code] ) && SEARCH ( "|" & SUBSTITUTE ( SUBSTITUTE ( [First Value], "~", "~~" ), "?", "~?" ) & "|", "|" & dq_kpi[company_code] & "|", 1, 0 ) = 1 )
+				                            )
+				                    )
+				                )
+				    )
+				RETURN
+				    SeesAll || ( IsSteward && NOT ISEMPTY ( GrantingRestrictions ) )
+				```
+
+	tablePermission user_directory = user_directory[upn] = USERPRINCIPALNAME ()
+
+	tablePermission TR_AUTH_PERMISSIONS = ```
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
+				RETURN
+				    TR_AUTH_PERMISSIONS[User-ID] IN CurrentUserIds
+				```
+
+	tablePermission TR_AUTH_PERMISSIONS_USER_USERGROUPS = ```
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
+				RETURN
+				    TR_AUTH_PERMISSIONS_USER_USERGROUPS[User] IN CurrentUserIds
 				```
