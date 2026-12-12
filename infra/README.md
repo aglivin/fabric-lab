@@ -9,7 +9,7 @@ Six Terraform stacks. State is local (`terraform.tfstate` in each stack folder, 
 | 1 | `bootstrap` | `devops` (optional, for the ADO federated credential) | Entra apps `fabric-terraform-user` and `fabric-lab-cicd` with a service principal and GitHub OIDC credentials, groups `g-*`, test users from `testdata/users.csv` |
 | 2 | `fabric` | `bootstrap` | Workspaces `dev`, `test`, `prod`, `ado` with workspace identity, roles, domain, lakehouses, warehouse, eventhouse and KQL database, SQL database, environment, Spark pool, variable library, connections |
 | 3 | `release` | `fabric` | Deployment pipeline `dp-novademo`, folders, tags, a shortcut, and the GitHub connection and Git binding of the `dev` workspace to branch `main` (only when `github_pat` is set) |
-| 4 | `governance` | `fabric` | One Entra group per restriction, OneLake security roles on `lh_gold` for one `stage` (default `dev`), workspace Viewer roles for usergroups |
+| 4 | `governance` | `fabric` | One Entra group per restriction, OneLake security roles on `lh_gold`, workspace Viewer roles for usergroups. One Terraform workspace per stage: `default` = dev, `test`, `prod` ([usage](governance/README.md#usage)) |
 | 5 | `azure` | `fabric` | Budget, policies, resource group, Azure SQL server and free database, ADLS Gen2 storage, Fabric connections, shortcut and mirrored database for one `fabric_stage` (default `dev`) |
 | 6 | `devops` | `bootstrap`, `fabric` | Azure DevOps project, repo, branch policies, service connection, pipelines, environments `test` and `prod`, Git binding of the `ado` workspace |
 

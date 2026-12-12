@@ -20,6 +20,10 @@ locals {
     if contains(keys(local.object_id_by_upn), upn)
   }
 
+  restriction_group_ids = {
+    for restriction, group in merge(azuread_group.restriction, data.azuread_group.restriction) : restriction => group.object_id
+  }
+
   missing_in_entra = sort([
     for user_id in distinct([for row in local.permissions : row["User-ID"]]) : user_id
     if contains(keys(local.upn_by_user), user_id) && !contains(keys(local.user_object_ids), user_id)
@@ -35,7 +39,7 @@ locals {
 }
 
 resource "azuread_group" "restriction" {
-  for_each = local.restrictions
+  for_each = local.owns_restriction_groups ? local.restrictions : toset([])
 
   display_name     = "gov-${lower(each.value)}"
   description      = "Members of Restriction ${each.value} in TR_AUTH_PERMISSIONS. Managed by infra/governance."
@@ -43,8 +47,15 @@ resource "azuread_group" "restriction" {
   mail_enabled     = false
 }
 
+data "azuread_group" "restriction" {
+  for_each = local.owns_restriction_groups ? toset([]) : local.restrictions
+
+  display_name     = "gov-${lower(each.value)}"
+  security_enabled = true
+}
+
 resource "azuread_group_member" "restriction" {
-  for_each = local.restriction_memberships
+  for_each = local.owns_restriction_groups ? local.restriction_memberships : {}
 
   group_object_id  = azuread_group.restriction[each.value.restriction].object_id
   member_object_id = local.user_object_ids[each.value.user]

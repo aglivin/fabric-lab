@@ -1,4 +1,8 @@
 locals {
+  stage_by_terraform_workspace = { default = "dev", test = "test", prod = "prod" }
+  stage                        = local.stage_by_terraform_workspace[terraform.workspace]
+  owns_restriction_groups      = local.stage == "dev"
+
   data_dir         = coalesce(var.data_dir, "${path.module}/../../data")
   permissions      = csvdecode(file("${local.data_dir}/TR_AUTH_PERMISSIONS.csv"))
   user_usergroups  = csvdecode(file("${local.data_dir}/TR_AUTH_PERMISSIONS_USER_USERGROUPS.csv"))
@@ -19,7 +23,7 @@ locals {
   ]))
 
   fabric        = data.terraform_remote_state.fabric.outputs
-  workspace_id  = local.fabric.workspace_ids[var.stage]
-  lakehouse_id  = local.fabric.lakehouse_ids["${var.stage}/${var.lakehouse_name}"]
+  workspace_id  = local.fabric.workspace_ids[local.stage]
+  lakehouse_id  = local.fabric.lakehouse_ids["${local.stage}/${var.lakehouse_name}"]
   fact_view_map = { for row in local.fact_views : row["Usergroup"] => row["FactView"]... }
 }

@@ -1,6 +1,6 @@
 locals {
   fact_view_usergroups = toset([
-    for usergroup in keys(local.fact_view_map) : usergroup if !contains(var.usergroups_with_workspace_role, usergroup)
+    for usergroup in keys(local.fact_view_map) : usergroup if !contains(var.usergroups_with_workspace_role[local.stage], usergroup)
   ])
 }
 
