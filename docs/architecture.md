@@ -109,6 +109,18 @@ Notebooks read lakehouse names from the Variable Library `vl_settings` (`noteboo
 3. An update policy fills `orders_rt_clean`. Materialized views `orders_rt_1m` and `orders_rt_latest` aggregate it (`workspace/kql/03_realtime.kql`).
 4. `kqldash_ops` shows the stream. `act_orders_spike` (Activator) fires on a per-minute spike; `act_dq_alert` fires on `negative_sales` events from a KQL query.
 
+Diagram: [`docs/diagrams/realtime.svg`](diagrams/realtime.svg) (source `docs/diagrams/specs/realtime.json`).
+
+Live run (dev, 2026-12-12): `ops/stream_producer.py` sent 800 events.
+
+| Table or check | Result |
+|---|---|
+| `orders_rt` | 800 rows |
+| `orders_rt_clean` | 800 rows |
+| `orders_rt_1m` | 25 rows |
+| Latency (send to row in `orders_rt`) | p50 0.43 s, p95 1.03 s, max 3.1 s |
+| `orders_rt_spikes(lookback, factor=3.0)` | flagged only the burst minute, ratio 13 to 33 |
+
 ## Applications on the SQL database
 
 - `sqldb_app` is an SDK-style SQL project (`sqldb.sqlproj`) with tables `access_request`, `audit_log` and view `v_approved_usergroups`.

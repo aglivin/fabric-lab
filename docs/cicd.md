@@ -21,8 +21,8 @@ flowchart TD
     A[Change to item content] --> B{Who edits it?}
     B -->|Developer in Fabric UI| C[Git integration on dev workspace]
     B -->|Developer in an editor| D[Feature branch in git]
-    C --> E[Commit to fabric-dev]
-    E --> F[PR fabric-dev to main]
+    C --> E[Commit to the bound branch]
+    E --> F[PR to main]
     D --> F2[PR feature to main]
     F --> G[PR validation]
     F2 --> G
@@ -45,30 +45,27 @@ Rules:
 ```mermaid
 gitGraph
     commit id: "main"
-    branch fabric-dev
     branch feature/dbt-model
     checkout feature/dbt-model
     commit id: "edit in editor"
     checkout main
     merge feature/dbt-model id: "PR + checks"
-    checkout fabric-dev
     commit id: "UI commit from dev workspace"
-    checkout main
-    merge fabric-dev id: "PR + checks"
 ```
 
 - `main` is protected: PR only, required checks, no direct push. In ADO, `infra/devops/repo.tf` sets the minimum reviewers and a build validation policy.
-- Fabric Git integration in the dev workspace is bound to branch `fabric-dev`, not `main`. Commits from the Fabric UI land on `fabric-dev`. The UI never writes to `main`.
-- Today `infra/release/main.tf` (`fabric_workspace_git.dev`) still binds the dev workspace to `main`. Change `branch_name` to `fabric-dev` and create the branch from `main` first. The ADO binding already takes the branch from `var.fabric_git_branch`; set it to `fabric-dev`.
+- Fabric Git integration in the dev workspace is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
+- A dedicated branch `fabric-dev` is a possible change, not the current state. Its reason: UI commits would never touch `main`, and every UI change would go through a PR with checks. To switch, create `fabric-dev` from `main`, set `branch_name = "fabric-dev"` in `infra/release/main.tf`, and apply the stack. The ADO binding of the `ado` workspace takes its branch from `var.fabric_git_branch` (`infra/devops/variables.tf`).
 - Alternative for several developers: one workspace per developer, each bound to its own branch (Microsoft's recommended model for teams). Use "Branch out to a new workspace" in the UI. Each developer merges through a PR.
 
-How a UI commit becomes a PR:
+How a UI commit reaches `main` today:
 
 1. The developer edits an item in the dev workspace.
-2. In Source control the developer commits. Fabric pushes to `fabric-dev`.
-3. The developer opens a PR `fabric-dev` to `main` (GitHub: `gh pr create --base main --head fabric-dev`; ADO: PR in the repo).
-4. PR validation runs. A failed check blocks the merge.
-5. After the merge, the dev workspace is behind `main`. Run Update in Source control, or merge `main` into `fabric-dev` first.
+2. In Source control the developer commits. Fabric pushes to `main`.
+3. The push triggers the deploy workflow (`.github/workflows/deploy.yml`) to test, then prod after approval.
+4. Code changes made in an editor still go through a feature branch and a PR with validation. A failed check blocks the merge.
+
+With a `fabric-dev` branch the flow would be: commit to `fabric-dev`, PR `fabric-dev` to `main` (`gh pr create --base main --head fabric-dev`), PR validation, merge, then Update in Source control in the dev workspace.
 
 ### Will the repo break?
 
@@ -93,7 +90,7 @@ Merge conflicts on item definitions:
 
 - Conflicts happen in `.platform`, notebook `.py` files and JSON definitions. Resolve them in git, never in the Fabric UI.
 - Keep `logicalId` stable. Never regenerate it when you resolve a conflict: a changed `logicalId` makes Fabric treat the item as new and `fabric-cicd` creates a duplicate.
-- Merge `main` into `fabric-dev` (or your feature branch) before the PR. Then resolve and re-run the checks.
+- Merge `main` into your feature branch before the PR. Then resolve and re-run the checks.
 - If the dev workspace and the branch diverge, use "Update all" (git wins) or "Commit" (workspace wins). Choose on purpose, then open a PR.
 
 Required checks (branch protection on `main`): `pytest` (all matrix legs), `terraform` (all legs), `dbt-parse`, `secret-scan`. In ADO, add `pipelines/pr.yml` as a build validation policy on `main`.
