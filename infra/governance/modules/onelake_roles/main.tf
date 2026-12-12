@@ -61,7 +61,7 @@ locals {
         if(
           row["Operator"] == "BT"
           ? sort([row["First Value"], value])[0] == row["First Value"] && sort([value, row["Second Values"]])[0] == value
-          : can(regex(format("^%s$", replace(replace(replace(row["First Value"], ".", "\\."), "*", ".*"), "+", ".")), value))
+          : can(regex(format("^%s$", replace(replace(row["First Value"], "/[.+?^$(){}|\\[\\]\\\\]/", "\\$0"), "*", ".*")), value))
         )
       ] if row["Criterion"] == criterion && row["Operator"] != "EQ"
     }
@@ -73,10 +73,16 @@ locals {
     ])
   }
 
+  hidden_columns_by_role = {
+    for name, spec in local.role_specs : name => {
+      for table in local.tables : table => contains(var.unmasked_restrictions, spec.restriction) ? [] : lookup(var.masked_columns, table, [])
+    }
+  }
+
   columns_by_role = {
     for name, spec in local.role_specs : name => {
       for table in local.tables : table => concat(
-        var.base_columns[table],
+        [for column in var.base_columns[table] : column if !contains(local.hidden_columns_by_role[name][table], column)],
         [for kpi in sort(keys(var.kpi_columns)) : var.kpi_columns[kpi] if contains(local.kpis_by_role[name], kpi)],
       )
     }

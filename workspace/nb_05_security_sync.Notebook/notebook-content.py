@@ -20,7 +20,7 @@
 # # OneLake security sync
 # OneLake security roles are static, so this notebook rebuilds them from `TR_AUTH_PERMISSIONS`, `TR_AUTH_PERMISSIONS_USER_USERGROUPS` and `user_directory` on every run.
 # Rules (same as `sec.fn_scope`): criteria inside one restriction are AND, restrictions are OR, `g-controlling-all` sees everything, a user without `user_directory` mapping or without dimension rows gets no role.
-# `KPI` rows become column constraints. `BT` ranges and `CP` patterns are expanded to the current values in `sales` (OneLake rejects `>=`/`<=` on strings). The PUT replaces all roles of `lh_gold`; the current `DefaultReader` is read first and sent again. An empty role list aborts the run before any PUT.
+# `KPI` rows become column constraints. `customer_id` stays hidden from every role except `g-controlling-all`. `BT` ranges and `CP` patterns are expanded to the current values in `sales` (OneLake rejects `>=`/`<=` on strings). The PUT replaces all roles of `lh_gold`; the current `DefaultReader` is read first and sent again. An empty role list aborts the run before any PUT.
 
 # PARAMETERS CELL ********************
 
@@ -52,7 +52,7 @@ GRAPH_API = "https://graph.microsoft.com/v1.0"
 BYPASS_GROUP = "g-controlling-all"
 DIMENSIONS = {"CompanyCode": "company_code", "SalesOrg": "sales_org", "SalesOffice": "sales_office"}
 BASE_COLUMNS = {
-    "sales": ["order_id", "order_date", "company_code", "sales_org", "sales_office", "customer_id", "material_id", "quantity_kg", "net_sales_eur"],
+    "sales": ["order_id", "order_date", "company_code", "sales_org", "sales_office", "material_id", "quantity_kg", "net_sales_eur"],
     "sales_agg": ["order_month", "company_code", "sales_org", "sales_office", "quantity_kg", "net_sales_eur"],
 }
 KPI_COLUMNS = {"COST_OF_SALES": "cost_of_sales_eur", "MATERIAL_MARGIN": "material_margin_eur"}
