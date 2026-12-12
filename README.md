@@ -19,7 +19,7 @@ The dots show the direction of data flow. Open the [interactive page](https://ag
 Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).
 Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generated from [`docs/architecture.json`](docs/architecture.json). Details: [`docs/architecture.md`](docs/architecture.md).
 
-[Fabric features](#fabric-features-covered) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
+[Fabric features](#fabric-features-covered) · [Workspaces](#workspaces) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
 
 ## Diagrams
 
@@ -70,6 +70,17 @@ Open an image to see it full size; boxes link to the code, dots show the data fl
 | Workspace identity and connections | `conn-open-meteo-anon`, ADLS and SQL connections | [`infra/fabric/workspaces.tf`](infra/fabric/workspaces.tf), [`infra/azure/fabric_links.tf`](infra/azure/fabric_links.tf) |
 | Admin and Scanner API | workspace inventory | [`ops/scan.py`](ops/scan.py), [`ops/monitoring.md`](ops/monitoring.md) |
 
+## Workspaces
+
+| Workspace | Why it exists | Who writes to it |
+|---|---|---|
+| `ws-novademo-dev` | Development in the Fabric UI | Developers, Git integration with GitHub |
+| `ws-novademo-test` | Release candidate; integration tests must pass here before prod | Only `fabric-cicd`, identity `fabric-lab-cicd-test` |
+| `ws-novademo-prod` | Production, behind an approval | Only `fabric-cicd`, identity `fabric-lab-cicd-prod` |
+| `ws-novademo-ado` | Optional. Shows Git integration with Azure Repos; no data and no users | Git integration with the branch `fabric-git-sync` |
+
+Dev, test and prod are the platform. The `ado` workspace is a demo: the Azure DevOps pipelines deploy to test and prod without it. Details: [`docs/architecture.md`](docs/architecture.md#environments-and-workspaces).
+
 ## Quick start
 
 ### Prerequisites
@@ -91,10 +102,10 @@ State is local. Each stack reads the state of the stack before it (`terraform_re
 | 3 | [`infra/release`](infra/release) | Deployment pipeline, folders, OneLake shortcut, tags, optional GitHub Git integration (`TF_VAR_github_pat`) | same |
 | 4 | [`infra/governance`](infra/governance) | `gov-*` Entra groups and OneLake security roles from the auth tables, Viewer roles for FactView groups | same |
 | 5 | [`infra/azure`](infra/azure) | Budget and policies, ADLS Gen2, free Azure SQL Database, Fabric connections, shortcut, mirrored database | `az login` with a subscription |
-| 6 | [`infra/devops`](infra/devops) | ADO project, repo, policies, WIF service connection, environments, variable groups, pipelines, Fabric Git integration | same as 2 |
+| 6 | [`infra/devops`](infra/devops) | ADO project, repo, policies, one WIF service connection per stage, environments, variable groups, pipelines, Fabric Git integration | same as 2 |
 
 Between steps 1 and 2, turn on the tenant setting *Service principals can use Fabric APIs* for the group `sg-fabric-api-principals`.
-`infra/devops` has two phases. Phase 1 creates the service connection; then re-apply `infra/bootstrap` so it adds the ADO federated credential; then run phase 2 with `-var repo_seeded=true`. Details: [`infra/devops/README.md`](infra/devops/README.md).
+`infra/devops` has two phases. Phase 1 creates the service connections; then re-apply `infra/bootstrap` so it adds the ADO federated credentials; then run phase 2 with `-var repo_seeded=true`. Details: [`infra/devops/README.md`](infra/devops/README.md).
 
 ```sh
 cd infra/bootstrap && terraform init && terraform apply
@@ -138,7 +149,7 @@ The deploy workflow does the same from `main`. Full runbook: [`docs/runbook.md`]
 ├── pipelines/            Azure DevOps YAML pipelines (ci, pr, deploy)
 ├── scripts/ado-agent/    self-hosted macOS agent for Azure DevOps
 ├── tests/                unit, sql, items, reports, deploy, cicd, sources, ops, governance, integration
-├── .github/workflows/    ci, pr, deploy, integration, dbt, mirror-ado
+├── .github/workflows/    ci, pr, deploy, integration, dbt, mirror-ado, pages
 └── docs/                 architecture, governance, terraform, runbook, cicd, testing, limits
 ```
 
@@ -168,7 +179,7 @@ Details: [`docs/testing.md`](docs/testing.md).
 | Main CI | [`ci.yml`](.github/workflows/ci.yml), [`dbt.yml`](.github/workflows/dbt.yml) | [`pipelines/ci.yml`](pipelines/ci.yml) |
 | Deploy test, then prod with approval | [`deploy.yml`](.github/workflows/deploy.yml) | [`pipelines/deploy.yml`](pipelines/deploy.yml) |
 | Post-deploy tests | [`integration.yml`](.github/workflows/integration.yml) | not mirrored |
-| Repo sync | [`mirror-ado.yml`](.github/workflows/mirror-ado.yml) pushes `main` to Azure Repos | receives the mirror |
+| Repo sync | [`mirror-ado.yml`](.github/workflows/mirror-ado.yml) pushes `main` and the branch `fabric-git-sync` to Azure Repos | receives the mirror |
 | Auth | OIDC, one app per stage, no secret | workload identity federation, one service connection per stage, no secret |
 
 Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure Pipelines](https://dev.azure.com/aglivin-fabric-lab/fabric-lab/_build). Design and rules: [`docs/cicd.md`](docs/cicd.md).
@@ -177,6 +188,8 @@ Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure 
 
 - Terraform does not cover the trial capacity itself, item definitions at scale, Warehouse SQL, item permissions or sensitivity labels. See [`docs/terraform.md`](docs/terraform.md).
 - Activator (`Reflex`) items are excluded from `fabric-cicd` deploy: the service rejected the definition. Data agent, Airflow job and KQL dashboard are not in `ITEM_TYPES` of [`deploy/deploy.py`](deploy/deploy.py) either: they live in the dev workspace through Git integration and are not promoted to test and prod.
+- Fabric Git integration does not replace ids, so `ws-novademo-ado` gets only notebooks, the variable library, the dataflow and `pl_api_weather` ([`ops/git_sync_branch.sh`](ops/git_sync_branch.sh)).
+- When the capacity is overloaded, Fabric rejects the import of `sm_sales` and the deploy stops there. Run it again when the capacity is free.
 - OneLake security rejects range operators on string columns. `BT` rows are expanded to `IN` lists, see [`docs/governance.md`](docs/governance.md).
 - Users in several OneLake roles with different column sets get query errors (five users in the current data).
 - Capacity, Spark and API limits: [`docs/limits.md`](docs/limits.md). Live gotchas: [`docs/runbook.md`](docs/runbook.md#troubleshooting).
