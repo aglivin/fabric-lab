@@ -99,6 +99,7 @@ Problems we hit on live Fabric (November to December 2026). "Evidence" points to
 
 | Symptom | Cause | Fix | Evidence |
 |---|---|---|---|
+| Capacity stays busy after the Airflow job is published | The starter pool of `af_orchestration` can be running although no DAG ran | Open the job and press **Stop** | observed live 2026-12-12 |
 | UDF publish fails on a parameter name | User data function parameter names cannot contain `_` | Rename the parameter (`usergroup`); keep connection aliases alphanumeric (`sqlapp`, `whgold`) | commit `fix: rename UDF parameter, Fabric forbids underscores in parameter names`; `workspace/udf_*` |
 | `DeployCooldownBlock ... Please wait N second(s)` | Fabric blocks a second UDF publish for a short time | `deploy.py` parses `N`, waits `N + 5` s and retries up to 4 times | `deploy/deploy.py` (`publish_with_cooldown_retry`), `tests/deploy/test_parameter.py` |
 | UDF connection to `sqldb_app` is invalid | The data source type for a Fabric SQL database is `SqlDbNative`, not `SQLDatabase` | `"artifactType": "SqlDbNative"` in `definition.json` | `workspace/udf_access_request.UserDataFunction/definition.json` |
@@ -139,7 +140,6 @@ Open work after the code review of 2026-12-12. Each row names the file to change
 | Item | Severity | Risk | Fix | Where |
 |---|---|---|---|---|
 | Tenant domain with a personal handle in sample data | MEDIUM | The domain sits in the public history and in the CSVs and tests | Replace the domain with a neutral placeholder that `datagen` substitutes at load time | `data/user_directory.csv`, `data/users.csv`, `infra/bootstrap/testdata/users.csv`, `datagen/generate.py` |
-| OneLake roles in test and prod | MEDIUM | The code supports every stage, but only dev is applied; test and prod depend on `nb_05`, which cannot get a Graph token | Apply `infra/governance` in the `test` Terraform workspace, check one reader, then apply `prod` | `infra/governance/README.md` |
 | Identity of the UDF connections | LOW | Reader groups have `DENY` on `sec`; if `udf_scope` and `udf_access_request` connect as the caller, they fail for readers (they never return more rows) | Call both as a test reader; if they fail, read the scope through a view with ownership chaining | `workspace/udf_scope.UserDataFunction`, `workspace/udf_access_request.UserDataFunction` |
 
 Capacity, API and item limits with sources: [`limits.md`](limits.md).
