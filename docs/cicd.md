@@ -84,7 +84,7 @@ Fabric can write content that does not pass our rules. Checks catch it before `m
 | Secret in the diff or history | gitleaks (action pinned by SHA) | secret-scan job |
 | A new `infra/*` stack or `tests/*` suite not run by PR checks | `tests/cicd/test_pr_validation.py` | pytest job |
 
-Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). The check above covers the other direction: folders in git without `.platform`.
+Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). Only names that follow the lab pattern are removed: a prefix from `LAB_NAME_PREFIXES` plus lower-case letters, digits and `_` (`rpt_sales`). Items that users make under any other name stay. The pattern is reserved: an item that a user calls `rpt_finance` in test or prod is removed by the next deploy. The check above covers the other direction: folders in git without `.platform`.
 
 Merge conflicts on item definitions:
 

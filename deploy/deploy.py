@@ -1,7 +1,7 @@
 import argparse
 import re
-import time
 import sys
+import time
 from pathlib import Path
 
 ENVIRONMENTS = ("dev", "test", "prod")
@@ -18,10 +18,15 @@ ITEM_TYPES = [
     "UserDataFunction",
     "GraphQLApi",
 ]
+MANUAL_ITEM_TYPES = ["ApacheAirflowJob", "DataAgent", "KQLDashboard", "Reflex", "SQLDatabase"]
+NON_ITEM_FOLDERS = ["airflow", "kql", "warehouse"]
+LAB_NAME_PREFIXES = ("cj", "df", "es", "gql", "nb", "pl", "rpt", "sjd", "sm", "udf", "vl")
+KEEP_USER_ITEMS_REGEX = rf"(?!(?:{'|'.join(LAB_NAME_PREFIXES)})_[a-z0-9_]+\Z)"
 PARAMETER_FILE = Path(__file__).with_name("parameter.yml")
 COOLDOWN_PATTERN = re.compile(r"DeployCooldownBlock.*?wait (\d+) second", re.DOTALL)
 COOLDOWN_MARGIN_SECONDS = 5
 MAX_COOLDOWN_RETRIES = 4
+MAX_COOLDOWN_SECONDS = 300
 MIN_PLATFORM_FILES = 10
 
 
@@ -41,6 +46,8 @@ def publish_with_cooldown_retry(publish, workspace):
             wait = cooldown_seconds(error)
             if wait is None:
                 raise
+            if wait > MAX_COOLDOWN_SECONDS:
+                raise RuntimeError(f"Fabric asks to wait {wait} s, above the cap of {MAX_COOLDOWN_SECONDS} s; run the deploy again later") from error
             time.sleep(wait + COOLDOWN_MARGIN_SECONDS)
     return publish(workspace)
 
@@ -84,7 +91,7 @@ def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True
     )
     publish_with_cooldown_retry(publish_all_items, workspace)
     if unpublish:
-        unpublish_all_orphan_items(workspace)
+        unpublish_all_orphan_items(workspace, item_name_exclude_regex=KEEP_USER_ITEMS_REGEX)
 
 
 def main(argv=None):
