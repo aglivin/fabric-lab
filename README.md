@@ -155,7 +155,7 @@ The deploy workflow does the same from `main`. Full runbook: [`docs/runbook.md`]
 
 ```sh
 uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml \
-  --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q
+  --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with jsonschema --with requests pytest -q
 ```
 
 Details: [`docs/testing.md`](docs/testing.md).

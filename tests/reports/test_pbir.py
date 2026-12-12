@@ -3,9 +3,8 @@ import re
 import urllib.request
 from pathlib import Path
 
+import jsonschema
 import pytest
-
-jsonschema = pytest.importorskip("jsonschema")
 from referencing import Registry, Resource
 
 WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
