@@ -257,3 +257,22 @@ def test_gold_row_count_reads_count():
     connection = MagicMock()
     connection.cursor.return_value.fetchone.return_value = (50000,)
     assert seed_env.gold_row_count(connection) == 50000
+
+
+def test_existence_query_for_schema_and_table():
+    import seed_env
+
+    assert seed_env.existence_query("CREATE SCHEMA [app];") == "SELECT SCHEMA_ID(N'app')"
+    assert seed_env.existence_query("CREATE TABLE [app].[audit_log]\n(") == "SELECT OBJECT_ID(N'app.audit_log')"
+    assert seed_env.existence_query("CREATE VIEW app.v_x AS SELECT 1") == "SELECT OBJECT_ID(N'app.v_x')"
+
+
+def test_apply_sqldb_project_creates_only_missing_objects_in_folder_order():
+    import seed_env
+
+    project = Path(__file__).resolve().parents[2] / "workspace" / "sqldb_app.SQLDatabase"
+    connection = MagicMock()
+    cursor = connection.cursor.return_value
+    cursor.fetchone.side_effect = [(5,), (None,), (None,), (None,)]
+    created = seed_env.apply_sqldb_project(connection, project)
+    assert created == ["access_request.sql", "audit_log.sql", "v_approved_usergroups.sql"]

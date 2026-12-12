@@ -21,6 +21,8 @@ SPARK_RETRIES = 3
 SPARK_RETRY_WAIT_SECONDS = 60
 GO_LINE = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
 SQL_COPT_SS_ACCESS_TOKEN = 1256
+SQLDB_FOLDERS = ("Security", "app/Tables", "app/Views")
+CREATE_OBJECT = re.compile(r"CREATE\s+(SCHEMA|TABLE|VIEW)\s+\[?(\w+)\]?(?:\.\[?(\w+)\]?)?", re.IGNORECASE)
 
 
 def split_batches(script):
@@ -62,6 +64,38 @@ def warehouse_server(session, workspace_id, name):
     return response.json()["properties"]["connectionString"]
 
 
+def sql_database(session, workspace_id, name):
+    response = session.get(f"{FABRIC_API}/workspaces/{workspace_id}/sqlDatabases")
+    response.raise_for_status()
+    item = next(item for item in response.json()["value"] if item["displayName"] == name)
+    return item["properties"]["serverFqdn"].split(",")[0], item["properties"]["databaseName"]
+
+
+def existence_query(script):
+    kind, first, second = CREATE_OBJECT.search(script).groups()
+    if kind.upper() == "SCHEMA":
+        return f"SELECT SCHEMA_ID(N'{first}')"
+    return f"SELECT OBJECT_ID(N'{first}.{second}')"
+
+
+def sqldb_project_files(project_dir):
+    return [path for folder in SQLDB_FOLDERS for path in sorted((project_dir / folder).glob("*.sql"))]
+
+
+def apply_sqldb_project(connection, project_dir):
+    cursor = connection.cursor()
+    created = []
+    for path in sqldb_project_files(project_dir):
+        script = path.read_text(encoding="utf-8")
+        cursor.execute(existence_query(script))
+        if cursor.fetchone()[0] is not None:
+            continue
+        for batch in split_batches(script):
+            cursor.execute(batch)
+        created.append(path.name)
+    return created
+
+
 def sql_token_struct(credential):
     token = credential.get_token(SQL_SCOPE).token.encode("utf-16-le")
     return struct.pack(f"<I{len(token)}s", len(token), token)
@@ -100,7 +134,7 @@ def gold_row_count(connection):
         return 0
 
 
-def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bronze", warehouse="wh_gold", pipeline="pl_daily", model="sm_sales"):
+def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bronze", warehouse="wh_gold", pipeline="pl_daily", model="sm_sales", sqldb_dir=None, sqldb="sqldb_app"):
     credential = AzureCliCredential()
     fabric = build_session(credential=credential)
     server = warehouse_server(fabric, workspace_id, warehouse)
@@ -113,6 +147,13 @@ def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bro
         apply_sql_files(connection, sql_dir)
     finally:
         connection.close()
+    if sqldb_dir:
+        sqldb_server, sqldb_name = sql_database(fabric, workspace_id, sqldb)
+        sqldb_connection = connect(sqldb_server, sqldb_name, credential)
+        try:
+            apply_sqldb_project(sqldb_connection, sqldb_dir)
+        finally:
+            sqldb_connection.close()
     refresh_semantic_model(build_session(POWERBI_SCOPE, credential), workspace_id, model)
 
 
@@ -122,8 +163,9 @@ def main():
     parser.add_argument("--data-dir", default="data")
     parser.add_argument("--sql-dir", default="workspace/warehouse")
     parser.add_argument("--skip-pipeline", action="store_true")
+    parser.add_argument("--sqldb-dir", default="workspace/sqldb_app.SQLDatabase")
     args = parser.parse_args()
-    seed(args.workspace_id, args.data_dir, Path(args.sql_dir), args.skip_pipeline)
+    seed(args.workspace_id, args.data_dir, Path(args.sql_dir), args.skip_pipeline, sqldb_dir=Path(args.sqldb_dir))
     print(f"seeded {args.workspace_id}")
     return 0
 
