@@ -37,7 +37,7 @@ Run the deploy workflow on the last good commit (`workflow_dispatch`, or run the
 
 ```sh
 uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml \
-  --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q
+  --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with jsonschema --with requests pytest -q
 ```
 
 | Suite | Command |
