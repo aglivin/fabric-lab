@@ -9,6 +9,12 @@ KPI_COLUMNS = {
 }
 CLS_OBJECTS = ("dbo.sales", "dbo.sales_agg", "dbo.V_SALES", "dbo.V_SALES_AGG")
 FACT_VIEWS = ("V_SALES", "V_SALES_AGG", "V_DQ_RESULT", "V_DQ_KPI")
+BASE_TABLES = {
+    "V_SALES": ("sales",),
+    "V_SALES_AGG": ("sales_agg",),
+    "V_DQ_RESULT": ("dq_result", "dq_rule"),
+    "V_DQ_KPI": ("dq_kpi",),
+}
 LOCK_FILE = "00_lock_generated.sql"
 LOCKED_SCHEMA = "dbo"
 AUTH_SCHEMA = "sec"
@@ -61,6 +67,17 @@ def fact_view_statements(fact_views: list[dict[str, str]], groups: list[str]) ->
     return statements
 
 
+def base_table_statements(fact_views: list[dict[str, str]], groups: list[str]) -> list[str]:
+    allowed = {(row["Usergroup"], row["FactView"]) for row in fact_views}
+    return [
+        f"DENY SELECT ON dbo.{table} TO [{group}];"
+        for group in groups
+        for view in FACT_VIEWS
+        if (group, view) not in allowed
+        for table in BASE_TABLES[view]
+    ]
+
+
 def lock_statements(groups: list[str]) -> list[str]:
     return [f"DENY SELECT ON SCHEMA::{LOCKED_SCHEMA} TO [{group}];" for group in groups]
 
@@ -87,6 +104,7 @@ def build_sql(data_dir: Path) -> str:
     fact_views = read_rows(data_dir / "TR_AUTH_PERMISSIONS_FACT_VIEW.csv")
     statements = cls_statements(denied_kpis_per_group(members, kpis))
     statements += fact_view_statements(fact_views, sorted(members))
+    statements += base_table_statements(fact_views, sorted(members))
     statements += auth_schema_statements(sorted(members))
     return "\n".join(statements) + "\nGO\n\n" + "\n".join(unlock_statements(sorted(members))) + "\nGO\n"
 
