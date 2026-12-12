@@ -143,10 +143,12 @@ def allowed_columns(user_id: str, table: str) -> list:
 
 # CELL ********************
 
-graph_token = notebookutils.credentials.getToken("https://graph.microsoft.com")
+graph_token = None if dry_run else notebookutils.credentials.getToken("https://graph.microsoft.com")
 
 
 def object_id(upn: str) -> str:
+    if dry_run:
+        return upn
     response = requests.get(
         f"{GRAPH_API}/users/{upn}?$select=id",
         headers={"Authorization": f"Bearer {graph_token}"},
@@ -219,6 +221,9 @@ print(json.dumps({"roles": len(roles), "skipped_unmapped": skipped}, indent=2))
 
 # CELL ********************
 
+if dry_run:
+    notebookutils.notebook.exit(json.dumps({"status": "computed only", "roles": len(roles), "dry_run": True}))
+
 fabric_token = notebookutils.credentials.getToken("pbi")
 roles_url = f"{FABRIC_API}/workspaces/{workspace_id}/items/{lakehouse_id}/dataAccessRoles"
 auth_headers = {"Authorization": f"Bearer {fabric_token}"}
@@ -228,13 +233,12 @@ default_reader = [role for role in current.json().get("value", []) if role.get("
 payload_roles = default_reader + roles
 response = requests.put(
     roles_url,
-    params={"dryRun": str(bool(dry_run)).lower()},
     headers={"Authorization": f"Bearer {fabric_token}", "Content-Type": "application/json"},
     data=json.dumps({"value": payload_roles}),
     timeout=60,
 )
 response.raise_for_status()
-notebookutils.notebook.exit(json.dumps({"status": response.status_code, "roles": len(payload_roles), "dry_run": bool(dry_run)}))
+notebookutils.notebook.exit(json.dumps({"status": response.status_code, "roles": len(payload_roles), "dry_run": False}))
 
 # METADATA ********************
 
