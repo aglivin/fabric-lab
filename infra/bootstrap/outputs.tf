@@ -14,6 +14,15 @@ output "cicd_sp_object_id" {
   value = azuread_service_principal.cicd.object_id
 }
 
+output "stage_sps" {
+  value = {
+    for stage in local.deploy_stages : stage => {
+      client_id = azuread_application.stage[stage].client_id
+      object_id = azuread_service_principal.stage[stage].object_id
+    }
+  }
+}
+
 output "fabric_api_sp_group_id" {
   value = azuread_group.fabric_api_principals.object_id
 }

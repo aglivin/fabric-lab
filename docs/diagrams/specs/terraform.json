@@ -57,10 +57,10 @@
    "y": 220,
    "w": 180,
    "h": 48,
-   "title": "fabric-lab-cicd",
-   "subtitle": "app + SP · GitHub OIDC",
+   "title": "fabric-lab-cicd-*",
+   "subtitle": "one app per stage · OIDC",
    "color": "tf",
-   "href": "blob/main/infra/bootstrap/apps.tf"
+   "href": "blob/main/infra/bootstrap/stage_apps.tf"
   },
   {
    "id": "tf_bootstrap_2",
@@ -387,8 +387,8 @@
    "y": 220,
    "w": 180,
    "h": 48,
-   "title": "Service connection",
-   "subtitle": "sc-fabric-lab-cicd",
+   "title": "Service connections",
+   "subtitle": "one per stage · WIF",
    "color": "tf",
    "href": "blob/main/infra/devops/service_connection.tf"
   },

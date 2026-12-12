@@ -21,7 +21,7 @@ uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
   --environment test --workspace-id <test workspace id> --repo-dir workspace
 ```
 
-- `deploy.py` publishes the types in `ITEM_TYPES` and then removes orphan items (`unpublish_all_orphan_items`) whose name has a lab prefix such as `nb_` or `rpt_`; see [`cicd.md`](cicd.md).
+- `deploy.py` publishes the types in `ITEM_TYPES` and then removes orphan items (`unpublish_all_orphan_items`) whose name was in the Git history of `workspace/`; see [`cicd.md`](cicd.md).
 - `deploy/parameter.yml` replaces placeholder GUIDs (`00000000-0000-0000-0000-0000000000xx`) with the ids of the target workspace. `tests/deploy/test_parameter.py` fails when a placeholder has no rule for an environment.
 - Warehouse SQL is not a `fabric-cicd` item. Run `workspace/warehouse/00_schemas.sql` to `05_cls_factview_generated.sql` in order on `wh_gold` (or the dbt project). `01_load.sql` drops the security policy, so always run `03_rls.sql` after a load.
 
@@ -87,7 +87,7 @@ flowchart LR
     ADO --> WS["ws-novademo-ado<br/>Fabric Git integration"]
 ```
 
-- GitHub is the source of truth. `mirror-ado.yml` runs on every push to `main`. It signs in with OIDC as `fabric-lab-cicd`, gets an Azure DevOps token (`499b84ac-1321-427f-aa17-267ca6975798`) and pushes `$GITHUB_SHA` to `refs/heads/main` of the ADO repo.
+- GitHub is the source of truth. `mirror-ado.yml` runs on every push to `main`. It signs in with OIDC as `fabric-lab-cicd`, gets an Azure DevOps token (`499b84ac-1321-427f-aa17-267ca6975798`) and pushes `$GITHUB_SHA` to `refs/heads/main` of the ADO repo. It also updates the branch `fabric-git-sync` with the items that Fabric Git integration can create; `ws-novademo-ado` is bound to that branch.
 - The push is not forced. If ADO `main` has its own commits, the job fails. Fix: merge the ADO commits into GitHub through a PR, or reset ADO `main` on purpose.
 - The service principal is an ADO user (Basic) with `PolicyExempt` on the repo, so the mirror push passes the branch policies (`infra/devops/repo.tf`).
 - First seed (one time): push all branches and tags with an Entra token, see [`infra/devops/README.md`](../infra/devops/README.md).
@@ -115,11 +115,11 @@ Problems we hit on live Fabric (November to December 2026). "Evidence" points to
 | Reflex items fail to deploy | The service rejects the Activator definition from Git | `Reflex` is not in `ITEM_TYPES`; create the rules in the UI | `deploy/deploy.py`, commit `fix: make dev deploy and pipeline run on live Fabric` |
 | Warehouse load fails on an object bound to the security policy | `sec.fn_scope` is schema-bound to the tables | `01_load.sql` drops the policy and function first; rerun `03_rls.sql` | `workspace/warehouse/01_load.sql` |
 | GraphQL API publish fails: `Could not find metadata for dbo.V_SALES_AGG` | A new workspace has the warehouse item but no views yet | Deploy in three steps: publish without `GraphQLApi`, run `ops/seed_env.py`, publish all | `ops/seed_env.py`, `.github/workflows/deploy.yml` |
-| UDF publish fails with `ItemOwnerValidationFailure` | The item was created by another identity (a user), the service principal cannot overwrite it | Delete the item once and let the pipeline create it | observed in prod, December 2026 |
+| UDF publish fails with `ItemOwnerValidationFailure` | The item was created by another identity (a user or another service principal), the deploy identity cannot overwrite it | Delete the item once and let the pipeline create it | observed in prod, December 2026 |
 | `CREATE SCHEMA` in `sqldb_app` fails: `Principal ... could not be resolved` | Without `AUTHORIZATION` the caller becomes owner; the Fabric SQL database cannot resolve a service principal in Entra | `CREATE SCHEMA ... AUTHORIZATION dbo` | `tests/integration/sqldb/test_app.sql` |
 | Column `DENY` is missing in `sys.database_permissions` | An object-level `DENY` on the same view replaces the column rows | The assertion treats an object-level `DENY` as covering every column | `tests/integration/warehouse/cls_and_ddm_deployed.sql` |
 | `sempy` `evaluate_measure` returns 403 in CI | The `internalMetrics` endpoint needs a user identity | `nb_90_tests` skips this check under a service principal; the DAX totals check still runs | `workspace/nb_90_tests.Notebook` |
-| `git/updateFromGit` returns HTTP 500 for `ws-novademo-ado` | Fabric returns no item detail; the repo has item types that the Git sync does not support | Open; deploy this workspace with `fabric-cicd` from the ADO pipeline | ADO build `fabric-lab-deploy` |
+| `git/updateFromGit` returns HTTP 500 or `MissingDependency` for `ws-novademo-ado` | Git integration does not replace ids. `Reflex` definitions are rejected, and items with placeholder ids of a lakehouse, warehouse or SQL database (`pl_daily`, `cj_landing_copy`, `sjd_optimize`, `udf_*`) have no target. One bad item fails the whole sync | The workspace is bound to the branch `fabric-git-sync`, which has only the items that sync: notebooks, variable library, dataflow, `pl_api_weather`. Test and prod get all items through `fabric-cicd` | `ops/git_sync_branch.sh`, `.github/workflows/mirror-ado.yml` |
 
 ## 5. Known gaps
 
@@ -127,7 +127,6 @@ The lab accepts these risks. A production setup closes them.
 
 | Gap | Risk | Production fix |
 |---|---|---|
-| One service principal is Admin on dev, test and prod; the `main` OIDC subject can deploy prod | A change on `main` reaches prod without a person | One identity per stage; prod subject only for the `prod` environment with a required reviewer (needs a public repo or GitHub Pro) |
 | `g-dq-stewards` is a workspace Contributor | Workspace roles bypass warehouse RLS and CLS | Give data readers only item-level `Read` / `ReadData` |
 | Overlapping `DENY` rows from several groups | A user in two groups loses a column that one group may see | Generate grants per user from the effective KPI set, or use views per persona |
 | Azure SQL firewall rule `AllowAllWindowsAzureIps` | Every Azure tenant can reach the server endpoint (login still needs Entra) | Private endpoint or a managed VNet for Fabric |
@@ -140,11 +139,7 @@ Open work after the code review of 2026-12-12. Each row names the file to change
 | Item | Severity | Risk | Fix | Where |
 |---|---|---|---|---|
 | Tenant domain with a personal handle in sample data | MEDIUM | The domain sits in the public history and in the CSVs and tests | Replace the domain with a neutral placeholder that `datagen` substitutes at load time | `data/user_directory.csv`, `data/users.csv`, `infra/bootstrap/testdata/users.csv`, `datagen/generate.py` |
-| One identity per stage | HIGH | One service principal is Admin on dev, test and prod; the prod OIDC subject is not tied to the `prod` environment | One app and credential per stage; prod subject only for the `prod` environment with a required reviewer | `infra/bootstrap/apps.tf`, `infra/fabric/roles.tf`, `.github/workflows/deploy.yml` |
 | OneLake roles in test and prod | MEDIUM | The code supports every stage, but only dev is applied; test and prod depend on `nb_05`, which cannot get a Graph token | Apply `infra/governance` in the `test` Terraform workspace, check one reader, then apply `prod` | `infra/governance/README.md` |
-| `updateFromGit` HTTP 500 on `ws-novademo-ado` | MEDIUM | The ADO workspace cannot sync from Git; Fabric returns no item detail | Bisect: bind with a copy of the repo and add item folders in halves until the call fails; then exclude or fix that item type | `infra/devops/fabric_git.tf`, `pipelines/deploy.yml` |
-| Interactive architecture page not published | LOW | The clickable diagram works only from a local clone or the raw SVG | Publish `docs/diagrams` with GitHub Pages from a workflow | `README.md`, `docs/diagrams/architecture.svg` |
-| Unpublish matches by name | LOW | A user item with a lab-style name, for example `rpt_finance`, is still removed | Keep a list of published item ids and remove only those | `deploy/deploy.py` |
 | Identity of the UDF connections | LOW | Reader groups have `DENY` on `sec`; if `udf_scope` and `udf_access_request` connect as the caller, they fail for readers (they never return more rows) | Call both as a test reader; if they fail, read the scope through a view with ownership chaining | `workspace/udf_scope.UserDataFunction`, `workspace/udf_access_request.UserDataFunction` |
 
 Capacity, API and item limits with sources: [`limits.md`](limits.md).

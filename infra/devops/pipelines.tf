@@ -71,7 +71,7 @@ resource "azuredevops_build_definition" "pr" {
 
 locals {
   deploy_resources = merge(
-    { endpoint = { type = "endpoint", id = azuredevops_serviceendpoint_azurerm.cicd.id } },
+    { for stage, endpoint in azuredevops_serviceendpoint_azurerm.stage : "endpoint-${stage}" => { type = "endpoint", id = endpoint.id } },
     { for stage, group in azuredevops_variable_group.stage : "variablegroup-${stage}" => { type = "variablegroup", id = group.id } },
     { for stage, env in azuredevops_environment.stage : "environment-${stage}" => { type = "environment", id = env.id } },
   )

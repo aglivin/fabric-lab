@@ -2,9 +2,18 @@ locals {
   bootstrap = data.terraform_remote_state.bootstrap.outputs
 
   cicd_admin_assignments = {
-    for key in keys(local.workspace_names) : "${key}/cicd-sp" => {
+    for key in setsubtract(keys(local.workspace_names), keys(local.bootstrap.stage_sps)) : "${key}/cicd-sp" => {
       workspace_key  = key
       principal_id   = local.bootstrap.cicd_sp_object_id
+      principal_type = "ServicePrincipal"
+      role           = "Admin"
+    }
+  }
+
+  stage_admin_assignments = {
+    for stage, sp in local.bootstrap.stage_sps : "${stage}/cicd-${stage}-sp" => {
+      workspace_key  = stage
+      principal_id   = sp.object_id
       principal_type = "ServicePrincipal"
       role           = "Admin"
     }
@@ -30,6 +39,7 @@ locals {
 
   role_assignments = merge(
     local.cicd_admin_assignments,
+    local.stage_admin_assignments,
     local.controlling_viewer_assignments,
     local.steward_assignments,
   )

@@ -159,14 +159,14 @@ GitHub (`.github/workflows/dbt.yml`):
 - `main`: `dbt build` on `test`, then on `prod` (environment approval), then `dbt docs generate`;
   the artifacts are uploaded.
 
-Azure DevOps (`pipelines/dbt.yml`): same stages with `AzureCLI@2` and service connection
-`sc-fabric-lab-cicd`, variable groups `fabric-lab-test` / `fabric-lab-prod`.
+Azure DevOps (`pipelines/dbt.yml`): same stages with `AzureCLI@2` and service connections
+`sc-fabric-lab-cicd` (dev), `sc-fabric-lab-test`, `sc-fabric-lab-prod`, variable groups `fabric-lab-test` / `fabric-lab-prod`.
 
 Prerequisites outside this folder:
 
 - GitHub environment `dev` with a federated credential `repo:<repo>:environment:dev` on the
-  CI app (today only `test` and `prod` exist in `infra/bootstrap`), and variable `FABRIC_WS_DEV`.
-- The CI service principal needs Contributor on the workspaces, and Entra groups `g-*` must be
+  app `fabric-lab-cicd` (`infra/bootstrap`), and variable `FABRIC_WS_DEV`.
+- The service principal of each stage needs Contributor on its own workspace, and Entra groups `g-*` must be
   resolvable in the warehouse for the GRANT/DENY statements.
 - Azure Repos ignores the `pr:` trigger. Add a build validation branch policy on `main`.
 

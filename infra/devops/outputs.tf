@@ -17,6 +17,15 @@ output "ado_service_connection_wif" {
   }
 }
 
+output "ado_stage_service_connection_wifs" {
+  value = {
+    for stage, endpoint in azuredevops_serviceendpoint_azurerm.stage : stage => {
+      issuer  = endpoint.workload_identity_federation_issuer
+      subject = endpoint.workload_identity_federation_subject
+    }
+  }
+}
+
 output "variable_group_ids" {
   value = { for stage, group in azuredevops_variable_group.stage : stage => group.id }
 }

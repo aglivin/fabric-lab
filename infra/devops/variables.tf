@@ -39,8 +39,9 @@ variable "self_hosted_pool_name" {
 }
 
 variable "fabric_git_branch" {
-  type    = string
-  default = "main"
+  type        = string
+  description = "Branch with only the items that Fabric Git integration can create, written by ops/git_sync_branch.sh"
+  default     = "fabric-git-sync"
 }
 
 variable "fabric_git_directory" {

@@ -155,7 +155,7 @@ Why one workspace per stage:
 | Workspace | Purpose | Who writes | Data | Tests |
 |---|---|---|---|---|
 | `ws-novademo-dev` | Development in the Fabric UI | Developers through Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
-| `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
+| `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd-test` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
 | `ws-novademo-prod` | Production | Same SP and commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
 | `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the mirrored repo (`mirror-ado.yml`) | Not part of the seed path | None. `updateFromGit` returns 500 for some item types (see [`runbook.md`](runbook.md)) |
 
@@ -184,7 +184,8 @@ Details: [`cicd.md`](cicd.md).
 | Identity | Created in | Used for |
 |---|---|---|
 | App `fabric-terraform-user` (`api://fabric_terraform_provider`) | `infra/bootstrap/apps.tf` | User-context token for the Fabric Terraform provider (`az login --scope api://fabric_terraform_provider/.default`) |
-| App and SP `fabric-lab-cicd` | `infra/bootstrap/apps.tf` | GitHub Actions (OIDC federated credentials on `main`, `environment:test`, `environment:prod`) and Azure DevOps (WIF credential `ado-sc-fabric-lab-cicd`). Workspace Admin in every workspace. No secret |
+| Apps and SPs `fabric-lab-cicd-test`, `fabric-lab-cicd-prod` | `infra/bootstrap/stage_apps.tf` | Deploy of one stage. GitHub OIDC only from the environment of the same name, Azure DevOps only through `sc-fabric-lab-<stage>`. Workspace Admin only in `ws-novademo-<stage>`. No secret |
+| App and SP `fabric-lab-cicd` | `infra/bootstrap/apps.tf` | dbt unit tests on dev (`environment:dev`) and the mirror to Azure Repos (`main`). Workspace Admin in `dev` and `ado`, no role in test or prod. No secret |
 | Group `sg-fabric-api-principals` | `infra/bootstrap/groups.tf` | Scope of the tenant setting *Service principals can use Fabric APIs* |
 | Workspace identity (system-assigned) | `infra/fabric/workspaces.tf` | ADLS and SQL connections, shortcut and mirroring without keys (`infra/azure`) |
 | Groups `g-*` and test users | `infra/bootstrap` | Personas of the auth tables (`g-sales-at`, `g-sales-de`, `g-controlling-all`, `g-dq-stewards`, `g-viewers`) |
