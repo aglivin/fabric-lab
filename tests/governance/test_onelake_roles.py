@@ -90,8 +90,8 @@ def notebook_cells() -> list[str]:
     return cells
 
 
-@pytest.fixture(scope="module")
-def notebook_roles() -> list[dict]:
+def run_notebook(dry_run: bool, cells: slice) -> tuple[dict, list[str], list[str]]:
+    tokens, exits = [], []
     tables = {
         "lh_gold.dbo.TR_AUTH_PERMISSIONS": read_csv("TR_AUTH_PERMISSIONS.csv"),
         "lh_gold.dbo.TR_AUTH_PERMISSIONS_USER_USERGROUPS": read_csv(
@@ -103,6 +103,11 @@ def notebook_roles() -> list[dict]:
     user_by_upn = {
         row["upn"]: row["user_id"] for row in tables["lh_gold.dbo.user_directory"]
     }
+
+    def stop(value):
+        exits.append(value)
+        raise SystemExit
+
     settings = types.SimpleNamespace(lh_gold="lh_gold", tenant_id=TENANT_ID)
     notebookutils = types.SimpleNamespace(
         variableLibrary=types.SimpleNamespace(getLibrary=lambda name: settings),
@@ -110,7 +115,8 @@ def notebook_roles() -> list[dict]:
         lakehouse=types.SimpleNamespace(
             get=lambda name: types.SimpleNamespace(id="lh")
         ),
-        credentials=types.SimpleNamespace(getToken=lambda audience: "token"),
+        credentials=types.SimpleNamespace(getToken=lambda audience: tokens.append(audience) or "token"),
+        notebook=types.SimpleNamespace(exit=stop),
     )
 
     def fake_get(url, **kwargs):
@@ -123,6 +129,7 @@ def notebook_roles() -> list[dict]:
     fake_requests = types.ModuleType("requests")
     fake_requests.get = fake_get
     namespace = {
+        "dry_run": dry_run,
         "notebookutils": notebookutils,
         "spark": types.SimpleNamespace(table=lambda name: FakeFrame(tables[name])),
         "print": lambda *args, **kwargs: None,
@@ -130,14 +137,37 @@ def notebook_roles() -> list[dict]:
     previous = sys.modules.get("requests")
     sys.modules["requests"] = fake_requests
     try:
-        for cell in notebook_cells()[:4]:
+        for cell in notebook_cells()[cells]:
             exec(cell, namespace)  # noqa: S102
+    except SystemExit:
+        pass
     finally:
         if previous is None:
             sys.modules.pop("requests")
         else:
             sys.modules["requests"] = previous
-    return namespace["roles"]
+    return namespace, tokens, exits
+
+
+@pytest.fixture(scope="module")
+def notebook_roles() -> list[dict]:
+    return run_notebook(dry_run=False, cells=slice(4))[0]["roles"]
+
+
+def test_dry_run_computes_the_roles_without_any_token(notebook_roles):
+    namespace, tokens, exits = run_notebook(dry_run=True, cells=slice(None))
+    assert tokens == []
+    assert json.loads(exits[0]) == {"status": "computed only", "roles": len(notebook_roles), "dry_run": True}
+    assert [role["decisionRules"] for role in namespace["roles"]] == [role["decisionRules"] for role in notebook_roles]
+
+
+def test_every_stage_leaves_the_roles_to_terraform():
+    library = ROOT / "workspace" / "vl_settings.VariableLibrary"
+    default = json.loads((library / "variables.json").read_text())["variables"]
+    assert {item["name"]: item["value"] for item in default}["security_sync_dry_run"] is True
+    for path in (library / "valueSets").glob("*.json"):
+        overrides = json.loads(path.read_text())["variableOverrides"]
+        assert {item["name"]: item["value"] for item in overrides}.get("security_sync_dry_run", True) is True
 
 
 @pytest.fixture(scope="module")
