@@ -99,7 +99,7 @@ Policy background: [row-level security](https://learn.microsoft.com/en-us/fabric
 | `test` | Push to `main`, environment `test` | `dbt build`, `dbt docs generate`, upload artifacts |
 | `prod` | After `test`, environment `prod` (approval) | `dbt build`, `dbt docs generate`, upload artifacts |
 
-The Airflow DAG `dag_pl_daily_then_dbt` (`workspace/af_orchestration.ApacheAirflowJob`) runs dbt after `pl_daily`.
+The Airflow DAG `dag_pl_daily_then_dbt` (`workspace/af_orchestration.ApacheAirflowJob`) is the design for one schedule: `pl_daily`, then dbt. It is published to the dev workspace and was never run, see "Known limits" in the [README](../README.md).
 
 ## Live result
 

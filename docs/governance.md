@@ -188,6 +188,8 @@ Example: give `USR0006` (`R_VIEWER_OFFICE`) the KPI `MATERIAL_MARGIN`.
 7. `nb_05_security_sync` (step `security_sync` of `pl_daily`) rebuilds the user's OneLake role with `material_margin_eur`.
 8. Deploy-time path: `terraform plan` in `infra/governance` shows the role's `column_names` adding `material_margin_eur`. `terraform apply` writes it. OneLake applies role changes in about 5 minutes.
 
+Human workspace admins need no row in the CSV files: `ops/seed_env.py --admins-see-all` adds them during the deploy (`ops/admin_scope.py`). Without a row an admin also sees 0 rows.
+
 A new user follows the same steps plus a row in `user_directory.csv` and, for Entra, a user in `data/users.csv` (`infra/bootstrap`). A new Usergroup with FactView rows also needs the group in `infra/bootstrap/groups.tf`.
 
 ## Verified results

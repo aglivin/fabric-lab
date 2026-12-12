@@ -40,7 +40,7 @@ Rule of this repo: **Terraform owns tenant objects and item shells. `fabric-cicd
 | Item permissions (share, Read, ReadData, ReadAll) | No | | Fabric UI or REST |
 | Sensitivity labels | No | | Purview, Fabric UI |
 | Activator (Reflex) content | Shell resource exists (`fabric_activator`, not used here) | | UI. This lab's Reflex definitions are rejected by the service, so `fabric-cicd` skips them too |
-| Data agent, Airflow job, KQL dashboard | Not used here | | Git integration on the dev workspace |
+| Data agent, Airflow job, KQL dashboard | Not used here | | `deploy/deploy.py --environment dev --only-types ...`, dev workspace only |
 
 Source of the resource list: [`docs/limits.md`](limits.md) section 17 (provider docs as of 2026-12-11). Resources not used in this repo are listed from the provider docs, not tested here.
 
