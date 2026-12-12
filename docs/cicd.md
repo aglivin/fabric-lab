@@ -55,7 +55,7 @@ gitGraph
 ```
 
 - `main` is protected: PR only, required checks, no direct push. In ADO, `infra/devops/repo.tf` sets the minimum reviewers and a build validation policy.
-- Fabric Git integration in the dev workspace is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
+- Fabric Git integration in the dev workspace is optional: Terraform connects it only when `TF_VAR_github_pat` is set, and it is not connected now. When connected, it is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
 - A dedicated branch `fabric-dev` is a possible change, not the current state. Its reason: UI commits would never touch `main`, and every UI change would go through a PR with checks. To switch, create `fabric-dev` from `main`, set `branch_name = "fabric-dev"` in `infra/release/main.tf`, and apply the stack. The ADO binding of the `ado` workspace takes its branch from `var.fabric_git_branch` (`infra/devops/variables.tf`).
 - Alternative for several developers: one workspace per developer, each bound to its own branch (Microsoft's recommended model for teams). Use "Branch out to a new workspace" in the UI. Each developer merges through a PR.
 

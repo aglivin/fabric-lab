@@ -43,7 +43,7 @@ stages:
                           --workspace-id "$(FABRIC_WS_ID)" \
                           --repo-dir workspace --exclude-types GraphQLApi
                         uv run --with-requirements ops/requirements.txt python ops/seed_env.py \
-                          "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse
+                          "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse --admins-see-all
                         uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \

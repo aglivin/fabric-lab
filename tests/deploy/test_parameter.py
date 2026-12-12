@@ -130,6 +130,17 @@ def test_sql_database_is_not_deployed():
     assert "SQLDatabase" not in deploy.ITEM_TYPES
 
 
+def test_default_scope_has_no_dev_only_types():
+    assert deploy.item_types_in_scope() == deploy.ITEM_TYPES
+
+
+def test_dev_only_types_are_refused_outside_dev():
+    arguments = ["--workspace-id", "ws", "--only-types", "ApacheAirflowJob"]
+    assert deploy.parse_args(["--environment", "dev", *arguments]).only_types == ["ApacheAirflowJob"]
+    with pytest.raises(SystemExit):
+        deploy.parse_args(["--environment", "test", *arguments])
+
+
 def test_only_types_limits_scope():
     assert deploy.item_types_in_scope(only_types=["GraphQLApi"]) == ["GraphQLApi"]
 
@@ -260,7 +271,7 @@ def test_unpublish_is_refused_without_item_names():
 
 def test_every_item_type_is_deployed_or_listed_as_manual():
     found = {item_type for _, item_type in workspace_items()}
-    assert found == set(deploy.ITEM_TYPES) | set(deploy.MANUAL_ITEM_TYPES)
+    assert found == set(deploy.ITEM_TYPES) | set(deploy.DEV_ONLY_ITEM_TYPES) | set(deploy.MANUAL_ITEM_TYPES)
     assert not set(deploy.ITEM_TYPES) & set(deploy.MANUAL_ITEM_TYPES)
 
 

@@ -19,7 +19,8 @@ ITEM_TYPES = [
     "UserDataFunction",
     "GraphQLApi",
 ]
-MANUAL_ITEM_TYPES = ["ApacheAirflowJob", "DataAgent", "KQLDashboard", "Reflex", "SQLDatabase"]
+DEV_ONLY_ITEM_TYPES = ["ApacheAirflowJob", "DataAgent", "KQLDashboard"]
+MANUAL_ITEM_TYPES = ["Reflex", "SQLDatabase"]
 NON_ITEM_FOLDERS = ["airflow", "kql", "warehouse"]
 PARAMETER_FILE = Path(__file__).with_name("parameter.yml")
 COOLDOWN_PATTERN = re.compile(r"DeployCooldownBlock.*?wait (\d+) second", re.DOTALL)
@@ -83,14 +84,17 @@ def parse_args(argv=None):
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--repo-dir", default="workspace")
     parser.add_argument("--exclude-types", nargs="*", default=[], choices=ITEM_TYPES)
-    parser.add_argument("--only-types", nargs="*", default=[], choices=ITEM_TYPES)
+    parser.add_argument("--only-types", nargs="*", default=[], choices=ITEM_TYPES + DEV_ONLY_ITEM_TYPES)
     parser.add_argument("--no-unpublish", action="store_true")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.environment != "dev" and set(args.only_types) & set(DEV_ONLY_ITEM_TYPES):
+        parser.error(f"{', '.join(DEV_ONLY_ITEM_TYPES)} are published to dev only")
+    return args
 
 
 def item_types_in_scope(exclude_types=(), only_types=()):
     selected = only_types or ITEM_TYPES
-    return [t for t in ITEM_TYPES if t in selected and t not in exclude_types]
+    return [t for t in ITEM_TYPES + DEV_ONLY_ITEM_TYPES if t in selected and t not in exclude_types]
 
 
 def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True, only_types=()):

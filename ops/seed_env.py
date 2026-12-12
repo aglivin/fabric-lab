@@ -1,11 +1,14 @@
 import argparse
 import hashlib
 import re
+import shutil
 import struct
 import sys
+import tempfile
 import time
 from pathlib import Path
 
+import admin_scope
 import requests
 import run_item
 import sqldb_schema
@@ -223,6 +226,14 @@ def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bro
     refresh_semantic_model(build_session(POWERBI_SCOPE, credential), workspace_id, model)
 
 
+def seed_with_admins(workspace_id, data_dir, *args, **kwargs):
+    with tempfile.TemporaryDirectory() as folder:
+        copy = shutil.copytree(data_dir, Path(folder) / "data")
+        upns = admin_scope.workspace_admin_upns(build_session(), workspace_id)
+        print(f"workspace admins added to the access tables: {admin_scope.add_admins(copy, upns)}")
+        seed(workspace_id, copy, *args, **kwargs)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("workspace_id")
@@ -230,8 +241,10 @@ def main():
     parser.add_argument("--sql-dir", default="workspace/warehouse")
     parser.add_argument("--skip-pipeline", action="store_true")
     parser.add_argument("--sqldb-dir", default="workspace/sqldb_app.SQLDatabase")
+    parser.add_argument("--admins-see-all", action="store_true")
     args = parser.parse_args()
-    seed(args.workspace_id, args.data_dir, Path(args.sql_dir), args.skip_pipeline, sqldb_dir=Path(args.sqldb_dir))
+    run = seed_with_admins if args.admins_see_all else seed
+    run(args.workspace_id, args.data_dir, Path(args.sql_dir), args.skip_pipeline, sqldb_dir=Path(args.sqldb_dir))
     print(f"seeded {args.workspace_id}")
     return 0
 

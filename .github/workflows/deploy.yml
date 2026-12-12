@@ -48,7 +48,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2
       - run: >
           uv run --with-requirements ops/requirements.txt python ops/seed_env.py
-          "${{ vars.FABRIC_WS_TEST }}" --data-dir data --sql-dir workspace/warehouse
+          "${{ vars.FABRIC_WS_TEST }}" --data-dir data --sql-dir workspace/warehouse --admins-see-all
       - name: Rebuild the dbt marts with the new data and permissions
         working-directory: dbt
         run: |
@@ -97,7 +97,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2
       - run: >
           uv run --with-requirements ops/requirements.txt python ops/seed_env.py
-          "${{ vars.FABRIC_WS_PROD }}" --data-dir data --sql-dir workspace/warehouse
+          "${{ vars.FABRIC_WS_PROD }}" --data-dir data --sql-dir workspace/warehouse --admins-see-all
       - name: Rebuild the dbt marts with the new data and permissions
         working-directory: dbt
         run: |
