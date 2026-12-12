@@ -12,7 +12,7 @@
     },
     {
       "name": "security_sync_dry_run",
-      "value": false
+      "value": true
     }
   ]
 }

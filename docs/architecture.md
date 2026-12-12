@@ -133,7 +133,7 @@ Live run (dev, 2026-12-12): `ops/stream_producer.py` sent 800 events.
 |---|---|---|
 | Data pipeline | `pl_daily` | `bronze_ingest` → `calendar` (Dataflow refresh) → `silver` → `dq_checks` → `gold` → `security_sync` |
 | Data pipeline | `pl_api_weather` | ForEach city: Copy activity, then `nb_07_api_weather_load` |
-| Apache Airflow job | `af_orchestration` | DAG `dag_pl_daily_then_dbt`: runs `pl_daily` through the Fabric job API, polls it, then runs dbt |
+| Apache Airflow job | `af_orchestration` | DAG `dag_pl_daily_then_dbt`: runs `pl_daily` through the Fabric job API, polls it, then runs dbt when the project is in the DAG folder. Published to dev, never run: the DAG needs a connection with a client secret |
 | dbt | `dbt/` | Staging, security, intermediate and mart models on `wh_gold` with the `fabric` adapter; workflow `dbt.yml` |
 | Spark job definition | `sjd_optimize` | Table maintenance |
 | Notebook | `nb_90_tests` | In-Fabric tests, optional end-to-end `runMultiple` |
@@ -147,19 +147,19 @@ Why one workspace per stage:
 | Reason | Effect in this lab |
 |---|---|
 | Security boundary | Workspace roles and the OneLake roles are per workspace. A tester in `test` has no access to `prod`. See [permission model](https://learn.microsoft.com/en-us/fabric/security/permission-model) |
-| Git branch connection | A workspace binds to one branch and one folder. Only `ws-novademo-dev` (GitHub) and `ws-novademo-ado` (Azure Repos) are bound (`infra/release/main.tf`, `infra/devops/fabric_git.tf`). See [Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration) |
+| Git branch connection | A workspace binds to one branch and one folder. Only `ws-novademo-ado` (Azure Repos) is bound now. `ws-novademo-dev` (GitHub) is bound when `TF_VAR_github_pat` is set (`infra/release/main.tf`, `infra/devops/fabric_git.tf`). See [Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration) |
 | Item ids | Every item gets a new id per workspace. `deploy/parameter.yml` maps the placeholder ids in the item definitions to the ids of the target workspace |
 | Workspace identity | Each workspace has its own system-assigned identity (`infra/fabric/workspaces.tf`), used for ADLS and SQL connections. See [workspace identity](https://learn.microsoft.com/en-us/fabric/security/workspace-identity) |
 | Capacity assignment | Each workspace is assigned to a capacity (`capacity_id` in `workspaces.tf`; the lab uses one trial capacity for all). A paid setup can put `prod` on its own capacity |
 
 | Workspace | Purpose | Who writes | Data | Tests |
 |---|---|---|---|---|
-| `ws-novademo-dev` | Development in the Fabric UI | Developers through Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
+| `ws-novademo-dev` | Development in the Fabric UI | Developers; optional Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
 | `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd-test` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
 | `ws-novademo-prod` | Production | Service principal `fabric-lab-cicd-prod`, same commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
 | `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the branch `fabric-git-sync` (`mirror-ado.yml`, `ops/git_sync_branch.sh`) | Not part of the seed path | None. Only items without stage ids sync (see [`runbook.md`](runbook.md)) |
 
-`ops/seed_env.py <workspace id>` loads `data/` into the lakehouse, runs the Warehouse SQL in `workspace/warehouse` and starts `pl_daily` (`--skip-pipeline` skips it).
+`ops/seed_env.py <workspace id>` loads `data/` into the lakehouse, runs the Warehouse SQL in `workspace/warehouse` and starts `pl_daily` (`--skip-pipeline` skips it). With `--admins-see-all` (used by the deploy to test and prod) it also adds the human workspace admins to the access tables with the `g-controlling-all` rules. The names come from the workspace roles, so no admin login is in this repo.
 
 ### Parameters per stage
 

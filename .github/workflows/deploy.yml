@@ -23,6 +23,12 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: test
+    env:
+      DBT_TARGET: test
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+      DBT_FABRIC_AUTH: CLI
+      DBT_REQUIREMENTS: ${{ github.workspace }}/pipelines/requirements-dbt.txt
+      FABRIC_WS_TEST: ${{ vars.FABRIC_WS_TEST }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,10 +45,15 @@ jobs:
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment test --workspace-id "${{ vars.FABRIC_WS_TEST }}" --repo-dir workspace
           --exclude-types GraphQLApi
-      - run: sudo apt-get install -y --no-install-recommends libltdl7
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2
       - run: >
           uv run --with-requirements ops/requirements.txt python ops/seed_env.py
-          "${{ vars.FABRIC_WS_TEST }}" --data-dir data --sql-dir workspace/warehouse
+          "${{ vars.FABRIC_WS_TEST }}" --data-dir data --sql-dir workspace/warehouse --admins-see-all
+      - name: Rebuild the dbt marts with the new data and permissions
+        working-directory: dbt
+        run: |
+          uv run --python 3.12 --with-requirements "$DBT_REQUIREMENTS" dbt deps
+          uv run --python 3.12 --with-requirements "$DBT_REQUIREMENTS" dbt build
       - run: >
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment test --workspace-id "${{ vars.FABRIC_WS_TEST }}" --repo-dir workspace --only-types GraphQLApi
@@ -61,6 +72,12 @@ jobs:
     needs: [test, integration]
     runs-on: ubuntu-latest
     environment: prod
+    env:
+      DBT_TARGET: prod
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+      DBT_FABRIC_AUTH: CLI
+      DBT_REQUIREMENTS: ${{ github.workspace }}/pipelines/requirements-dbt.txt
+      FABRIC_WS_PROD: ${{ vars.FABRIC_WS_PROD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,10 +94,15 @@ jobs:
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment prod --workspace-id "${{ vars.FABRIC_WS_PROD }}" --repo-dir workspace
           --exclude-types GraphQLApi
-      - run: sudo apt-get install -y --no-install-recommends libltdl7
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2
       - run: >
           uv run --with-requirements ops/requirements.txt python ops/seed_env.py
-          "${{ vars.FABRIC_WS_PROD }}" --data-dir data --sql-dir workspace/warehouse
+          "${{ vars.FABRIC_WS_PROD }}" --data-dir data --sql-dir workspace/warehouse --admins-see-all
+      - name: Rebuild the dbt marts with the new data and permissions
+        working-directory: dbt
+        run: |
+          uv run --python 3.12 --with-requirements "$DBT_REQUIREMENTS" dbt deps
+          uv run --python 3.12 --with-requirements "$DBT_REQUIREMENTS" dbt build
       - run: >
           uv run --with-requirements deploy/requirements.txt python deploy/deploy.py
           --environment prod --workspace-id "${{ vars.FABRIC_WS_PROD }}" --repo-dir workspace --only-types GraphQLApi

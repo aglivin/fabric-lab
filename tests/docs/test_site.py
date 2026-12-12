@@ -14,7 +14,7 @@ def test_tour_links_exist_in_repo():
 
 def test_tour_has_both_languages_in_every_step():
     steps = TOUR.count('{ id: "')
-    assert steps == 11
+    assert steps == 13
     assert TOUR.count('bullets: { en: ["') == steps
     assert TOUR.count('], ru: ["') == 2 * steps
 

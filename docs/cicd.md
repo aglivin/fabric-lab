@@ -55,7 +55,7 @@ gitGraph
 ```
 
 - `main` is protected: PR only, required checks, no direct push. In ADO, `infra/devops/repo.tf` sets the minimum reviewers and a build validation policy.
-- Fabric Git integration in the dev workspace is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
+- Fabric Git integration in the dev workspace is optional: Terraform connects it only when `TF_VAR_github_pat` is set, and it is not connected now. When connected, it is bound to branch `main` (`infra/release/main.tf`, `fabric_workspace_git.dev`, `branch_name = "main"`, folder `/workspace`). A commit from the Fabric UI goes straight to `main`, so it must pass the branch rules of `main` or be pushed by a user with bypass rights.
 - A dedicated branch `fabric-dev` is a possible change, not the current state. Its reason: UI commits would never touch `main`, and every UI change would go through a PR with checks. To switch, create `fabric-dev` from `main`, set `branch_name = "fabric-dev"` in `infra/release/main.tf`, and apply the stack. The ADO binding of the `ado` workspace takes its branch from `var.fabric_git_branch` (`infra/devops/variables.tf`).
 - Alternative for several developers: one workspace per developer, each bound to its own branch (Microsoft's recommended model for teams). Use "Branch out to a new workspace" in the UI. Each developer merges through a PR.
 
@@ -102,7 +102,7 @@ Required checks (branch protection on `main`): `pytest` (all matrix legs), `terr
 |---|---|---|
 | PR validation | `.github/workflows/pr.yml`, `on: pull_request` | `pipelines/pr.yml`, attached as a build validation policy on `main` (the YAML `pr:` block works only for GitHub and Bitbucket repos) |
 | Main CI | `.github/workflows/ci.yml` | `pipelines/ci.yml` |
-| Deploy | `.github/workflows/deploy.yml` | `pipelines/deploy.yml` |
+| Deploy | `.github/workflows/deploy.yml`, on a push to `main` | `pipelines/deploy.yml`, started by hand. Only one system deploys a commit on its own, so two loads never run on one warehouse at the same time |
 | Auth to Azure and Fabric | OIDC: `azure/login` with `id-token: write`, one app per stage (`fabric-lab-cicd-test`, `fabric-lab-cicd-prod`). No secret | Workload identity federation, one service connection per stage (`sc-fabric-lab-test`, `sc-fabric-lab-prod`), usable only from `main`. No secret |
 | Environments and approvals | GitHub environments `test`, `prod`; required reviewers on `prod` | ADO environments `test`, `prod` (`infra/devops/environments.tf`); approval check on `prod` |
 | Variables | GitHub variables `FABRIC_WS_TEST`, `FABRIC_WS_PROD`; `AZURE_CLIENT_ID` is set per environment (`test`, `prod`) and the repository value is the dev identity | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) |
@@ -132,7 +132,7 @@ flowchart LR
     T --> TT[Post-deploy integration tests]
     TT --> A{Approval on prod}
     A --> P[Deploy prod]
-    P --> R[(Rollback: redeploy previous commit)]
+    P --> R[(Rollback: revert PR)]
 ```
 
 Promotion dev to test to prod:
@@ -150,9 +150,10 @@ Parameterization:
 Rollback:
 
 1. Find the last good commit on `main`.
-2. Run the deploy workflow on that commit (`workflow_dispatch` on GitHub, run the pipeline on that commit in ADO) for the affected environment.
-3. `fabric-cicd` republishes the old definitions and removes items that did not exist then.
-4. Revert the bad PR in git so that `main` matches the deployed state.
+2. Open a PR that reverts the bad commits (`git revert`) and merge it.
+3. The push starts the normal deploy to `test` and, after approval, to `prod`. `fabric-cicd` republishes the old definitions and removes the items that the revert deleted.
+
+The deploy jobs run only on `main`, so a run on an older tag or branch is skipped.
 
 Limits: data and lakehouse tables are not rolled back by a redeploy. Only item definitions are. Use Delta time travel for data.
 

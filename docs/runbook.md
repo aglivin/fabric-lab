@@ -10,7 +10,7 @@ Apply the Terraform stacks in this order: `bootstrap` → `fabric` → `release`
 
 ### Items with `fabric-cicd`
 
-Normal path: merge to `main`. `deploy.yml` (GitHub) or `pipelines/deploy.yml` (ADO) deploys to `test`, then waits for approval and deploys to `prod`.
+Normal path: merge to `main`. `deploy.yml` (GitHub) deploys to `test`, then waits for approval and deploys to `prod`.
 
 Manual deploy from a laptop:
 
@@ -29,7 +29,7 @@ uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
 
 ### Rollback
 
-Run the deploy workflow on the last good commit (`workflow_dispatch`, or run the ADO pipeline on that commit), then revert the bad PR. Data is not rolled back; use Delta time travel. Details: [`cicd.md`](cicd.md#4-promotion-parameterization-rollback-secrets).
+Revert the bad PR and merge the revert. The push to `main` deploys the last good state; the deploy jobs skip every other branch or tag. Data is not rolled back; use Delta time travel. Details: [`cicd.md`](cicd.md#4-promotion-parameterization-rollback-secrets).
 
 ## 2. Run tests
 
@@ -104,7 +104,7 @@ Problems we hit on live Fabric (November to December 2026). "Evidence" points to
 | UDF connection to `sqldb_app` is invalid | The data source type for a Fabric SQL database is `SqlDbNative`, not `SQLDatabase` | `"artifactType": "SqlDbNative"` in `definition.json` | `workspace/udf_access_request.UserDataFunction/definition.json` |
 | Materialized lake view creation fails in `nb_03_gold` | MLV conflicts with Delta column mapping (change data feed) | Unset the column-mapping defaults before `CREATE MATERIALIZED LAKE VIEW`; drop the MLV before rewriting the gold tables | `workspace/nb_03_gold.Notebook` (`COLUMN_MAPPING_CONFS`) |
 | Spark job rejected with HTTP 430 `TooManyRequestsForCapacity` | F4-size capacity has 8 Spark VCores (burst 16 on trial); parallel notebooks exceed it | Run notebooks in sequence (`pl_daily`), use `pool_small` (max 3 nodes), `run_pipeline = False` in `nb_90_tests` for quick checks | [`limits.md`](limits.md#9-spark); observed live, no code change |
-| `nb_05_security_sync` cannot resolve UPNs to object ids | `notebookutils.credentials.getToken` does not return a usable Microsoft Graph token in this setup | Use Terraform (`infra/governance` resolves object ids with `azuread`) or `apply_roles.py`; keep `nb_05` on `dry_run = True` | observed live; `nb_05` still calls Graph, not fixed in code |
+| `nb_05_security_sync` fails at `getToken` and turns `pl_daily` red | `notebookutils.credentials.getToken` returns HTTP 500 for Microsoft Graph in this setup | With `dry_run = True` (all stages) the notebook computes the roles and asks for no token. Terraform (`infra/governance`) writes the roles | `pl_daily` runs of 2026-12-11; `tests/governance/test_onelake_roles.py` |
 | `InvalidRLSPredicate` on OneLake security | OneLake RLS rejects `>`, `<`, `>=`, `<=` on strings, `LIKE` and bare `FALSE` | Expand `BT` and `CP` to `IN` lists from `dimension_values.json`; empty match → `(col IS NULL AND col IS NOT NULL)` | commit `fix: render OneLake RLS BT and empty matches as IN lists accepted by the API`; [`governance.md`](governance.md#operator-mapping) |
 | GitHub OIDC login fails: no federated identity matches the token subject | The GitHub token subject uses immutable ids `repo:owner@<ownerId>/repo@<repoId>:...` | Add federated credentials for both subject forms (`github_repo` and `github_repo_immutable`) | `infra/bootstrap/apps.tf` (`github_subjects`) |
 | Azure SQL create fails with `ProvisioningDisabled` | Free-trial subscriptions cannot create SQL in `germanywestcentral`, `westeurope`, `northeurope` | SQL server in `swedencentral` (`sql_location`); allowed-locations policy includes it | `infra/azure/README.md`, `infra/azure/variables.tf` |
@@ -130,7 +130,7 @@ The lab accepts these risks. A production setup closes them.
 | `g-dq-stewards` is a workspace Contributor | Workspace roles bypass warehouse RLS and CLS | Give data readers only item-level `Read` / `ReadData` |
 | Overlapping `DENY` rows from several groups | A user in two groups loses a column that one group may see | Generate grants per user from the effective KPI set, or use views per persona |
 | Azure SQL firewall rule `AllowAllWindowsAzureIps` | Every Azure tenant can reach the server endpoint (login still needs Entra) | Private endpoint or a managed VNet for Fabric |
-| `nb_05_security_sync` cannot get a Graph token | OneLake roles are not synced from the notebook | Terraform `infra/governance` owns the roles |
+| `nb_05_security_sync` with `dry_run = False` needs a Graph token | The notebook cannot write OneLake roles | Terraform `infra/governance` owns the roles; keep `dry_run = True` |
 
 ## 6. Backlog
 
