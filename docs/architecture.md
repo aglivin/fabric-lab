@@ -156,8 +156,8 @@ Why one workspace per stage:
 |---|---|---|---|---|
 | `ws-novademo-dev` | Development in the Fabric UI | Developers through Git sync on a GitHub branch ([`cicd.md`](cicd.md)); dbt target `dev` | Seed with `ops/seed_env.py` | PR checks, unit tests in `pr_<number>` schemas ([`dbt.md`](dbt.md)) |
 | `ws-novademo-test` (QA) | Release candidate | `fabric-cicd` through OIDC service principal `fabric-lab-cicd-test` from the `main` commit (`.github/workflows/deploy.yml`, environment `test`) | Seed with `ops/seed_env.py` | `integration.yml`: SQL assertions and `nb_90_tests`; `dbt build` on `test` |
-| `ws-novademo-prod` | Production | Same SP and commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
-| `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the mirrored repo (`mirror-ado.yml`) | Not part of the seed path | None. `updateFromGit` returns 500 for some item types (see [`runbook.md`](runbook.md)) |
+| `ws-novademo-prod` | Production | Service principal `fabric-lab-cicd-prod`, same commit, after the required-reviewer approval of environment `prod` | Seed with `ops/seed_env.py` (synthetic data only) | `dbt build` on `prod` |
+| `ws-novademo-ado` | Azure DevOps comparison: Git integration with Azure Repos | Git sync from the branch `fabric-git-sync` (`mirror-ado.yml`, `ops/git_sync_branch.sh`) | Not part of the seed path | None. Only items without stage ids sync (see [`runbook.md`](runbook.md)) |
 
 `ops/seed_env.py <workspace id>` loads `data/` into the lakehouse, runs the Warehouse SQL in `workspace/warehouse` and starts `pl_daily` (`--skip-pipeline` skips it).
 
