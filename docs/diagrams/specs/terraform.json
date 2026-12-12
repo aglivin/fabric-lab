@@ -1,0 +1,523 @@
+{
+ "aria": "Terraform stacks",
+ "width": 1200,
+ "height": 578,
+ "lanes": [
+  {
+   "label": "Apply order: bootstrap → fabric → release → governance → azure → devops",
+   "x": 8,
+   "y": 14,
+   "w": 1184,
+   "h": 100,
+   "color": "tf"
+  },
+  {
+   "label": "What each stack creates",
+   "x": 8,
+   "y": 126,
+   "w": 1184,
+   "h": 326,
+   "color": "tf"
+  },
+  {
+   "label": "Providers, state and ownership",
+   "x": 8,
+   "y": 464,
+   "w": 1184,
+   "h": 100,
+   "color": "tf"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "tf_bootstrap",
+   "x": 20,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "1 · bootstrap",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/bootstrap"
+  },
+  {
+   "id": "tf_bootstrap_0",
+   "x": 20,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "fabric-terraform-user",
+   "subtitle": "app · Fabric provider",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/apps.tf"
+  },
+  {
+   "id": "tf_bootstrap_1",
+   "x": 20,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "fabric-lab-cicd",
+   "subtitle": "app + SP · GitHub OIDC",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/apps.tf"
+  },
+  {
+   "id": "tf_bootstrap_2",
+   "x": 20,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "Entra groups",
+   "subtitle": "sg-fabric-api-principals",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/groups.tf"
+  },
+  {
+   "id": "tf_bootstrap_3",
+   "x": 20,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "Test users",
+   "subtitle": "from data/users.csv",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/users.tf"
+  },
+  {
+   "id": "tf_bootstrap_4",
+   "x": 20,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "ADO credential",
+   "subtitle": "optional · needs devops",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/ado.tf"
+  },
+  {
+   "id": "tf_fabric",
+   "x": 215,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "2 · fabric",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/fabric"
+  },
+  {
+   "id": "tf_fabric_0",
+   "x": 215,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "Domain",
+   "subtitle": "Sales & Quality",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/domain.tf"
+  },
+  {
+   "id": "tf_fabric_1",
+   "x": 215,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "4 workspaces",
+   "subtitle": "dev · test · prod · ado",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/workspaces.tf"
+  },
+  {
+   "id": "tf_fabric_2",
+   "x": 215,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "Workspace roles",
+   "subtitle": "per workspace and group",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/roles.tf"
+  },
+  {
+   "id": "tf_fabric_3",
+   "x": 215,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "Item shells",
+   "subtitle": "lakehouses · wh · eventhouse",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/items.tf"
+  },
+  {
+   "id": "tf_fabric_4",
+   "x": 215,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "Connection",
+   "subtitle": "conn-open-meteo-anon",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/connections.tf"
+  },
+  {
+   "id": "tf_release",
+   "x": 410,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "3 · release",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/release"
+  },
+  {
+   "id": "tf_release_0",
+   "x": 410,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "Deployment pipeline",
+   "subtitle": "dp-novademo · 3 stages",
+   "color": "tf",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "tf_release_1",
+   "x": 410,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "Git integration",
+   "subtitle": "ws dev ↔ GitHub",
+   "color": "tf",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "tf_release_2",
+   "x": 410,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "GitHub connection",
+   "subtitle": "conn-github-fabric-lab",
+   "color": "tf",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "tf_release_3",
+   "x": 410,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "Tag and folder",
+   "subtitle": "lab tag · dev folder",
+   "color": "tf",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "tf_release_4",
+   "x": 410,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "OneLake shortcut",
+   "subtitle": "silver → bronze sales",
+   "color": "tf",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "tf_governance",
+   "x": 605,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "4 · governance",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/governance"
+  },
+  {
+   "id": "tf_governance_0",
+   "x": 605,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "Reads data/*.csv",
+   "subtitle": "TR_AUTH_* tables",
+   "color": "tf",
+   "href": "blob/main/infra/governance/locals.tf"
+  },
+  {
+   "id": "tf_governance_1",
+   "x": 605,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "5 Entra groups",
+   "subtitle": "gov-* per Restriction",
+   "color": "tf",
+   "href": "blob/main/infra/governance/entra.tf"
+  },
+  {
+   "id": "tf_governance_2",
+   "x": 605,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "Group members",
+   "subtitle": "User-ID → UPN → object",
+   "color": "tf",
+   "href": "blob/main/infra/governance/entra.tf"
+  },
+  {
+   "id": "tf_governance_3",
+   "x": 605,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "19 OneLake roles",
+   "subtitle": "RLS + CLS on lh_gold",
+   "color": "tf",
+   "href": "blob/main/infra/governance/onelake.tf"
+  },
+  {
+   "id": "tf_governance_4",
+   "x": 605,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "Viewer roles",
+   "subtitle": "FactView groups",
+   "color": "tf",
+   "href": "blob/main/infra/governance/workspace.tf"
+  },
+  {
+   "id": "tf_azure",
+   "x": 800,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "5 · azure",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/azure"
+  },
+  {
+   "id": "tf_azure_0",
+   "x": 800,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "Cost guard",
+   "subtitle": "budget · 2 policies",
+   "color": "tf",
+   "href": "blob/main/infra/azure/cost_guard.tf"
+  },
+  {
+   "id": "tf_azure_1",
+   "x": 800,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "SQL server + free DB",
+   "subtitle": "azapi · swedencentral",
+   "color": "tf",
+   "href": "blob/main/infra/azure/sql.tf"
+  },
+  {
+   "id": "tf_azure_2",
+   "x": 800,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "ADLS Gen2",
+   "subtitle": "shared key off",
+   "color": "tf",
+   "href": "blob/main/infra/azure/storage.tf"
+  },
+  {
+   "id": "tf_azure_3",
+   "x": 800,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "Mirrored database",
+   "subtitle": "md_sqldb_fabric_lab",
+   "color": "tf",
+   "href": "blob/main/infra/azure/fabric_links.tf"
+  },
+  {
+   "id": "tf_azure_4",
+   "x": 800,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "ADLS shortcut",
+   "subtitle": "lh_bronze/Files/external",
+   "color": "tf",
+   "href": "blob/main/infra/azure/fabric_links.tf"
+  },
+  {
+   "id": "tf_devops",
+   "x": 995,
+   "y": 44,
+   "w": 180,
+   "h": 48,
+   "title": "6 · devops",
+   "subtitle": "local state",
+   "color": "tf",
+   "href": "tree/main/infra/devops"
+  },
+  {
+   "id": "tf_devops_0",
+   "x": 995,
+   "y": 162,
+   "w": 180,
+   "h": 48,
+   "title": "Project and repo",
+   "subtitle": "branch policies",
+   "color": "tf",
+   "href": "blob/main/infra/devops/repo.tf"
+  },
+  {
+   "id": "tf_devops_1",
+   "x": 995,
+   "y": 220,
+   "w": 180,
+   "h": 48,
+   "title": "Service connection",
+   "subtitle": "sc-fabric-lab-cicd",
+   "color": "tf",
+   "href": "blob/main/infra/devops/service_connection.tf"
+  },
+  {
+   "id": "tf_devops_2",
+   "x": 995,
+   "y": 278,
+   "w": 180,
+   "h": 48,
+   "title": "Environments",
+   "subtitle": "test · prod approval",
+   "color": "tf",
+   "href": "blob/main/infra/devops/environments.tf"
+  },
+  {
+   "id": "tf_devops_3",
+   "x": 995,
+   "y": 336,
+   "w": 180,
+   "h": 48,
+   "title": "3 pipelines",
+   "subtitle": "ci · pr · deploy",
+   "color": "tf",
+   "href": "blob/main/infra/devops/pipelines.tf"
+  },
+  {
+   "id": "tf_devops_4",
+   "x": 995,
+   "y": 394,
+   "w": 180,
+   "h": 48,
+   "title": "Fabric Git + tenant",
+   "subtitle": "ws ado ↔ Azure Repos",
+   "color": "tf",
+   "href": "blob/main/infra/devops/fabric_git.tf"
+  },
+  {
+   "id": "tf_p0",
+   "x": 20,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "microsoft/fabric",
+   "subtitle": "~> 1.16 · preview",
+   "color": "tf",
+   "href": "blob/main/infra/fabric/providers.tf"
+  },
+  {
+   "id": "tf_p1",
+   "x": 215,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "hashicorp/azuread",
+   "subtitle": "~> 3.10",
+   "color": "tf",
+   "href": "blob/main/infra/bootstrap/providers.tf"
+  },
+  {
+   "id": "tf_p2",
+   "x": 410,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "microsoft/azuredevops",
+   "subtitle": "~> 1.16",
+   "color": "tf",
+   "href": "blob/main/infra/devops/providers.tf"
+  },
+  {
+   "id": "tf_p3",
+   "x": 605,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "azurerm + azapi",
+   "subtitle": "~> 4.0 · ~> 2.0",
+   "color": "tf",
+   "href": "blob/main/infra/azure/providers.tf"
+  },
+  {
+   "id": "tf_p4",
+   "x": 800,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "State per stack",
+   "subtitle": "terraform.tfstate · local",
+   "color": "tf",
+   "href": "blob/main/docs/terraform.md"
+  },
+  {
+   "id": "tf_p5",
+   "x": 995,
+   "y": 500,
+   "w": 180,
+   "h": 48,
+   "title": "Rule",
+   "subtitle": "TF shells · fabric-cicd content",
+   "color": "tf",
+   "href": "blob/main/docs/terraform.md"
+  }
+ ],
+ "edges": [
+  {
+   "from": "tf_bootstrap",
+   "to": "tf_fabric",
+   "kind": "tf"
+  },
+  {
+   "from": "tf_fabric",
+   "to": "tf_release",
+   "kind": "tf"
+  },
+  {
+   "from": "tf_release",
+   "to": "tf_governance",
+   "kind": "tf"
+  },
+  {
+   "from": "tf_governance",
+   "to": "tf_azure",
+   "kind": "tf"
+  },
+  {
+   "from": "tf_azure",
+   "to": "tf_devops",
+   "kind": "tf"
+  }
+ ],
+ "name": "terraform"
+}

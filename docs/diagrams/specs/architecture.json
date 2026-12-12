@@ -1,0 +1,807 @@
+{
+ "aria": "Architecture",
+ "width": 1200,
+ "height": 950,
+ "lanes": [
+  {
+   "label": "Governance",
+   "x": 8,
+   "y": 14,
+   "w": 1184,
+   "h": 72,
+   "color": "gov"
+  },
+  {
+   "label": "Azure",
+   "x": 8,
+   "y": 320,
+   "w": 1184,
+   "h": 140,
+   "color": "az"
+  },
+  {
+   "label": "Real-time",
+   "x": 8,
+   "y": 468,
+   "w": 1184,
+   "h": 128,
+   "color": "rt"
+  },
+  {
+   "label": "Orchestration",
+   "x": 8,
+   "y": 616,
+   "w": 1184,
+   "h": 76,
+   "color": "orch"
+  },
+  {
+   "label": "CI/CD",
+   "x": 8,
+   "y": 712,
+   "w": 1184,
+   "h": 226,
+   "color": "ci"
+  }
+ ],
+ "labels": [
+  {
+   "x": 30,
+   "y": 104,
+   "text": "Sources"
+  },
+  {
+   "x": 250,
+   "y": 104,
+   "text": "Ingestion"
+  },
+  {
+   "x": 470,
+   "y": 104,
+   "text": "OneLake"
+  },
+  {
+   "x": 700,
+   "y": 104,
+   "text": "Serving"
+  },
+  {
+   "x": 950,
+   "y": 104,
+   "text": "Consumption"
+  }
+ ],
+ "frames": [
+  {
+   "x": 460,
+   "y": 108,
+   "w": 210,
+   "h": 322
+  }
+ ],
+ "nodes": [
+  {
+   "id": "gov_auth",
+   "x": 150,
+   "y": 30,
+   "w": 200,
+   "h": 44,
+   "title": "Auth tables",
+   "subtitle": "TR_AUTH_* + user_directory",
+   "color": "#a78bfa",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS.csv",
+   "tip": "Auth tables — TR_AUTH_* + user_directory"
+  },
+  {
+   "id": "gov_qt",
+   "x": 380,
+   "y": 30,
+   "w": 220,
+   "h": 44,
+   "title": "Query-time security",
+   "subtitle": "fn_scope · CLS · DDM · DAX RLS",
+   "color": "#a78bfa",
+   "href": "blob/main/workspace/warehouse/03_rls.sql",
+   "tip": "Query-time security — fn_scope · CLS · DDM · DAX RLS"
+  },
+  {
+   "id": "gov_tf",
+   "x": 630,
+   "y": 30,
+   "w": 220,
+   "h": 44,
+   "title": "infra/governance",
+   "subtitle": "gov-* groups · OneLake roles",
+   "color": "#b07cff",
+   "href": "blob/main/infra/governance/locals.tf",
+   "tip": "infra/governance — gov-* groups · OneLake roles"
+  },
+  {
+   "id": "gov_dom",
+   "x": 880,
+   "y": 30,
+   "w": 220,
+   "h": 44,
+   "title": "Domain, tags, folders",
+   "subtitle": "Sales & Quality · pii · synthetic",
+   "color": "#a78bfa",
+   "href": "blob/main/infra/fabric/domain.tf",
+   "tip": "Domain, tags, folders — Sales & Quality · pii · synthetic"
+  },
+  {
+   "id": "src_csv",
+   "x": 30,
+   "y": 120,
+   "w": 180,
+   "h": 48,
+   "title": "CSV landing",
+   "subtitle": "data/*.csv, fixed seed",
+   "color": "#d08a4f",
+   "href": "blob/main/datagen/generate.py",
+   "tip": "CSV landing — data/*.csv, fixed seed"
+  },
+  {
+   "id": "src_api",
+   "x": 30,
+   "y": 185,
+   "w": 180,
+   "h": 48,
+   "title": "REST APIs",
+   "subtitle": "ECB FX · Open-Meteo",
+   "color": "#d08a4f",
+   "href": "blob/main/ops/api_sources.md",
+   "tip": "REST APIs — ECB FX · Open-Meteo"
+  },
+  {
+   "id": "src_fapi",
+   "x": 30,
+   "y": 250,
+   "w": 180,
+   "h": 48,
+   "title": "Fabric REST API",
+   "subtitle": "nb_08 audit snapshot",
+   "color": "#d08a4f",
+   "href": "tree/main/workspace/nb_08_api_fabric_admin.Notebook",
+   "tip": "Fabric REST API — nb_08 audit snapshot"
+  },
+  {
+   "id": "az_sql",
+   "x": 30,
+   "y": 340,
+   "w": 180,
+   "h": 48,
+   "title": "Azure SQL DB",
+   "subtitle": "free offer · swedencentral",
+   "color": "#3b82f6",
+   "href": "blob/main/infra/azure/sql.tf",
+   "tip": "Azure SQL DB — free offer · swedencentral"
+  },
+  {
+   "id": "az_adls",
+   "x": 30,
+   "y": 400,
+   "w": 180,
+   "h": 48,
+   "title": "ADLS Gen2",
+   "subtitle": "shared key off",
+   "color": "#3b82f6",
+   "href": "blob/main/infra/azure/storage.tf",
+   "tip": "ADLS Gen2 — shared key off"
+  },
+  {
+   "id": "ing_nb",
+   "x": 250,
+   "y": 120,
+   "w": 180,
+   "h": 48,
+   "title": "nb_01 + Copy job",
+   "subtitle": "bronze ingest",
+   "color": "#d08a4f",
+   "href": "tree/main/workspace/nb_01_bronze_ingest.Notebook",
+   "tip": "nb_01 + Copy job — bronze ingest"
+  },
+  {
+   "id": "ing_api",
+   "x": 250,
+   "y": 215,
+   "w": 180,
+   "h": 48,
+   "title": "API loaders",
+   "subtitle": "nb_07 · nb_08 · pl_api_weather",
+   "color": "#d08a4f",
+   "href": "tree/main/workspace/pl_api_weather.DataPipeline",
+   "tip": "API loaders — nb_07 · nb_08 · pl_api_weather"
+  },
+  {
+   "id": "ing_mirror",
+   "x": 250,
+   "y": 340,
+   "w": 180,
+   "h": 48,
+   "title": "Mirroring",
+   "subtitle": "workspace identity",
+   "color": "#3b82f6",
+   "href": "blob/main/infra/azure/fabric_links.tf",
+   "tip": "Mirroring — workspace identity"
+  },
+  {
+   "id": "ing_short",
+   "x": 250,
+   "y": 400,
+   "w": 180,
+   "h": 48,
+   "title": "ADLS shortcut",
+   "subtitle": "lh_bronze/Files/external",
+   "color": "#3b82f6",
+   "href": "blob/main/infra/azure/fabric_links.tf",
+   "tip": "ADLS shortcut — lh_bronze/Files/external"
+  },
+  {
+   "id": "ol_bronze",
+   "x": 470,
+   "y": 120,
+   "w": 190,
+   "h": 48,
+   "title": "lh_bronze",
+   "subtitle": "raw Delta · Files/external",
+   "color": "#d08a4f",
+   "href": "blob/main/infra/fabric/items.tf",
+   "tip": "lh_bronze — raw Delta · Files/external"
+  },
+  {
+   "id": "ol_silver",
+   "x": 470,
+   "y": 195,
+   "w": 190,
+   "h": 48,
+   "title": "lh_silver",
+   "subtitle": "typed · dedup · shortcut",
+   "color": "#a9b7cc",
+   "href": "tree/main/workspace/nb_02_silver.Notebook",
+   "tip": "lh_silver — typed · dedup · shortcut"
+  },
+  {
+   "id": "ol_gold",
+   "x": 470,
+   "y": 270,
+   "w": 190,
+   "h": 48,
+   "title": "lh_gold",
+   "subtitle": "MLV · V-Order · OneLake roles",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/nb_03_gold.Notebook",
+   "tip": "lh_gold — MLV · V-Order · OneLake roles"
+  },
+  {
+   "id": "ol_mirror",
+   "x": 470,
+   "y": 370,
+   "w": 190,
+   "h": 48,
+   "title": "md_sqldb_fabric_lab",
+   "subtitle": "Mirrored DB (Delta)",
+   "color": "#3b82f6",
+   "href": "blob/main/infra/azure/fabric_links.tf",
+   "tip": "md_sqldb_fabric_lab — Mirrored DB (Delta)"
+  },
+  {
+   "id": "sv_wh",
+   "x": 700,
+   "y": 120,
+   "w": 200,
+   "h": 48,
+   "title": "wh_gold",
+   "subtitle": "RLS · CLS · DDM",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/warehouse",
+   "tip": "wh_gold — RLS · CLS · DDM"
+  },
+  {
+   "id": "sv_sm",
+   "x": 700,
+   "y": 185,
+   "w": 200,
+   "h": 48,
+   "title": "sm_sales",
+   "subtitle": "Direct Lake on OneLake",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/sm_sales.SemanticModel",
+   "tip": "sm_sales — Direct Lake on OneLake"
+  },
+  {
+   "id": "sv_gql",
+   "x": 700,
+   "y": 250,
+   "w": 200,
+   "h": 48,
+   "title": "gql_sales",
+   "subtitle": "API for GraphQL",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/gql_sales.GraphQLApi",
+   "tip": "gql_sales — API for GraphQL"
+  },
+  {
+   "id": "sv_udf",
+   "x": 700,
+   "y": 315,
+   "w": 200,
+   "h": 48,
+   "title": "UDF + sqldb_app",
+   "subtitle": "access request app",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/udf_access_request.UserDataFunction",
+   "tip": "UDF + sqldb_app — access request app"
+  },
+  {
+   "id": "sv_agent",
+   "x": 700,
+   "y": 380,
+   "w": 200,
+   "h": 48,
+   "title": "da_sales",
+   "subtitle": "Data agent",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/da_sales.DataAgent",
+   "tip": "da_sales — Data agent"
+  },
+  {
+   "id": "co_dbt",
+   "x": 950,
+   "y": 120,
+   "w": 200,
+   "h": 48,
+   "title": "dbt marts",
+   "subtitle": "dbt-fabric on wh_gold",
+   "color": "#e8b931",
+   "href": "blob/main/dbt/README.md",
+   "tip": "dbt marts — dbt-fabric on wh_gold"
+  },
+  {
+   "id": "co_rpt",
+   "x": 950,
+   "y": 185,
+   "w": 200,
+   "h": 48,
+   "title": "rpt_sales · rpt_dq",
+   "subtitle": "PBIR reports",
+   "color": "#e8b931",
+   "href": "tree/main/workspace/rpt_sales.Report",
+   "tip": "rpt_sales · rpt_dq — PBIR reports"
+  },
+  {
+   "id": "src_prod",
+   "x": 30,
+   "y": 490,
+   "w": 180,
+   "h": 48,
+   "title": "stream_producer.py",
+   "subtitle": "--rate · --spike-every",
+   "color": "#22d3ee",
+   "href": "blob/main/ops/stream_producer.py",
+   "tip": "stream_producer.py — --rate · --spike-every"
+  },
+  {
+   "id": "src_sample",
+   "x": 30,
+   "y": 543,
+   "w": 180,
+   "h": 48,
+   "title": "Sample: Bicycles",
+   "subtitle": "built-in source",
+   "color": "#22d3ee",
+   "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json",
+   "tip": "Sample: Bicycles — built-in source"
+  },
+  {
+   "id": "es",
+   "x": 250,
+   "y": 512,
+   "w": 180,
+   "h": 56,
+   "title": "es_orders_rt",
+   "subtitle": "filter · group-by 1m",
+   "color": "#22d3ee",
+   "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json",
+   "tip": "es_orders_rt — filter · group-by 1m"
+  },
+  {
+   "id": "eh",
+   "x": 470,
+   "y": 512,
+   "w": 190,
+   "h": 56,
+   "title": "eh_telemetry",
+   "subtitle": "update policy · MVs",
+   "color": "#22d3ee",
+   "href": "blob/main/workspace/kql/03_realtime.kql",
+   "tip": "eh_telemetry — update policy · MVs"
+  },
+  {
+   "id": "kqldash",
+   "x": 700,
+   "y": 490,
+   "w": 200,
+   "h": 48,
+   "title": "kqldash_ops",
+   "subtitle": "Real-Time Dashboard",
+   "color": "#22d3ee",
+   "href": "tree/main/workspace/kqldash_ops.KQLDashboard",
+   "tip": "kqldash_ops — Real-Time Dashboard"
+  },
+  {
+   "id": "act",
+   "x": 950,
+   "y": 534,
+   "w": 200,
+   "h": 56,
+   "title": "Alerts and spikes",
+   "subtitle": "orders_rt_spikes() · Activator",
+   "color": "#22d3ee",
+   "href": "blob/main/workspace/act_orders_spike.Reflex/ReflexEntities.json",
+   "tip": "Alerts and spikes — orders_rt_spikes() · Activator"
+  },
+  {
+   "id": "or_pl",
+   "x": 150,
+   "y": 636,
+   "w": 200,
+   "h": 44,
+   "title": "pl_daily",
+   "subtitle": "ingest→silver→dq→gold→sync",
+   "color": "#818cf8",
+   "href": "tree/main/workspace/pl_daily.DataPipeline",
+   "tip": "pl_daily — ingest→silver→dq→gold→sync"
+  },
+  {
+   "id": "or_af",
+   "x": 370,
+   "y": 636,
+   "w": 200,
+   "h": 44,
+   "title": "af_orchestration",
+   "subtitle": "Airflow: pl_daily → dbt",
+   "color": "#818cf8",
+   "href": "tree/main/workspace/af_orchestration.ApacheAirflowJob",
+   "tip": "af_orchestration — Airflow: pl_daily → dbt"
+  },
+  {
+   "id": "or_sjd",
+   "x": 590,
+   "y": 636,
+   "w": 170,
+   "h": 44,
+   "title": "sjd_optimize",
+   "subtitle": "table maintenance",
+   "color": "#818cf8",
+   "href": "tree/main/workspace/sjd_optimize.SparkJobDefinition",
+   "tip": "sjd_optimize — table maintenance"
+  },
+  {
+   "id": "or_vl",
+   "x": 780,
+   "y": 636,
+   "w": 170,
+   "h": 44,
+   "title": "vl_settings",
+   "subtitle": "Variable Library",
+   "color": "#818cf8",
+   "href": "tree/main/workspace/vl_settings.VariableLibrary",
+   "tip": "vl_settings — Variable Library"
+  },
+  {
+   "id": "or_t",
+   "x": 970,
+   "y": 636,
+   "w": 180,
+   "h": 44,
+   "title": "nb_90_tests",
+   "subtitle": "in-Fabric tests",
+   "color": "#818cf8",
+   "href": "tree/main/workspace/nb_90_tests.Notebook",
+   "tip": "nb_90_tests — in-Fabric tests"
+  },
+  {
+   "id": "ci_gh",
+   "x": 150,
+   "y": 730,
+   "w": 190,
+   "h": 48,
+   "title": "GitHub PR checks",
+   "subtitle": "pr.yml · ci.yml",
+   "color": "#60a5fa",
+   "href": "blob/main/.github/workflows/pr.yml",
+   "tip": "GitHub PR checks — pr.yml · ci.yml"
+  },
+  {
+   "id": "ci_dep",
+   "x": 370,
+   "y": 730,
+   "w": 200,
+   "h": 48,
+   "title": "deploy.yml",
+   "subtitle": "fabric-cicd · OIDC",
+   "color": "#60a5fa",
+   "href": "blob/main/.github/workflows/deploy.yml",
+   "tip": "deploy.yml — fabric-cicd · OIDC"
+  },
+  {
+   "id": "ci_test",
+   "x": 600,
+   "y": 730,
+   "w": 150,
+   "h": 48,
+   "title": "ws test",
+   "subtitle": "+ integration.yml",
+   "color": "#60a5fa",
+   "href": "blob/main/.github/workflows/integration.yml",
+   "tip": "ws test — + integration.yml"
+  },
+  {
+   "id": "ci_prod",
+   "x": 780,
+   "y": 730,
+   "w": 150,
+   "h": 48,
+   "title": "ws prod",
+   "subtitle": "approval gate",
+   "color": "#60a5fa",
+   "href": "blob/main/.github/workflows/deploy.yml",
+   "tip": "ws prod — approval gate"
+  },
+  {
+   "id": "ci_dp",
+   "x": 960,
+   "y": 730,
+   "w": 190,
+   "h": 48,
+   "title": "dp-novademo",
+   "subtitle": "deployment pipeline (compare)",
+   "color": "#60a5fa",
+   "href": "blob/main/infra/release/main.tf",
+   "tip": "dp-novademo — deployment pipeline (compare)"
+  },
+  {
+   "id": "ci_mir",
+   "x": 370,
+   "y": 805,
+   "w": 200,
+   "h": 48,
+   "title": "mirror-ado.yml",
+   "subtitle": "push main → Azure Repos",
+   "color": "#60a5fa",
+   "href": "blob/main/.github/workflows/mirror-ado.yml",
+   "tip": "mirror-ado.yml — push main → Azure Repos"
+  },
+  {
+   "id": "ci_ado",
+   "x": 600,
+   "y": 805,
+   "w": 180,
+   "h": 48,
+   "title": "Azure Pipelines",
+   "subtitle": "WIF · environments",
+   "color": "#60a5fa",
+   "href": "tree/main/pipelines",
+   "tip": "Azure Pipelines — WIF · environments"
+  },
+  {
+   "id": "ci_git",
+   "x": 810,
+   "y": 805,
+   "w": 200,
+   "h": 48,
+   "title": "Git integration",
+   "subtitle": "ws dev ↔ GitHub, ws ado ↔ ADO",
+   "color": "#60a5fa",
+   "href": "blob/main/infra/release/main.tf",
+   "tip": "Git integration — ws dev ↔ GitHub, ws ado ↔ ADO"
+  },
+  {
+   "id": "ci_tf",
+   "x": 150,
+   "y": 875,
+   "w": 335,
+   "h": 48,
+   "title": "Terraform: 6 stacks",
+   "subtitle": "bootstrap → fabric → release → governance → azure → devops",
+   "color": "#b07cff",
+   "href": "blob/main/infra/README.md",
+   "tip": "Terraform: 6 stacks — bootstrap → fabric → release → gov → azure → devops"
+  },
+  {
+   "id": "ci_oidc",
+   "x": 520,
+   "y": 875,
+   "w": 300,
+   "h": 48,
+   "title": "Identities",
+   "subtitle": "fabric-terraform-user · fabric-lab-cicd",
+   "color": "#b07cff",
+   "href": "blob/main/infra/bootstrap/apps.tf",
+   "tip": "Identities — fabric-terraform-user · fabric-lab-cicd"
+  }
+ ],
+ "edges": [
+  {
+   "from": "src_csv",
+   "to": "ing_nb",
+   "kind": "default"
+  },
+  {
+   "from": "src_api",
+   "to": "ing_api",
+   "kind": "default"
+  },
+  {
+   "from": "src_fapi",
+   "to": "ing_api",
+   "kind": "default"
+  },
+  {
+   "from": "ing_nb",
+   "to": "ol_bronze",
+   "kind": "default"
+  },
+  {
+   "from": "ing_api",
+   "to": "ol_bronze",
+   "kind": "default"
+  },
+  {
+   "from": "az_sql",
+   "to": "ing_mirror",
+   "kind": "az"
+  },
+  {
+   "from": "ing_mirror",
+   "to": "ol_mirror",
+   "kind": "az"
+  },
+  {
+   "from": "az_adls",
+   "to": "ing_short",
+   "kind": "az"
+  },
+  {
+   "from": "ing_short",
+   "to": "ol_bronze",
+   "kind": "az"
+  },
+  {
+   "from": "ol_bronze",
+   "to": "ol_silver",
+   "kind": "default"
+  },
+  {
+   "from": "ol_silver",
+   "to": "ol_gold",
+   "kind": "default"
+  },
+  {
+   "from": "ol_gold",
+   "to": "sv_wh",
+   "kind": "default"
+  },
+  {
+   "from": "ol_gold",
+   "to": "sv_sm",
+   "kind": "default"
+  },
+  {
+   "from": "ol_gold",
+   "to": "sv_agent",
+   "kind": "default"
+  },
+  {
+   "from": "sv_wh",
+   "to": "co_dbt",
+   "kind": "default"
+  },
+  {
+   "from": "sv_wh",
+   "to": "sv_gql",
+   "kind": "default"
+  },
+  {
+   "from": "sv_sm",
+   "to": "co_rpt",
+   "kind": "default"
+  },
+  {
+   "from": "sv_sm",
+   "to": "sv_agent",
+   "kind": "default"
+  },
+  {
+   "from": "sv_wh",
+   "to": "sv_udf",
+   "kind": "default"
+  },
+  {
+   "from": "src_prod",
+   "to": "es",
+   "kind": "rt"
+  },
+  {
+   "from": "src_sample",
+   "to": "es",
+   "kind": "rt"
+  },
+  {
+   "from": "es",
+   "to": "eh",
+   "kind": "rt"
+  },
+  {
+   "from": "eh",
+   "to": "kqldash",
+   "kind": "rt"
+  },
+  {
+   "from": "eh",
+   "to": "act",
+   "kind": "rt"
+  },
+  {
+   "from": "es",
+   "to": "act",
+   "kind": "rt"
+  },
+  {
+   "from": "gov_auth",
+   "to": "gov_qt",
+   "kind": "gov"
+  },
+  {
+   "from": "gov_auth",
+   "to": "gov_tf",
+   "kind": "gov"
+  },
+  {
+   "from": "gov_qt",
+   "to": "sv_wh",
+   "kind": "gov"
+  },
+  {
+   "from": "gov_tf",
+   "to": "ol_gold",
+   "kind": "gov"
+  },
+  {
+   "from": "ci_gh",
+   "to": "ci_dep",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_dep",
+   "to": "ci_test",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_test",
+   "to": "ci_prod",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_gh",
+   "to": "ci_mir",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_mir",
+   "to": "ci_ado",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_ado",
+   "to": "ci_git",
+   "kind": "ci"
+  },
+  {
+   "from": "ci_tf",
+   "to": "ci_oidc",
+   "kind": "ci"
+  }
+ ],
+ "name": "architecture"
+}

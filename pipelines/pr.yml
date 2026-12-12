@@ -11,7 +11,7 @@ variables:
     value: 8.28.0
 
 jobs:
-  - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/governance,tests/integration,tests/items,tests/ops,tests/reports,tests/sources,tests/sql,tests/unit', ',') }}:
+  - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/docs,tests/governance,tests/integration,tests/items,tests/ops,tests/reports,tests/sources,tests/sql,tests/unit', ',') }}:
     - job: pytest_${{ replace(replace(suite, '/', '_'), '-', '_') }}
       displayName: pytest ${{ suite }}
       pool:

@@ -1,0 +1,302 @@
+{
+ "aria": "Dynamic governance",
+ "width": 1200,
+ "height": 454,
+ "lanes": [
+  {
+   "label": "Auth tables · data/*.csv",
+   "x": 8,
+   "y": 14,
+   "w": 260,
+   "h": 284,
+   "color": "gov"
+  },
+  {
+   "label": "Deploy-time · Terraform infra/governance",
+   "x": 320,
+   "y": 14,
+   "w": 872,
+   "h": 110,
+   "color": "tf"
+  },
+  {
+   "label": "Query-time · evaluated on every query",
+   "x": 320,
+   "y": 138,
+   "w": 872,
+   "h": 160,
+   "color": "gov"
+  },
+  {
+   "label": "Evaluation path: user → group → rule → rows",
+   "x": 8,
+   "y": 314,
+   "w": 1184,
+   "h": 126,
+   "color": "gov"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "g_perm",
+   "x": 20,
+   "y": 44,
+   "w": 236,
+   "h": 52,
+   "title": "TR_AUTH_PERMISSIONS",
+   "subtitle": "158 rows · Restriction · Criterion",
+   "color": "gov",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS.csv"
+  },
+  {
+   "id": "g_ug",
+   "x": 20,
+   "y": 106,
+   "w": 236,
+   "h": 52,
+   "title": "TR_AUTH_..._USERGROUPS",
+   "subtitle": "48 rows · User → Usergroup",
+   "color": "gov",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS_USER_USERGROUPS.csv"
+  },
+  {
+   "id": "g_fv",
+   "x": 20,
+   "y": 168,
+   "w": 236,
+   "h": 52,
+   "title": "TR_AUTH_..._FACT_VIEW",
+   "subtitle": "11 rows · Usergroup → FactView",
+   "color": "gov",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS_FACT_VIEW.csv"
+  },
+  {
+   "id": "g_ud",
+   "x": 20,
+   "y": 230,
+   "w": 236,
+   "h": 52,
+   "title": "user_directory",
+   "subtitle": "39 rows · User-ID → UPN",
+   "color": "gov",
+   "href": "blob/main/data/user_directory.csv"
+  },
+  {
+   "id": "g_loc",
+   "x": 340,
+   "y": 56,
+   "w": 180,
+   "h": 48,
+   "title": "Terraform locals",
+   "subtitle": "for_each over rules",
+   "color": "tf",
+   "href": "blob/main/infra/governance/locals.tf"
+  },
+  {
+   "id": "g_grp",
+   "x": 550,
+   "y": 56,
+   "w": 190,
+   "h": 48,
+   "title": "5 Entra gov-* groups",
+   "subtitle": "one per Restriction",
+   "color": "tf",
+   "href": "blob/main/infra/governance/entra.tf"
+  },
+  {
+   "id": "g_role",
+   "x": 770,
+   "y": 56,
+   "w": 190,
+   "h": 48,
+   "title": "19 OneLake roles",
+   "subtitle": "RLS + CLS on lh_gold",
+   "color": "tf",
+   "href": "blob/main/infra/governance/onelake.tf"
+  },
+  {
+   "id": "g_view",
+   "x": 990,
+   "y": 56,
+   "w": 190,
+   "h": 48,
+   "title": "Viewer roles",
+   "subtitle": "FactView groups",
+   "color": "tf",
+   "href": "blob/main/infra/governance/workspace.tf"
+  },
+  {
+   "id": "g_rls",
+   "x": 340,
+   "y": 190,
+   "w": 256,
+   "h": 48,
+   "title": "RLS · sec.fn_scope",
+   "subtitle": "USER_NAME() → user_directory",
+   "color": "gov",
+   "href": "blob/main/workspace/warehouse/03_rls.sql"
+  },
+  {
+   "id": "g_cls",
+   "x": 626,
+   "y": 190,
+   "w": 256,
+   "h": 48,
+   "title": "CLS · DENY SELECT",
+   "subtitle": "from KPI rows per group",
+   "color": "gov",
+   "href": "blob/main/workspace/warehouse/gen_grants.py"
+  },
+  {
+   "id": "g_ddm",
+   "x": 912,
+   "y": 190,
+   "w": 256,
+   "h": 48,
+   "title": "DDM · customer_id",
+   "subtitle": "partial mask · UNMASK groups",
+   "color": "gov",
+   "href": "blob/main/workspace/warehouse/04_ddm.sql"
+  },
+  {
+   "id": "g_dax",
+   "x": 340,
+   "y": 252,
+   "w": 256,
+   "h": 48,
+   "title": "Semantic model RLS",
+   "subtitle": "USERPRINCIPALNAME() · DAX",
+   "color": "gov",
+   "href": "blob/main/workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl"
+  },
+  {
+   "id": "g_dbt",
+   "x": 626,
+   "y": 252,
+   "w": 256,
+   "h": 48,
+   "title": "dbt hooks",
+   "subtitle": "apply_scope_security · grants",
+   "color": "gov",
+   "href": "blob/main/dbt/macros/governance/apply_scope_security.sql"
+  },
+  {
+   "id": "g_nb5",
+   "x": 912,
+   "y": 252,
+   "w": 256,
+   "h": 48,
+   "title": "nb_05_security_sync",
+   "subtitle": "one OneLake role per user",
+   "color": "gov",
+   "href": "tree/main/workspace/nb_05_security_sync.Notebook"
+  },
+  {
+   "id": "g_u",
+   "x": 20,
+   "y": 372,
+   "w": 250,
+   "h": 52,
+   "title": "User",
+   "subtitle": "UPN from user_directory",
+   "color": "gov",
+   "href": "blob/main/data/user_directory.csv"
+  },
+  {
+   "id": "g_g",
+   "x": 330,
+   "y": 372,
+   "w": 250,
+   "h": 52,
+   "title": "Usergroup / Restriction",
+   "subtitle": "g-* group · R_* rule set",
+   "color": "gov",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS_USER_USERGROUPS.csv"
+  },
+  {
+   "id": "g_r",
+   "x": 640,
+   "y": 372,
+   "w": 250,
+   "h": 52,
+   "title": "Rule rows",
+   "subtitle": "CompanyCode · SalesOrg · KPI",
+   "color": "gov",
+   "href": "blob/main/data/TR_AUTH_PERMISSIONS.csv"
+  },
+  {
+   "id": "g_o",
+   "x": 950,
+   "y": 372,
+   "w": 230,
+   "h": 52,
+   "title": "Rows and columns",
+   "subtitle": "RLS filter · CLS DENY · DDM",
+   "color": "gov",
+   "href": "blob/main/workspace/warehouse/03_rls.sql"
+  }
+ ],
+ "edges": [
+  {
+   "from": "g_perm",
+   "to": "g_loc",
+   "kind": "gov"
+  },
+  {
+   "from": "g_ud",
+   "to": "g_loc",
+   "kind": "gov"
+  },
+  {
+   "from": "g_loc",
+   "to": "g_grp",
+   "kind": "tf"
+  },
+  {
+   "from": "g_grp",
+   "to": "g_role",
+   "kind": "tf"
+  },
+  {
+   "from": "g_role",
+   "to": "g_view",
+   "kind": "tf"
+  },
+  {
+   "from": "g_perm",
+   "to": "g_rls",
+   "kind": "gov"
+  },
+  {
+   "from": "g_ug",
+   "to": "g_cls",
+   "kind": "gov"
+  },
+  {
+   "from": "g_fv",
+   "to": "g_dbt",
+   "kind": "gov"
+  },
+  {
+   "from": "g_ud",
+   "to": "g_dax",
+   "kind": "gov"
+  },
+  {
+   "from": "g_u",
+   "to": "g_g",
+   "kind": "gov"
+  },
+  {
+   "from": "g_g",
+   "to": "g_r",
+   "kind": "gov"
+  },
+  {
+   "from": "g_r",
+   "to": "g_o",
+   "kind": "gov"
+  }
+ ],
+ "name": "governance"
+}

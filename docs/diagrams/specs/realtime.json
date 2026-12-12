@@ -1,0 +1,281 @@
+{
+ "aria": "Real-time pipeline",
+ "width": 1200,
+ "height": 486,
+ "lanes": [
+  {
+   "label": "Ingest",
+   "x": 8,
+   "y": 14,
+   "w": 1184,
+   "h": 150,
+   "color": "rt"
+  },
+  {
+   "label": "Eventhouse eh_telemetry",
+   "x": 8,
+   "y": 178,
+   "w": 1184,
+   "h": 150,
+   "color": "rt"
+  },
+  {
+   "label": "Detect and consume",
+   "x": 8,
+   "y": 342,
+   "w": 1184,
+   "h": 130,
+   "color": "rt"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "rt_prod",
+   "x": 30,
+   "y": 44,
+   "w": 190,
+   "h": 48,
+   "title": "stream_producer.py",
+   "subtitle": "--rate · --spike-every",
+   "color": "rt",
+   "href": "blob/main/ops/stream_producer.py"
+  },
+  {
+   "id": "rt_bike",
+   "x": 30,
+   "y": 100,
+   "w": 190,
+   "h": 48,
+   "title": "Sample: Bicycles",
+   "subtitle": "built-in source",
+   "color": "rt",
+   "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json"
+  },
+  {
+   "id": "rt_es",
+   "x": 250,
+   "y": 66,
+   "w": 200,
+   "h": 56,
+   "title": "es_orders_rt",
+   "subtitle": "custom endpoint · filters",
+   "color": "rt",
+   "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json"
+  },
+  {
+   "id": "rt_raw",
+   "x": 480,
+   "y": 44,
+   "w": 200,
+   "h": 48,
+   "title": "orders_rt",
+   "subtitle": "raw events · 3 d retention",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_bt",
+   "x": 480,
+   "y": 100,
+   "w": 200,
+   "h": 48,
+   "title": "bicycles_rt",
+   "subtitle": "sample table · 3 d retention",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_pol",
+   "x": 710,
+   "y": 44,
+   "w": 220,
+   "h": 48,
+   "title": "Update policy",
+   "subtitle": "non-transactional",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql",
+   "tip": "Update policy — orders_rt_transform() fills orders_rt_clean, IsTransactional false"
+  },
+  {
+   "id": "rt_bf",
+   "x": 960,
+   "y": 100,
+   "w": 200,
+   "h": 48,
+   "title": "bicycles_rt_1m()",
+   "subtitle": "bikes per area · 1 h",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_clean",
+   "x": 710,
+   "y": 226,
+   "w": 220,
+   "h": 56,
+   "title": "orders_rt_clean",
+   "subtitle": "typed · latency_sec · 30 d",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_mv1",
+   "x": 480,
+   "y": 212,
+   "w": 200,
+   "h": 48,
+   "title": "orders_rt_1m",
+   "subtitle": "MV: per minute and company",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_mv2",
+   "x": 480,
+   "y": 272,
+   "w": 200,
+   "h": 48,
+   "title": "orders_rt_latest",
+   "subtitle": "MV: arg_max per order_id",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_spk",
+   "x": 250,
+   "y": 212,
+   "w": 200,
+   "h": 48,
+   "title": "orders_rt_spikes()",
+   "subtitle": "lookback · factor=3.0",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  },
+  {
+   "id": "rt_live",
+   "x": 960,
+   "y": 226,
+   "w": 220,
+   "h": 56,
+   "title": "Live run: 800 events",
+   "subtitle": "p50 0.43 s · p95 1.03 s",
+   "color": "gold",
+   "href": "blob/main/ops/stream_producer.py",
+   "tip": "Live run — 800 events, latency p50 0.43 s, p95 1.03 s (latency_sec in orders_rt_clean)"
+  },
+  {
+   "id": "rt_act",
+   "x": 250,
+   "y": 386,
+   "w": 200,
+   "h": 56,
+   "title": "act_orders_spike",
+   "subtitle": "Activator · UI rule",
+   "color": "rt",
+   "href": "blob/main/workspace/act_orders_spike.Reflex/ReflexEntities.json"
+  },
+  {
+   "id": "rt_dash",
+   "x": 490,
+   "y": 386,
+   "w": 250,
+   "h": 56,
+   "title": "kqldash_ops",
+   "subtitle": "Real-Time Dashboard · 6 tiles",
+   "color": "rt",
+   "href": "tree/main/workspace/kqldash_ops.KQLDashboard"
+  },
+  {
+   "id": "rt_fr",
+   "x": 780,
+   "y": 386,
+   "w": 220,
+   "h": 56,
+   "title": "orders_rt_freshness()",
+   "subtitle": "last event · p95 latency",
+   "color": "rt",
+   "href": "blob/main/workspace/kql/03_realtime.kql"
+  }
+ ],
+ "edges": [
+  {
+   "from": "rt_prod",
+   "to": "rt_es",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_bike",
+   "to": "rt_es",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_es",
+   "to": "rt_raw",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_es",
+   "to": "rt_bt",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_raw",
+   "to": "rt_pol",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_pol",
+   "to": "rt_clean",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_bt",
+   "to": "rt_bf",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_clean",
+   "to": "rt_mv1",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_clean",
+   "to": "rt_mv2",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_clean",
+   "to": "rt_live",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_mv1",
+   "to": "rt_spk",
+   "kind": "rt"
+  },
+  {
+   "from": "rt_clean",
+   "to": "rt_fr",
+   "kind": "rt",
+   "sides": "bt"
+  },
+  {
+   "from": "rt_spk",
+   "to": "rt_act",
+   "kind": "rt",
+   "sides": "bt"
+  },
+  {
+   "from": "rt_spk",
+   "to": "rt_dash",
+   "kind": "rt",
+   "sides": "bt"
+  },
+  {
+   "from": "rt_fr",
+   "to": "rt_dash",
+   "kind": "rt"
+  }
+ ],
+ "name": "realtime"
+}

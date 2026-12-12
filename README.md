@@ -13,7 +13,7 @@ A Microsoft Fabric lab that covers most Fabric workloads end to end, all as code
 
 ## Architecture
 
-[![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/architecture-animated.svg)](docs/architecture-animated.svg?raw=true)
+[![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg?raw=true)
 
 The dots show the direction of data flow. Open the diagram full size (click it), then click a box to open its code; hover a box to see its role.
 Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).

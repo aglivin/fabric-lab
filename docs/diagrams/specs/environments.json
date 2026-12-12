@@ -1,0 +1,263 @@
+{
+ "aria": "Environments and workspaces",
+ "width": 1200,
+ "height": 474,
+ "lanes": [
+  {
+   "label": "Develop and sync",
+   "x": 8,
+   "y": 14,
+   "w": 1184,
+   "h": 106,
+   "color": "ci"
+  },
+  {
+   "label": "Promote with fabric-cicd: dev → test → prod",
+   "x": 8,
+   "y": 134,
+   "w": 1184,
+   "h": 156,
+   "color": "ci"
+  },
+  {
+   "label": "Deploy steps per stage (deploy/deploy.py, same for test and prod)",
+   "x": 8,
+   "y": 304,
+   "w": 1184,
+   "h": 156,
+   "color": "orch"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "e_dev",
+   "x": 30,
+   "y": 44,
+   "w": 230,
+   "h": 56,
+   "title": "ws-novademo-dev",
+   "subtitle": "developers · Git ↔ GitHub",
+   "color": "ci",
+   "href": "blob/main/infra/release/main.tf"
+  },
+  {
+   "id": "e_gh",
+   "x": 300,
+   "y": 44,
+   "w": 170,
+   "h": 56,
+   "title": "GitHub main",
+   "subtitle": "PR checks · pr.yml",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/pr.yml"
+  },
+  {
+   "id": "e_mir",
+   "x": 510,
+   "y": 44,
+   "w": 210,
+   "h": 56,
+   "title": "mirror-ado.yml",
+   "subtitle": "push main → Azure Repos",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/mirror-ado.yml"
+  },
+  {
+   "id": "e_repo",
+   "x": 760,
+   "y": 44,
+   "w": 190,
+   "h": 56,
+   "title": "Azure Repos",
+   "subtitle": "branch policies",
+   "color": "az",
+   "href": "blob/main/infra/devops/repo.tf"
+  },
+  {
+   "id": "e_ado",
+   "x": 990,
+   "y": 44,
+   "w": 200,
+   "h": 56,
+   "title": "ws-novademo-ado",
+   "subtitle": "Git ↔ Azure Repos",
+   "color": "az",
+   "href": "blob/main/infra/devops/fabric_git.tf"
+  },
+  {
+   "id": "e_dg",
+   "x": 30,
+   "y": 214,
+   "w": 200,
+   "h": 56,
+   "title": "deploy.yml",
+   "subtitle": "GitHub · OIDC SP",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/deploy.yml"
+  },
+  {
+   "id": "e_test",
+   "x": 270,
+   "y": 214,
+   "w": 220,
+   "h": 56,
+   "title": "ws-novademo-test",
+   "subtitle": "QA · OIDC SP · seed · tests",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/integration.yml"
+  },
+  {
+   "id": "e_gate",
+   "x": 530,
+   "y": 214,
+   "w": 170,
+   "h": 56,
+   "title": "Approval gate",
+   "subtitle": "environment prod",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/deploy.yml"
+  },
+  {
+   "id": "e_prod",
+   "x": 740,
+   "y": 214,
+   "w": 210,
+   "h": 56,
+   "title": "ws-novademo-prod",
+   "subtitle": "fabric-cicd after approval",
+   "color": "ci",
+   "href": "blob/main/.github/workflows/deploy.yml"
+  },
+  {
+   "id": "e_da",
+   "x": 990,
+   "y": 214,
+   "w": 200,
+   "h": 56,
+   "title": "pipelines/deploy.yml",
+   "subtitle": "Azure Pipelines · WIF",
+   "color": "az",
+   "href": "blob/main/pipelines/deploy.yml"
+  },
+  {
+   "id": "e_par",
+   "x": 30,
+   "y": 384,
+   "w": 230,
+   "h": 56,
+   "title": "parameter.yml",
+   "subtitle": "find_replace: GUIDs per stage",
+   "color": "orch",
+   "href": "blob/main/deploy/parameter.yml"
+  },
+  {
+   "id": "e_s1",
+   "x": 300,
+   "y": 384,
+   "w": 230,
+   "h": 56,
+   "title": "1 · publish",
+   "subtitle": "all types but GraphQLApi",
+   "color": "orch",
+   "href": "blob/main/deploy/deploy.py"
+  },
+  {
+   "id": "e_s2",
+   "x": 570,
+   "y": 384,
+   "w": 210,
+   "h": 56,
+   "title": "2 · seed",
+   "subtitle": "ops/seed_env.py",
+   "color": "orch",
+   "href": "blob/main/ops/seed_env.py"
+  },
+  {
+   "id": "e_s3",
+   "x": 820,
+   "y": 384,
+   "w": 230,
+   "h": 56,
+   "title": "3 · publish GraphQLApi",
+   "subtitle": "only-types GraphQLApi",
+   "color": "orch",
+   "href": "blob/main/deploy/deploy.py"
+  }
+ ],
+ "edges": [
+  {
+   "from": "e_dev",
+   "to": "e_gh",
+   "kind": "ci"
+  },
+  {
+   "from": "e_gh",
+   "to": "e_mir",
+   "kind": "ci"
+  },
+  {
+   "from": "e_mir",
+   "to": "e_repo",
+   "kind": "ci"
+  },
+  {
+   "from": "e_repo",
+   "to": "e_ado",
+   "kind": "az"
+  },
+  {
+   "from": "e_gh",
+   "to": "e_dg",
+   "kind": "ci",
+   "sides": "bt"
+  },
+  {
+   "from": "e_dg",
+   "to": "e_test",
+   "kind": "ci"
+  },
+  {
+   "from": "e_test",
+   "to": "e_gate",
+   "kind": "ci"
+  },
+  {
+   "from": "e_gate",
+   "to": "e_prod",
+   "kind": "ci"
+  },
+  {
+   "from": "e_repo",
+   "to": "e_da",
+   "kind": "az",
+   "sides": "bt"
+  },
+  {
+   "from": "e_da",
+   "to": "e_prod",
+   "kind": "az"
+  },
+  {
+   "from": "e_dg",
+   "to": "e_par",
+   "kind": "ci",
+   "sides": "bt"
+  },
+  {
+   "from": "e_par",
+   "to": "e_s1",
+   "kind": "default"
+  },
+  {
+   "from": "e_s1",
+   "to": "e_s2",
+   "kind": "default"
+  },
+  {
+   "from": "e_s2",
+   "to": "e_s3",
+   "kind": "default"
+  }
+ ],
+ "name": "environments"
+}

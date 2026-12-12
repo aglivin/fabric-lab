@@ -21,6 +21,7 @@ jobs:
           - datagen/tests
           - tests/cicd
           - tests/deploy
+          - tests/docs
           - tests/governance
           - tests/integration
           - tests/items
