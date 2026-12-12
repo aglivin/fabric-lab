@@ -7,8 +7,6 @@ pr:
 
 variables:
   - template: pool.yml
-  - name: gitleaksVersion
-    value: 8.28.0
 
 jobs:
   - ${{ each suite in split('datagen/tests,tests/cicd,tests/deploy,tests/docs,tests/governance,tests/integration,tests/items,tests/ops,tests/reports,tests/sources,tests/sql,tests/unit', ',') }}:
@@ -64,8 +62,8 @@ jobs:
             echo "no dbt project"
             exit 0
           fi
-          uv run --with dbt-fabric dbt deps --project-dir dbt --profiles-dir dbt
-          uv run --with dbt-fabric dbt parse --project-dir dbt --profiles-dir dbt
+          uv run --with-requirements pipelines/requirements-dbt.txt dbt deps --project-dir dbt --profiles-dir dbt
+          uv run --with-requirements pipelines/requirements-dbt.txt dbt parse --project-dir dbt --profiles-dir dbt
         displayName: dbt parse
 
   - job: secret_scan
@@ -77,14 +75,8 @@ jobs:
     steps:
       - checkout: self
         fetchDepth: 0
-      - bash: |
-          set -euo pipefail
-          os=$(uname -s | tr '[:upper:]' '[:lower:]')
-          arch=$(uname -m)
-          case "$arch" in
-            x86_64) arch=x64 ;;
-            aarch64|arm64) arch=arm64 ;;
-          esac
-          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v$(gitleaksVersion)/gitleaks_$(gitleaksVersion)_${os}_${arch}.tar.gz" | tar -xz -C "$(Agent.TempDirectory)" gitleaks
-          "$(Agent.TempDirectory)/gitleaks" git --no-banner --redact .
+      - template: setup-tools.yml
+        parameters:
+          gitleaks: true
+      - bash: gitleaks git --no-banner --redact .
         displayName: gitleaks

@@ -38,6 +38,8 @@ stages:
                 steps:
                   - checkout: self
                   - template: setup-tools.yml
+                    parameters:
+                      sqlDriver: true
                   - task: AzureCLI@2
                     displayName: deploy.py ${{ stage }}
                     inputs:
@@ -47,13 +49,13 @@ stages:
                       inlineScript: |
                         set -euo pipefail
                         az account show --query "{tenant:tenantId, user:user.name}" -o table
-                        uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
+                        uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \
                           --repo-dir workspace --exclude-types GraphQLApi
-                        uv run --with requests --with azure-identity --with mssql-python python ops/seed_env.py \
+                        uv run --with-requirements ops/requirements.txt python ops/seed_env.py \
                           "$(FABRIC_WS_ID)" --data-dir data --sql-dir workspace/warehouse
-                        uv run --with fabric-cicd --with azure-identity python deploy/deploy.py \
+                        uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
                           --environment "$(FABRIC_ENVIRONMENT)" \
                           --workspace-id "$(FABRIC_WS_ID)" \
                           --repo-dir workspace --only-types GraphQLApi

@@ -2,34 +2,30 @@ parameters:
   - name: terraform
     type: boolean
     default: false
-  - name: terraformVersion
-    type: string
-    default: 1.16.4
+  - name: gitleaks
+    type: boolean
+    default: false
+  - name: sqlDriver
+    type: boolean
+    default: false
 
 steps:
-  - bash: |
-      set -euo pipefail
-      if ! command -v uv >/dev/null 2>&1; then
-        curl -LsSf https://astral.sh/uv/install.sh | sh
-        echo "##vso[task.prependpath]$HOME/.local/bin"
-      fi
+  - bash: bash pipelines/install-tool.sh uv "$(Agent.ToolsDirectory)"
     displayName: Install uv
 
   - ${{ if parameters.terraform }}:
+    - bash: bash pipelines/install-tool.sh terraform "$(Agent.ToolsDirectory)"
+      displayName: Install terraform
+
+  - ${{ if parameters.gitleaks }}:
+    - bash: bash pipelines/install-tool.sh gitleaks "$(Agent.ToolsDirectory)"
+      displayName: Install gitleaks
+
+  - ${{ if parameters.sqlDriver }}:
     - bash: |
         set -euo pipefail
-        if command -v terraform >/dev/null 2>&1; then
-          exit 0
+        if command -v apt-get >/dev/null 2>&1; then
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2
         fi
-        os=$(uname -s | tr '[:upper:]' '[:lower:]')
-        arch=$(uname -m)
-        case "$arch" in
-          x86_64) arch=amd64 ;;
-          aarch64|arm64) arch=arm64 ;;
-        esac
-        dir="$(Agent.ToolsDirectory)/terraform/${{ parameters.terraformVersion }}"
-        mkdir -p "$dir"
-        curl -fsSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${{ parameters.terraformVersion }}/terraform_${{ parameters.terraformVersion }}_${os}_${arch}.zip"
-        unzip -o /tmp/terraform.zip -d "$dir"
-        echo "##vso[task.prependpath]$dir"
-      displayName: Install terraform
+      displayName: Install SQL driver dependencies

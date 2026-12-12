@@ -32,7 +32,7 @@ Materialization and schema per layer come from [`dbt/dbt_project.yml`](../dbt/db
 
 ## Adapter
 
-- `dbt-fabric` 1.12 on dbt Core 1.12, pinned in CI as `dbt-fabric>=1.12,<2` (`DBT_VERSION_SPEC` in [`.github/workflows/dbt.yml`](../.github/workflows/dbt.yml)).
+- `dbt-fabric` 1.12 on dbt Core 1.12, locked in [`pipelines/requirements-dbt.txt`](../pipelines/requirements-dbt.txt) for GitHub and Azure DevOps.
 - The adapter uses the `mssql-python` driver, so no ODBC driver install is needed. Ubuntu runners install `libltdl7 libkrb5-3 libgssapi-krb5-2`; macOS needs OpenSSL 3 on `DYLD_LIBRARY_PATH`.
 - Sources use three-part names (`lh_gold.dbo.sales`) with lower-case table names, because the lakehouse SQL endpoint collation is case-sensitive.
 

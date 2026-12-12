@@ -109,8 +109,19 @@ Required checks (branch protection on `main`): `pytest` (all matrix legs), `terr
 | Fabric Git integration | Supported (provider GitHub, connection `conn-github-fabric-lab`, PAT or app token) | Supported (provider AzureDevOps, automatic credentials, same Entra identity) |
 | Hosted agents | `ubuntu-latest`, free minutes on public repos; 6 h job limit | Microsoft-hosted needs a parallel-job grant on new organizations; 6 h job limit on hosted, no limit on self-hosted |
 | Self-hosted | Not used | Mac agent in pool `fabric-lab-local`, started with `scripts/ado-agent/agent.sh`; `pipelines/pool.yml` switches the pool |
-| Pinning | Actions pinned by commit SHA with a version comment | Task versions (`AzureCLI@2`); tools installed by `pipelines/setup-tools.yml` |
+| Pinning | Actions pinned by commit SHA with a version comment | Task versions (`AzureCLI@2`); tools installed by `pipelines/install-tool.sh`, checked against `pipelines/checksums.txt` |
+| Tool versions | `.tool-versions` (uv, Terraform, tflint) | `.tool-versions` (uv, Terraform, gitleaks) |
+| Python packages | `deploy/requirements.txt`, `ops/requirements.txt`, `pipelines/requirements-dbt.txt` | The same files |
 | Concurrency | `concurrency:` group, cancel old PR runs | Pipeline runs queue; use exclusive lock on the environment |
+
+Bump the Python packages in a PR: edit the `.in` file when a direct package changes, then run this command for each lock and let the PR and the test stage prove the new versions.
+
+```sh
+uv pip compile --universal --python-version 3.12 --no-header --no-annotate --upgrade \
+  deploy/requirements.in -o deploy/requirements.txt
+```
+
+A new version in `.tool-versions` needs the matching SHA-256 values from the official release in `pipelines/checksums.txt`.
 
 ## 4. Promotion, parameterization, rollback, secrets
 

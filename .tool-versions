@@ -1,0 +1,4 @@
+uv 0.13.14
+terraform 1.16.4
+tflint 0.66.0
+gitleaks 8.28.0
