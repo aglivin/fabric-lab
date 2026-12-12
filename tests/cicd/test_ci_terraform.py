@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,3 +28,21 @@ def test_tflint_is_pinned_and_can_fail_the_job():
     pinned = dict(line.split() for line in (ROOT / ".tool-versions").read_text(encoding="utf-8").splitlines())["tflint"]
     assert setup["with"]["tflint_version"] == f"v{pinned}"
     assert any("tflint" in step.get("run", "") for step in steps)
+
+
+@pytest.mark.parametrize(
+    "resource",
+    [
+        "fabric_workspace.lab",
+        "fabric_lakehouse.lab",
+        "fabric_warehouse.wh_gold",
+        "fabric_eventhouse.eh_telemetry",
+        "fabric_kql_database.kqldb_telemetry",
+        "fabric_sql_database.sqldb_app",
+    ],
+)
+def test_stateful_fabric_resources_cannot_be_destroyed(resource):
+    source = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "infra" / "fabric").glob("*.tf"))
+    kind, name = resource.split(".")
+    block = re.search(rf'^resource "{kind}" "{name}" {{\n(.*?)^}}', source, re.M | re.S).group(1)
+    assert re.search(r"lifecycle \{\s+prevent_destroy = true\s+\}", block)

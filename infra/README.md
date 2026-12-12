@@ -38,6 +38,8 @@ terraform apply tfplan
 
 Read the plan before the apply. A second `terraform plan` must show `No changes`.
 
+In `fabric`, workspaces, lakehouses, the warehouse, the eventhouse, the KQL database and the SQL database have `prevent_destroy`. A plan that removes or replaces one of them fails. To retire a stage on purpose, remove the `lifecycle` block in a reviewed PR first.
+
 ## Test user passwords
 
 ```sh
