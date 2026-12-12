@@ -71,7 +71,7 @@ Consequences to know:
 
 | Type | Count | Where |
 |---|---|---|
-| Generic, dbt core (`unique`, `not_null`, `accepted_values`, `relationships`) | 54 | `models/**/_*.yml` |
+| Generic, dbt core (`unique`, `not_null`, `accepted_values`, `relationships`) | 56 | `models/**/_*.yml` |
 | Generic, `dbt_utils` (`unique_combination_of_columns`, `accepted_range`) | 13 | `models/**/_*.yml` |
 | Generic, project (`non_negative`, `has_rows`, `tsql_expression_is_true`) | 4 | `tests/generic` |
 | Singular | 5 | `tests/singular` |

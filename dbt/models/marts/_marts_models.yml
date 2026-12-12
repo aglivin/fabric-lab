@@ -44,11 +44,17 @@ models:
                 to: ref('dim_company')
                 field: company_code
       - name: sales_org
-        description: SAP sales organization.
+        description: SAP sales organization. Not null, because the RLS policy hides a NULL value from every user with a rule on this dimension.
         data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
       - name: sales_office
-        description: SAP sales office.
+        description: SAP sales office. Not null, because the RLS policy hides a NULL value from every user with a rule on this dimension.
         data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
       - name: customer_id
         description: Customer number.
         data_type: varchar(20)

@@ -62,6 +62,7 @@ All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI l
 
 - The vars `apply_security` and `apply_grants` (both `true` in `dbt_project.yml`) switch the hooks. The PR job sets both to `false`.
 - The hooks run only for `dbt run` and `dbt build`. `dbt test`, `dbt compile` and the unit-test job do not touch security.
+- A NULL value on a dimension that a user's restriction limits never matches, the same as in `03_rls.sql` and `novademo_lib.scope`. A table without that dimension passes `null` for it, so a user with a `SalesOffice` rule sees no rows of `dim_company`, `fct_dq_results` and `mart_dq_kpi`. `fct_sales.sales_org` and `sales_office` are `not_null`. [`tests/sql/test_dbt_scope.py`](../tests/sql/test_dbt_scope.py) renders `scope_function_sql()` and compares it with `03_rls.sql` on DuckDB.
 - The macro `scope_value_matches()` implements `EQ`, `BT` and `CP` once. The RLS function and the model `int_user_scope` both call it, so the unit tests check the rule the Warehouse enforces.
 - Preview without changes: `dbt run-operation print_scope_security` and `dbt run-operation print_kpi_grants`.
 - Between `on-run-start` and `on-run-end` the marts have no RLS. Build in a window without report traffic.
@@ -72,7 +73,7 @@ Policy background: [row-level security](https://learn.microsoft.com/en-us/fabric
 
 | Type | Count | Where |
 |---|---|---|
-| Generic, dbt core (`unique`, `not_null`, `accepted_values`, `relationships`) | 54 | `dbt/models/**/_*.yml` |
+| Generic, dbt core (`unique`, `not_null`, `accepted_values`, `relationships`) | 56 | `dbt/models/**/_*.yml` |
 | Generic, `dbt_utils` | 13 | `dbt/models/**/_*.yml` |
 | Generic, project (`non_negative`, `has_rows`, `tsql_expression_is_true`) | 4 | [`dbt/tests/generic`](../dbt/tests/generic) |
 | Singular | 5 | [`dbt/tests/singular`](../dbt/tests/singular) |

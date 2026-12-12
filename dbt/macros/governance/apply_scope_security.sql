@@ -1,7 +1,6 @@
 {% macro scope_criterion_check(parameter, criterion) -%}
 (
-        {{ parameter }} is null
-     or not exists (
+        not exists (
             select 1 from {{ schema_bound_name('sec_auth_permissions') }} as p
             where p.user_id = r.user_id and p.restriction = r.restriction
               and p.criterion = '{{ criterion }}')
