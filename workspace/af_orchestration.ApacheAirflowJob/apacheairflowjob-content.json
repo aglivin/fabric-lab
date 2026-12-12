@@ -13,7 +13,7 @@
         "enableAADIntegration": true,
         "enableTriggerers": false,
         "environmentVariables": {
-          "DBT_PROFILE": "fabric_lab",
+          "DBT_PROFILE": "novademo",
           "DBT_TARGET": "dev",
           "FABRIC_WAREHOUSE_HOST": "",
           "FABRIC_WAREHOUSE_DATABASE": "wh_gold",

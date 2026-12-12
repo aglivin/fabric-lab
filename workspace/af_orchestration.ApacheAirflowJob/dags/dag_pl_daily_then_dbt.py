@@ -14,7 +14,7 @@ TOKEN_SCOPE = "https://api.fabric.microsoft.com/.default"
 TERMINAL_STATES = {"Completed", "Failed", "Cancelled", "Deduped"}
 POLL_SECONDS = 30
 DBT_PROJECT_DIR = Path(os.environ.get("DBT_PROJECT_DIR", Path(__file__).parent / "dbt"))
-DBT_PROFILE = os.environ.get("DBT_PROFILE", "fabric_lab")
+DBT_PROFILE = os.environ.get("DBT_PROFILE", "novademo")
 DBT_TARGET = os.environ.get("DBT_TARGET", "dev")
 
 PROFILE_TEMPLATE = """{profile}:
