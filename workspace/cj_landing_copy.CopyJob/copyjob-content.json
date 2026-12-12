@@ -45,14 +45,14 @@
           "storeSettings": {
             "type": "LakehouseReadSettings",
             "recursive": true,
-            "wildcardFileName": "*.csv"
+            "wildcardFileName": "sales.csv"
           },
           "formatSettings": {
             "type": "DelimitedTextReadSettings"
           }
         },
         "destination": {
-          "writeBehavior": "Append",
+          "writeBehavior": "Overwrite",
           "tableOption": "autoCreate",
           "datasetSettings": {
             "schema": "dbo",
