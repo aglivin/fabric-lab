@@ -1,12 +1,4 @@
-trigger:
-  branches:
-    include:
-      - main
-  paths:
-    include:
-      - dbt
-      - pipelines/dbt.yml
-      - pipelines/requirements-dbt.txt
+trigger: none
 
 pr:
   branches:

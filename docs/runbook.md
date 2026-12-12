@@ -10,7 +10,7 @@ Apply the Terraform stacks in this order: `bootstrap` → `fabric` → `release`
 
 ### Items with `fabric-cicd`
 
-Normal path: merge to `main`. `deploy.yml` (GitHub) or `pipelines/deploy.yml` (ADO) deploys to `test`, then waits for approval and deploys to `prod`.
+Normal path: merge to `main`. `deploy.yml` (GitHub) deploys to `test`, then waits for approval and deploys to `prod`.
 
 Manual deploy from a laptop:
 
@@ -29,7 +29,7 @@ uv run --with-requirements deploy/requirements.txt python deploy/deploy.py \
 
 ### Rollback
 
-Run the deploy workflow on the last good commit (`workflow_dispatch`, or run the ADO pipeline on that commit), then revert the bad PR. Data is not rolled back; use Delta time travel. Details: [`cicd.md`](cicd.md#4-promotion-parameterization-rollback-secrets).
+Revert the bad PR and merge the revert. The push to `main` deploys the last good state; the deploy jobs skip every other branch or tag. Data is not rolled back; use Delta time travel. Details: [`cicd.md`](cicd.md#4-promotion-parameterization-rollback-secrets).
 
 ## 2. Run tests
 
