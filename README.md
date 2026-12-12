@@ -13,9 +13,10 @@ A Microsoft Fabric lab that covers most Fabric workloads end to end, all as code
 
 ## Architecture
 
-[![Platform architecture: sources, Fabric workspaces, governance, orchestration, CI/CD](docs/architecture-platform.drawio.svg)](docs/architecture-platform.drawio.svg?raw=true)
+[![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/architecture-animated.svg)](docs/architecture-animated.svg?raw=true)
 
-Click the diagram, every box opens its code. Open it full size first (the link above), then click a box; zoom with Cmd + and Cmd −.
+The dots show the direction of data flow. Open the diagram full size (click it), then click a box to open its code; hover a box to see its role.
+Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).
 Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generated from [`docs/architecture.json`](docs/architecture.json). Details: [`docs/architecture.md`](docs/architecture.md).
 
 [Fabric features](#fabric-features-covered) · [Quick start](#quick-start) · [Repository layout](#repository-layout) · [Testing](#testing) · [CI/CD](#cicd) · [Known limits](#known-limits) · [Documentation](#documentation)
