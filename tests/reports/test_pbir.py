@@ -150,3 +150,9 @@ def test_governance_my_access_page_shows_current_user_and_row_count():
     measures = {n for k, t, n in field_refs([load(v) for v in (WORKSPACE / "rpt_governance.Report").rglob("visual.json")]) if k == "measure"}
     assert {"CurrentUser", "RowCount"} <= measures
     assert "USERPRINCIPALNAME" in (MODEL / "sales.tmdl").read_text()
+
+
+def test_dq_rates_are_blank_without_checks():
+    text = (ROOT / "workspace/sm_sales.SemanticModel/definition/tables/dq_kpi.tmdl").read_text()
+    assert "measure PassRate = IF ( NOT ISBLANK ( [RecordsChecked] ), 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] ) )" in text
+    assert "measure FailureRate = DIVIDE ( [RecordsFailed], [RecordsChecked] )" in text

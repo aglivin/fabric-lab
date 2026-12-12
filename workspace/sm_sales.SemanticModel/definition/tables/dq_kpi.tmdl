@@ -6,10 +6,10 @@ table dq_kpi
 	measure RecordsFailed = SUM ( dq_kpi[records_failed] )
 		formatString: #,0
 
-	measure PassRate = 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] )
+	measure PassRate = IF ( NOT ISBLANK ( [RecordsChecked] ), 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] ) )
 		formatString: 0.00%
 
-	measure FailureRate = 1 - [PassRate]
+	measure FailureRate = DIVIDE ( [RecordsFailed], [RecordsChecked] )
 		formatString: 0.00%
 
 	column run_date
