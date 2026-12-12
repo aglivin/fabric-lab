@@ -180,7 +180,7 @@ Example: give `USR0006` (`R_VIEWER_OFFICE`) the KPI `MATERIAL_MARGIN`.
 
 1. The owner adds the row `USR0006, R_VIEWER_OFFICE, KPI, EQ, MATERIAL_MARGIN` to `data/TR_AUTH_PERMISSIONS.csv` and opens a PR.
 2. PR checks run `tests/governance` (`terraform test` with mock providers and the `nb_05` parity test) and `tests/sql`.
-3. After the merge, `pl_daily` loads the table into `lh_bronze` and copies it to `lh_gold` (`nb_03_gold`).
+3. After the merge, the `deploy` workflow starts, because `data/**` is a trigger path. `ops/seed_env.py` compares the SHA-256 of `data/*.csv` with the hash in `sec.seed_state` of `wh_gold`. When the hash differs, it uploads the CSVs to `lh_bronze/Files/landing` and runs `pl_daily`, which loads the table into `lh_bronze` and copies it to `lh_gold` (`nb_03_gold`). The seed writes the new hash only after `pl_daily` completed without a tolerated failure and all warehouse scripts succeeded. When the hash is unchanged, the seed skips the upload and `pl_daily`.
 4. The Warehouse load (`workspace/warehouse/01_load.sql`) drops the security policy and reloads `sec.TR_AUTH_PERMISSIONS` from `lh_gold`. `03_rls.sql` recreates `sec.fn_scope` and the policy. From then on every query uses the row.
 5. `gen_grants.py` re-renders `05_cls_factview_generated.sql`. The `DENY` on `material_margin_eur` for the group stays while not every member has the KPI.
 6. The semantic model reads the new row at the next Direct Lake frame.

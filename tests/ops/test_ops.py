@@ -276,3 +276,129 @@ def test_apply_sqldb_project_creates_only_missing_objects_in_folder_order():
     cursor.fetchone.side_effect = [(5,), (None,), (None,), (None,)]
     created = seed_env.apply_sqldb_project(connection, project)
     assert created == ["access_request.sql", "audit_log.sql", "v_approved_usergroups.sql"]
+
+
+def write_csvs(folder, **files):
+    for name, text in files.items():
+        (folder / f"{name}.csv").write_text(text)
+    return folder
+
+
+def test_data_hash_changes_with_csv_content_and_ignores_other_files(tmp_path):
+    import seed_env
+
+    write_csvs(tmp_path, a="1", b="2")
+    first = seed_env.data_hash(tmp_path)
+    (tmp_path / "notes.txt").write_text("x")
+    assert seed_env.data_hash(tmp_path) == first
+    write_csvs(tmp_path, b="3")
+    assert seed_env.data_hash(tmp_path) != first
+    assert len(first) == 64
+
+
+def test_stored_data_hash_is_none_when_state_table_missing():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = RuntimeError("Invalid object name 'sec.seed_state'")
+    assert seed_env.stored_data_hash(connection) is None
+
+
+def test_stored_data_hash_raises_other_errors():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = RuntimeError("Login failed")
+    with pytest.raises(RuntimeError):
+        seed_env.stored_data_hash(connection)
+
+
+def test_store_data_hash_replaces_the_row():
+    import seed_env
+
+    connection = MagicMock()
+    seed_env.store_data_hash(connection, "a" * 64)
+    executed = [call.args[0] for call in connection.cursor.return_value.execute.call_args_list]
+    assert "sec.seed_state" in executed[0] and "CREATE TABLE" in executed[0]
+    assert executed[1] == "DELETE FROM sec.seed_state"
+    assert executed[2] == f"INSERT INTO sec.seed_state (data_hash) VALUES ('{'a' * 64}')"
+
+
+def test_store_data_hash_rejects_non_hex_value():
+    import seed_env
+
+    with pytest.raises(ValueError):
+        seed_env.store_data_hash(MagicMock(), "x'; DROP TABLE dbo.sales; --")
+
+
+def reload_ok(calls, complete=True):
+    def reload_gold():
+        calls.append("reload")
+        return complete
+
+    return reload_gold
+
+
+def seeded_warehouse(monkeypatch, stored, gold_rows):
+    import seed_env
+
+    calls = []
+    monkeypatch.setattr(seed_env, "stored_data_hash", lambda connection: stored)
+    monkeypatch.setattr(seed_env, "gold_row_count", lambda connection: gold_rows)
+    monkeypatch.setattr(seed_env, "apply_sql_files", lambda connection, sql_dir: calls.append("sql"))
+    monkeypatch.setattr(seed_env, "store_data_hash", lambda connection, value: calls.append(("store", value)))
+    return seed_env, calls
+
+
+def test_load_warehouse_reloads_gold_when_csv_changed(monkeypatch, tmp_path):
+    seed_env, calls = seeded_warehouse(monkeypatch, stored="old", gold_rows=50000)
+    write_csvs(tmp_path, sales="new")
+    reloaded = seed_env.load_warehouse(MagicMock(), reload_ok(calls), tmp_path, tmp_path)
+    assert reloaded is True
+    assert calls == ["reload", "sql", ("store", seed_env.data_hash(tmp_path))]
+
+
+def test_load_warehouse_skips_reload_when_csv_unchanged(monkeypatch, tmp_path):
+    import seed_env
+
+    write_csvs(tmp_path, sales="same")
+    seed_env, calls = seeded_warehouse(monkeypatch, stored=seed_env.data_hash(tmp_path), gold_rows=50000)
+    reloaded = seed_env.load_warehouse(MagicMock(), reload_ok(calls), tmp_path, tmp_path)
+    assert reloaded is False
+    assert calls == ["sql"]
+
+
+def test_load_warehouse_reloads_when_gold_is_empty(monkeypatch, tmp_path):
+    import seed_env
+
+    write_csvs(tmp_path, sales="same")
+    seed_env, calls = seeded_warehouse(monkeypatch, stored=seed_env.data_hash(tmp_path), gold_rows=0)
+    assert seed_env.load_warehouse(MagicMock(), reload_ok(calls), tmp_path, tmp_path) is True
+    assert calls[0] == "reload"
+
+
+def test_load_warehouse_keeps_old_hash_when_sql_fails(monkeypatch, tmp_path):
+    seed_env, calls = seeded_warehouse(monkeypatch, stored=None, gold_rows=0)
+    write_csvs(tmp_path, sales="new")
+
+    def failing_sql(connection, sql_dir):
+        raise RuntimeError("CTAS failed")
+
+    monkeypatch.setattr(seed_env, "apply_sql_files", failing_sql)
+    with pytest.raises(RuntimeError):
+        seed_env.load_warehouse(MagicMock(), reload_ok(calls), tmp_path, tmp_path)
+    assert calls == ["reload"]
+
+
+def test_load_warehouse_skip_pipeline_never_reloads(monkeypatch, tmp_path):
+    seed_env, calls = seeded_warehouse(monkeypatch, stored=None, gold_rows=0)
+    write_csvs(tmp_path, sales="new")
+    assert seed_env.load_warehouse(MagicMock(), reload_ok(calls), tmp_path, tmp_path, skip_pipeline=True) is False
+    assert calls == ["sql"]
+
+
+def test_load_warehouse_keeps_old_hash_when_a_pipeline_step_was_tolerated(monkeypatch, tmp_path):
+    seed_env, calls = seeded_warehouse(monkeypatch, stored="old", gold_rows=50000)
+    write_csvs(tmp_path, sales="new")
+    assert seed_env.load_warehouse(MagicMock(), reload_ok(calls, complete=False), tmp_path, tmp_path) is True
+    assert calls == ["reload", "sql"]

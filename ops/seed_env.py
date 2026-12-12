@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import re
 import struct
 import sys
@@ -22,6 +23,9 @@ SPARK_RETRY_WAIT_SECONDS = 60
 GO_LINE = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
 SQL_COPT_SS_ACCESS_TOKEN = 1256
 SQLDB_FOLDERS = ("Security", "app/Tables", "app/Views")
+SEED_STATE_TABLE = "sec.seed_state"
+MISSING_OBJECT_MARKER = "Invalid object name"
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 CREATE_OBJECT = re.compile(r"CREATE\s+(SCHEMA|TABLE|VIEW)\s+\[?(\w+)\]?(?:\.\[?(\w+)\]?)?", re.IGNORECASE)
 
 
@@ -134,17 +138,57 @@ def gold_row_count(connection):
         return 0
 
 
+def data_hash(data_dir):
+    digest = hashlib.sha256()
+    for path in sorted(Path(data_dir).glob("*.csv")):
+        digest.update(path.name.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def stored_data_hash(connection):
+    cursor = connection.cursor()
+    try:
+        cursor.execute(f"SELECT data_hash FROM {SEED_STATE_TABLE}")
+    except Exception as error:
+        if MISSING_OBJECT_MARKER in str(error):
+            return None
+        raise
+    row = cursor.fetchone()
+    return row[0] if row else None
+
+
+def store_data_hash(connection, value):
+    if not SHA256_HEX.fullmatch(value):
+        raise ValueError(f"not a SHA-256 hex digest: {value!r}")
+    cursor = connection.cursor()
+    cursor.execute(f"IF OBJECT_ID(N'{SEED_STATE_TABLE}') IS NULL CREATE TABLE {SEED_STATE_TABLE} (data_hash VARCHAR(64) NOT NULL)")
+    cursor.execute(f"DELETE FROM {SEED_STATE_TABLE}")
+    cursor.execute(f"INSERT INTO {SEED_STATE_TABLE} (data_hash) VALUES ('{value}')")
+
+
+def load_warehouse(connection, reload_gold, data_dir, sql_dir, skip_pipeline=False):
+    current = data_hash(data_dir)
+    reload = not skip_pipeline and (stored_data_hash(connection) != current or gold_row_count(connection) == 0)
+    gold_complete = reload and reload_gold()
+    apply_sql_files(connection, sql_dir)
+    if gold_complete:
+        store_data_hash(connection, current)
+    return reload
+
+
 def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bronze", warehouse="wh_gold", pipeline="pl_daily", model="sm_sales", sqldb_dir=None, sqldb="sqldb_app"):
     credential = AzureCliCredential()
     fabric = build_session(credential=credential)
     server = warehouse_server(fabric, workspace_id, warehouse)
     connection = connect(server, warehouse, credential)
+
+    def reload_gold():
+        lakehouse_id = run_item.find_item(fabric, workspace_id, lakehouse, "Lakehouse")
+        upload_landing.upload_all(build_session(STORAGE_SCOPE, credential), workspace_id, lakehouse_id, data_dir)
+        return run_pipeline_with_retry(fabric, workspace_id, pipeline)["status"] == "Completed"
+
     try:
-        if not skip_pipeline and gold_row_count(connection) == 0:
-            lakehouse_id = run_item.find_item(fabric, workspace_id, lakehouse, "Lakehouse")
-            upload_landing.upload_all(build_session(STORAGE_SCOPE, credential), workspace_id, lakehouse_id, data_dir)
-            run_pipeline_with_retry(fabric, workspace_id, pipeline)
-        apply_sql_files(connection, sql_dir)
+        load_warehouse(connection, reload_gold, data_dir, sql_dir, skip_pipeline)
     finally:
         connection.close()
     if sqldb_dir:
