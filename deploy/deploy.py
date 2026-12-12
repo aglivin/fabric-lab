@@ -1,5 +1,6 @@
 import argparse
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -20,8 +21,6 @@ ITEM_TYPES = [
 ]
 MANUAL_ITEM_TYPES = ["ApacheAirflowJob", "DataAgent", "KQLDashboard", "Reflex", "SQLDatabase"]
 NON_ITEM_FOLDERS = ["airflow", "kql", "warehouse"]
-LAB_NAME_PREFIXES = ("cj", "df", "es", "gql", "nb", "pl", "rpt", "sjd", "sm", "udf", "vl")
-KEEP_USER_ITEMS_REGEX = rf"(?!(?:{'|'.join(LAB_NAME_PREFIXES)})_[a-z0-9_]+\Z)"
 PARAMETER_FILE = Path(__file__).with_name("parameter.yml")
 COOLDOWN_PATTERN = re.compile(r"DeployCooldownBlock.*?wait (\d+) second", re.DOTALL)
 COOLDOWN_MARGIN_SECONDS = 5
@@ -60,6 +59,24 @@ def ensure_repo_populated(repo_dir):
         )
 
 
+def git_output(folder, *args):
+    command = ["git", "-C", str(folder), "-c", "core.quotepath=false", *args]
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
+def item_names_in_git_history(repo_dir):
+    if git_output(repo_dir, "rev-parse", "--is-shallow-repository").strip() == "true":
+        raise RuntimeError("The clone is shallow; fetch the full history so that the deploy knows which items it owns")
+    added = git_output(repo_dir, "log", "--diff-filter=A", "--no-renames", "--relative", "--name-only", "--format=", "--", ":(glob)*/.platform")
+    return {Path(line).parent.name.rsplit(".", 1)[0] for line in added.splitlines() if line}
+
+
+def keep_items_outside(names):
+    if not names:
+        raise RuntimeError("Git history has no items; refusing to unpublish orphans")
+    return rf"(?!(?:{'|'.join(re.escape(name) for name in sorted(names))})\Z)"
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Deploy Fabric items with fabric-cicd")
     parser.add_argument("--environment", required=True, choices=ENVIRONMENTS)
@@ -78,6 +95,7 @@ def item_types_in_scope(exclude_types=(), only_types=()):
 
 def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True, only_types=()):
     ensure_repo_populated(repo_dir)
+    keep_regex = keep_items_outside(item_names_in_git_history(repo_dir)) if unpublish else None
     from azure.identity import AzureCliCredential
     from fabric_cicd import (
         FabricWorkspace,
@@ -95,7 +113,7 @@ def deploy(environment, workspace_id, repo_dir, exclude_types=(), unpublish=True
     )
     publish_with_cooldown_retry(publish_all_items, workspace)
     if unpublish:
-        unpublish_all_orphan_items(workspace, item_name_exclude_regex=KEEP_USER_ITEMS_REGEX)
+        unpublish_all_orphan_items(workspace, item_name_exclude_regex=keep_regex)
 
 
 def main(argv=None):

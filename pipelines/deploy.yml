@@ -14,8 +14,6 @@ pr: none
 
 variables:
   - template: pool.yml
-  - name: serviceConnection
-    value: sc-fabric-lab-cicd
 
 stages:
   - ${{ each stage in split('test,prod', ',') }}:
@@ -37,13 +35,14 @@ stages:
               deploy:
                 steps:
                   - checkout: self
+                    fetchDepth: 0
                   - template: setup-tools.yml
                     parameters:
                       sqlDriver: true
                   - task: AzureCLI@2
                     displayName: deploy.py ${{ stage }}
                     inputs:
-                      azureSubscription: ${{ variables.serviceConnection }}
+                      azureSubscription: sc-fabric-lab-${{ stage }}
                       scriptType: bash
                       scriptLocation: inlineScript
                       inlineScript: |

@@ -85,7 +85,7 @@ Fabric can write content that does not pass our rules. Checks catch it before `m
 | Secret in the diff or history | gitleaks (action pinned by SHA) | secret-scan job |
 | A new `infra/*` stack or `tests/*` suite not run by PR checks | `tests/cicd/test_pr_validation.py` | pytest job |
 
-Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). Only names that follow the lab pattern are removed: a prefix from `LAB_NAME_PREFIXES` plus lower-case letters, digits and `_` (`rpt_sales`). Items that users make under any other name stay. The pattern is reserved: an item that a user calls `rpt_finance` in test or prod is removed by the next deploy. The check above covers the other direction: folders in git without `.platform`.
+Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). An item is removed only if its name was in `workspace/` at some point of the Git history (`item_names_in_git_history`). Items that users make stay, whatever their name. The deploy needs a full clone (`fetch-depth: 0`) and stops on a shallow one. The check above covers the other direction: folders in git without `.platform`.
 
 Merge conflicts on item definitions:
 
@@ -103,9 +103,9 @@ Required checks (branch protection on `main`): `pytest` (all matrix legs), `terr
 | PR validation | `.github/workflows/pr.yml`, `on: pull_request` | `pipelines/pr.yml`, attached as a build validation policy on `main` (the YAML `pr:` block works only for GitHub and Bitbucket repos) |
 | Main CI | `.github/workflows/ci.yml` | `pipelines/ci.yml` |
 | Deploy | `.github/workflows/deploy.yml` | `pipelines/deploy.yml` |
-| Auth to Azure and Fabric | OIDC: `azure/login` with `id-token: write`, federated credential on the app registration. No secret | Workload identity federation service connection `sc-fabric-lab-cicd` used by `AzureCLI@2`. No secret |
+| Auth to Azure and Fabric | OIDC: `azure/login` with `id-token: write`, one app per stage (`fabric-lab-cicd-test`, `fabric-lab-cicd-prod`). No secret | Workload identity federation, one service connection per stage (`sc-fabric-lab-test`, `sc-fabric-lab-prod`), usable only from `main`. No secret |
 | Environments and approvals | GitHub environments `test`, `prod`; required reviewers on `prod` | ADO environments `test`, `prod` (`infra/devops/environments.tf`); approval check on `prod` |
-| Variables | GitHub variables (`vars.AZURE_CLIENT_ID`, `vars.FABRIC_WS_TEST`, `vars.FABRIC_WS_PROD`) | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) |
+| Variables | GitHub variables `FABRIC_WS_TEST`, `FABRIC_WS_PROD`; `AZURE_CLIENT_ID` is set per environment (`test`, `prod`) and the repository value is the dev identity | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) |
 | Secrets | Not needed with OIDC. Repository secrets only as a last resort | Not needed with WIF. Key Vault-linked variable group if one appears |
 | Fabric Git integration | Supported (provider GitHub, connection `conn-github-fabric-lab`, PAT or app token) | Supported (provider AzureDevOps, automatic credentials, same Entra identity) |
 | Hosted agents | `ubuntu-latest`, free minutes on public repos; 6 h job limit | Microsoft-hosted needs a parallel-job grant on new organizations; 6 h job limit on hosted, no limit on self-hosted |

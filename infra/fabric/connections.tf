@@ -27,4 +27,8 @@ resource "fabric_connection_role_assignment" "open_meteo_cicd" {
     id   = local.bootstrap.cicd_sp_object_id
     type = "ServicePrincipal"
   }
+
+  lifecycle {
+    ignore_changes = [principal.type]
+  }
 }

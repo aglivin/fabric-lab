@@ -15,7 +15,7 @@ A Microsoft Fabric lab that covers most Fabric workloads end to end, all as code
 
 [![Animated platform architecture: sources, OneLake, serving, governance, real-time, orchestration and CI/CD lanes](docs/diagrams/architecture.svg)](docs/diagrams/architecture.svg?raw=true)
 
-The dots show the direction of data flow. Open the diagram full size (click it), then click a box to open its code; hover a box to see its role.
+The dots show the direction of data flow. Open the [interactive page](https://aglivin.github.io/fabric-lab/) and click a box to open its code; hover a box to see its role.
 Static version with the same links: [`docs/architecture-platform.drawio.svg`](docs/architecture-platform.drawio.svg?raw=true).
 Editable source: [`docs/architecture.drawio`](docs/architecture.drawio), generated from [`docs/architecture.json`](docs/architecture.json). Details: [`docs/architecture.md`](docs/architecture.md).
 
@@ -86,7 +86,7 @@ State is local. Each stack reads the state of the stack before it (`terraform_re
 
 | # | Stack | Creates | Sign-in |
 |---|---|---|---|
-| 1 | [`infra/bootstrap`](infra/bootstrap) | App `fabric-terraform-user` (`api://fabric_terraform_provider`), CI/CD app and service principal `fabric-lab-cicd` with GitHub OIDC credentials, groups `g-*`, test users from `data/users.csv` | `az login --tenant <tenant-id> --allow-no-subscriptions` |
+| 1 | [`infra/bootstrap`](infra/bootstrap) | App `fabric-terraform-user` (`api://fabric_terraform_provider`), CI/CD apps `fabric-lab-cicd` (dev and mirror), `fabric-lab-cicd-test` and `fabric-lab-cicd-prod` with GitHub OIDC credentials, groups `g-*`, test users from `data/users.csv` | `az login --tenant <tenant-id> --allow-no-subscriptions` |
 | 2 | [`infra/fabric`](infra/fabric) | Workspaces dev, test, prod, ado (workspace identity on), roles, domain, lakehouses, warehouse, eventhouse, KQL database, SQL database, environment, pool, variable library, Open-Meteo connection | `az login ... --scope api://fabric_terraform_provider/.default` |
 | 3 | [`infra/release`](infra/release) | Deployment pipeline, folders, OneLake shortcut, tags, optional GitHub Git integration (`TF_VAR_github_pat`) | same |
 | 4 | [`infra/governance`](infra/governance) | `gov-*` Entra groups and OneLake security roles from the auth tables, Viewer roles for FactView groups | same |
@@ -169,7 +169,7 @@ Details: [`docs/testing.md`](docs/testing.md).
 | Deploy test, then prod with approval | [`deploy.yml`](.github/workflows/deploy.yml) | [`pipelines/deploy.yml`](pipelines/deploy.yml) |
 | Post-deploy tests | [`integration.yml`](.github/workflows/integration.yml) | not mirrored |
 | Repo sync | [`mirror-ado.yml`](.github/workflows/mirror-ado.yml) pushes `main` to Azure Repos | receives the mirror |
-| Auth | OIDC federated credential, no secret | workload identity federation, no secret |
+| Auth | OIDC, one app per stage, no secret | workload identity federation, one service connection per stage, no secret |
 
 Runs: [GitHub Actions](https://github.com/aglivin/fabric-lab/actions) · [Azure Pipelines](https://dev.azure.com/aglivin-fabric-lab/fabric-lab/_build). Design and rules: [`docs/cicd.md`](docs/cicd.md).
 

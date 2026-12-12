@@ -10,6 +10,7 @@
 | Branch policies на `main`: build validation (`fabric-lab-pr`), min reviewers (только если `min_reviewers > 0`) | `azuredevops_branch_policy_*` |
 | SP `fabric-lab-cicd` как user ADO (Basic), Contributors, `PolicyExempt` на repo: push зеркала из GitHub | `azuredevops_service_principal_entitlement.mirror`, `azuredevops_git_permissions.mirror_push` |
 | Service connection `sc-fabric-lab-cicd` (WIF, app `fabric-lab-cicd`) | `azuredevops_serviceendpoint_azurerm.cicd` |
+| Service connections `sc-fabric-lab-test`, `sc-fabric-lab-prod` (WIF, отдельный app на каждый stage, только с `main`) | `azuredevops_serviceendpoint_azurerm.stage`, `azuredevops_check_branch_control.stage_connection` |
 | Environments `test`, `prod`; approval на `prod` | `azuredevops_environment`, `azuredevops_check_approval` |
 | Variable groups `fabric-lab-test`, `fabric-lab-prod` (`FABRIC_ENVIRONMENT`, `FABRIC_WS_ID`) | `azuredevops_variable_group` |
 | Pipelines `fabric-lab-ci`, `fabric-lab-deploy`, `fabric-lab-pr` (YAML из `pipelines/`) | `azuredevops_build_definition` |
@@ -50,7 +51,7 @@
    terraform -chdir=infra/devops init
    terraform -chdir=infra/devops apply -var ado_org_name=<org>
    ```
-4. Применить bootstrap. Он создаёт federated credential `ado-sc-fabric-lab-cicd`:
+4. Применить bootstrap. Он создаёт federated credentials `ado-sc-fabric-lab-*`:
    ```sh
    terraform -chdir=infra/bootstrap apply
    terraform -chdir=infra/bootstrap output ado_federated_credential

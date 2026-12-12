@@ -17,7 +17,8 @@ data "terraform_remote_state" "devops" {
   }
 
   defaults = {
-    ado_service_connection_wif = null
+    ado_service_connection_wif        = null
+    ado_stage_service_connection_wifs = {}
   }
 }
 
@@ -28,6 +29,10 @@ locals {
     && try(local.ado_wif.issuer, "") != ""
     && try(local.ado_wif.subject, "") != ""
   )
+  ado_stage_wif = {
+    for stage, wif in try(data.terraform_remote_state.devops[0].outputs.ado_stage_service_connection_wifs, {}) : stage => wif
+    if contains(local.deploy_stages, stage) && try(wif.issuer, "") != "" && try(wif.subject, "") != ""
+  }
 }
 
 resource "azuread_application_federated_identity_credential" "ado" {

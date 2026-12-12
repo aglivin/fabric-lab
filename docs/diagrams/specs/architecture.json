@@ -615,10 +615,10 @@
    "w": 300,
    "h": 48,
    "title": "Identities",
-   "subtitle": "fabric-terraform-user · fabric-lab-cicd",
+   "subtitle": "Terraform app · one CI/CD app per stage",
    "color": "#b07cff",
    "href": "blob/main/infra/bootstrap/apps.tf",
-   "tip": "Identities — fabric-terraform-user · fabric-lab-cicd"
+   "tip": "Identities — Terraform app · one CI/CD app per stage"
   }
  ],
  "edges": [

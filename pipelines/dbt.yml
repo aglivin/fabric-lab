@@ -104,7 +104,7 @@ stages:
                   - task: AzureCLI@2
                     displayName: dbt build ${{ stage }}
                     inputs:
-                      azureSubscription: ${{ variables.serviceConnection }}
+                      azureSubscription: sc-fabric-lab-${{ stage }}
                       scriptType: bash
                       scriptLocation: inlineScript
                       workingDirectory: dbt
