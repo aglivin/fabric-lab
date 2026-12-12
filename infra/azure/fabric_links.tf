@@ -100,3 +100,15 @@ resource "fabric_mirrored_database" "sql" {
     }
   }
 }
+
+resource "fabric_workspace_role_assignment" "sql_server_identity" {
+  count = local.fabric_links_count
+
+  workspace_id = local.fabric_workspace_id
+  role         = "Contributor"
+
+  principal = {
+    id   = azurerm_mssql_server.lab.identity[0].principal_id
+    type = "ServicePrincipal"
+  }
+}
