@@ -1,7 +1,7 @@
 import re
 
-TOKEN = re.compile(r'\s*(?:("(?:[^"]|"")*")|((?:\w+)?\[[^\]]+\])|(\w+)|(&&|\|\||<>|>=|<=|[=<>&(){},]))')
-COMPARISONS = ("=", "<>", ">=", "<=", "<", ">")
+TOKEN = re.compile(r'\s*(?:("(?:[^"]|"")*")|((?:\w+)?\[[^\]]+\])|(\w+)|(&&|\|\||>=|<=|[=&(){},]))')
+COMPARISONS = ("=", ">=", "<=")
 
 
 def tokenize(text):
@@ -114,10 +114,7 @@ def fold(value):
 
 def compare(operator, left, right):
     left, right = fold(left if left is not None else ""), fold(right if right is not None else "")
-    return {
-        "=": left == right, "<>": left != right, ">=": left >= right,
-        "<=": left <= right, "<": left < right, ">": left > right,
-    }[operator]
+    return {"=": left == right, ">=": left >= right, "<=": left <= right}[operator]
 
 
 def wildcard_search(find, within, start, not_found):

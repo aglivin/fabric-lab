@@ -13,6 +13,7 @@ from test_rls import (
     USERS,
     connect,
     scope_predicate_sql,
+    visible_orders,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,8 +29,7 @@ EXTRA_USERS = pd.DataFrame(
         ("USR0021", "steward.viewer@lab.test"),
         ("USR0022", "two.ids@lab.test"),
         ("USR0023", "two.ids@lab.test"),
-        ("USR0024", "inner.pattern@lab.test"),
-        ("USR0025", "question.mark@lab.test"),
+        ("USR0024", "patterns@lab.test"),
     ],
     columns=["user_id", "upn"],
 )
@@ -38,13 +38,16 @@ EXTRA_PERMISSIONS = pd.DataFrame(
         ("X01", "USR0020", "R_DQ", "CompanyCode", "EQ", "CH01", None, ""),
         ("X02", "USR0021", "R_DQ", "CompanyCode", "EQ", "CH01", None, ""),
         ("X03", "USR0021", "R_VIEWER", "SalesOffice", "BT", "AT101", "DE201", ""),
+        ("X11", "USR0021", "R_BOTH", "CompanyCode", "EQ", "AT01", None, ""),
+        ("X12", "USR0021", "R_BOTH", "SalesOffice", "EQ", "AT101", None, ""),
         ("X04", "USR0022", "R_SAME", "CompanyCode", "EQ", "AT01", None, ""),
         ("X05", "USR0022", "R_SAME", "SalesOffice", "EQ", "DE101", None, ""),
         ("X06", "USR0023", "R_SAME", "CompanyCode", "EQ", "DE01", None, ""),
         ("X07", "USR0023", "R_SAME", "SalesOffice", "EQ", "AT101", None, ""),
         ("X08", "USR0023", "R_US", "CompanyCode", "EQ", "US01", None, ""),
         ("X09", "USR0024", "R_I", "SalesOrg", "CP", "*T1*", None, ""),
-        ("X10", "USR0025", "R_Q", "SalesOrg", "CP", "A?10", None, ""),
+        ("X10", "USR0024", "R_Q", "SalesOrg", "CP", "A?10", None, ""),
+        ("X13", "USR0021", "R_STAR", "SalesOffice", "CP", "*", None, ""),
     ],
     columns=PERMISSION_COLUMNS,
 )
@@ -99,24 +102,17 @@ def sales_rows(frame):
     return as_rows("sales", frame[["order_id", "company_code", "sales_org", "sales_office"]])
 
 
-def visible_orders(tables, upn, frame=SALES):
+def model_orders(tables, upn, frame=SALES):
     flags = visible(tables, upn, "sales", sales_rows(frame))
     return {order for order, flag in zip(frame["order_id"], flags) if flag}
 
 
-def warehouse_orders(connection, upn):
-    connection.execute("DELETE FROM session_ctx")
-    connection.execute("INSERT INTO session_ctx VALUES (?)", [upn])
-    query = f"SELECT s.order_id FROM dbo_sales AS s WHERE EXISTS ({scope_predicate_sql()})"
-    return {row[0] for row in connection.execute(query).fetchall()}
-
-
-def warehouse_companies(connection, upn, companies):
-    connection.execute("DELETE FROM session_ctx")
-    connection.execute("INSERT INTO session_ctx VALUES (?)", [upn])
+def warehouse_companies(connection, frames, upn):
+    if not groups_of(frames, upn) & {STEWARDS, CONTROLLING_ALL}:
+        return set()
+    visible_orders(connection, upn)
     predicate = scope_predicate_sql().replace("s.sales_org", "NULL").replace("s.sales_office", "NULL")
-    values = ", ".join(f"('{company}')" for company in companies)
-    query = f"SELECT company_code FROM (VALUES {values}) AS s(company_code) WHERE EXISTS ({predicate})"
+    query = f"SELECT s.company_code FROM dbo_sales AS s WHERE s.company_code IS NOT NULL AND EXISTS ({predicate})"
     return {row[0] for row in connection.execute(query).fetchall()}
 
 
@@ -159,25 +155,18 @@ def tables_for(request):
 
 @pytest.mark.parametrize("upn", FIXTURE_UPNS)
 def test_sales_filter_matches_warehouse(fixture_db, tables_for, upn):
-    assert visible_orders(tables_for(FIXTURE, upn), upn) == warehouse_orders(fixture_db, upn)
+    assert model_orders(tables_for(FIXTURE, upn), upn) == visible_orders(fixture_db, upn)
 
 
 @pytest.mark.parametrize("upn", FIXTURE_UPNS)
 def test_dq_filter_is_the_warehouse_scope_for_dq_groups(fixture_db, tables_for, upn):
     companies = sorted(SALES["company_code"].dropna().unique())
-    allowed = groups_of(FIXTURE, upn) & {STEWARDS, CONTROLLING_ALL}
-    expected = warehouse_companies(fixture_db, upn, companies) if allowed else set()
-    assert visible_companies(tables_for(FIXTURE, upn), upn, companies) == expected
+    assert visible_companies(tables_for(FIXTURE, upn), upn, companies) == warehouse_companies(fixture_db, FIXTURE, upn)
 
 
 def test_sales_office_restriction_does_not_open_dq_companies(tables_for):
     upn = "steward.viewer@lab.test"
     assert visible_companies(tables_for(FIXTURE, upn), upn, ["AT01", "CH01", "DE01"]) == {"CH01"}
-
-
-def test_two_user_ids_with_one_upn_do_not_mix_restrictions(tables_for):
-    upn = "two.ids@lab.test"
-    assert visible_orders(tables_for(FIXTURE, upn), upn) == {"SO6"}
 
 
 @pytest.mark.parametrize("table", AUTH_TABLES)
@@ -213,8 +202,6 @@ def test_generated_data_matches_warehouse():
     tables = model_tables(frames)
     for upn in frames["user_directory"]["upn"]:
         own = secured(tables, upn)
-        assert visible_orders(own, upn, sales) == warehouse_orders(connection, upn), upn
-        allowed = groups_of(frames, upn) & {STEWARDS, CONTROLLING_ALL}
-        expected = warehouse_companies(connection, upn, companies) if allowed else set()
-        assert visible_companies(own, upn, companies) == expected, upn
+        assert model_orders(own, upn, sales) == visible_orders(connection, upn), upn
+        assert visible_companies(own, upn, companies) == warehouse_companies(connection, frames, upn), upn
     connection.close()

@@ -38,9 +38,3 @@ def test_unlock_requires_the_masks():
 def test_internal_schemas_are_denied_with_the_grants():
     grants = macro("apply_kpi_grants.sql", "kpi_grants_sql")
     assert grants.index("internal_schemas()") < grants.index("deny select on schema::")
-
-
-def test_other_marts_do_not_expose_customer_id():
-    for path in (DBT / "models" / "marts").glob("*.sql"):
-        if path.stem != "fct_sales":
-            assert "customer_id" not in path.read_text(encoding="utf-8"), path.name

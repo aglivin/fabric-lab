@@ -25,7 +25,7 @@ run "unknown_operator_is_rejected" {
   expect_failures = [var.permissions]
 }
 
-run "plus_is_literal" {
+run "only_the_star_is_a_wildcard" {
   command = plan
 
   module {
@@ -35,30 +35,12 @@ run "plus_is_literal" {
   variables {
     permissions = [
       { "Permission-ID" = "P1", "User-ID" = "U1", "Restriction" = "R_TEST", "Criterion" = "SalesOrg", "Operator" = "CP", "First Value" = "A+*", "Second Values" = "" },
+      { "Permission-ID" = "P2", "User-ID" = "U1", "Restriction" = "R_TEST", "Criterion" = "SalesOrg", "Operator" = "CP", "First Value" = "*[1]", "Second Values" = "" },
     ]
   }
 
   assert {
-    condition     = endswith(output.roles["GovRTest"].rows["/Tables/dbo/sales"], "WHERE (sales_org IN ('A+10'))")
-    error_message = "CP must treat + as a literal character, as novademo_lib.scope does."
-  }
-}
-
-run "brackets_are_literal" {
-  command = plan
-
-  module {
-    source = "../../infra/governance/modules/onelake_roles"
-  }
-
-  variables {
-    permissions = [
-      { "Permission-ID" = "P1", "User-ID" = "U1", "Restriction" = "R_TEST", "Criterion" = "SalesOrg", "Operator" = "CP", "First Value" = "*[1]", "Second Values" = "" },
-    ]
-  }
-
-  assert {
-    condition     = endswith(output.roles["GovRTest"].rows["/Tables/dbo/sales"], "WHERE (sales_org IN ('A[1]'))")
-    error_message = "CP must treat brackets as literal characters."
+    condition     = endswith(output.roles["GovRTest"].rows["/Tables/dbo/sales"], "WHERE (sales_org IN ('A+10') OR sales_org IN ('A[1]'))")
+    error_message = "CP must treat + and brackets as literal characters, as novademo_lib.scope does."
   }
 }
