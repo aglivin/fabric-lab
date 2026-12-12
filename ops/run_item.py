@@ -62,7 +62,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("kind", choices=sorted(JOB_TYPES))
     parser.add_argument("name")
-    parser.add_argument("--workspace", default="ws-novademo-dev")
+    parser.add_argument("--workspace", default="ws-fabriclab-dev")
     args = parser.parse_args()
     session = build_session()
     workspace_id = find_workspace(session, args.workspace)

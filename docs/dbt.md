@@ -1,6 +1,6 @@
 # dbt on the Warehouse
 
-dbt Core project `novademo` builds the governed marts in the Warehouse `wh_gold` from the lakehouse `lh_gold`. Setup background: [dbt tutorial for Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/tutorial-setup-dbt). Full operating notes (variables, authentication modes, package quirks, Fabric dbt job item): [`dbt/README.md`](../dbt/README.md).
+dbt Core project `fabriclab` builds the governed marts in the Warehouse `wh_gold` from the lakehouse `lh_gold`. Setup background: [dbt tutorial for Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/tutorial-setup-dbt). Full operating notes (variables, authentication modes, package quirks, Fabric dbt job item): [`dbt/README.md`](../dbt/README.md).
 
 ## Layout
 
@@ -42,9 +42,9 @@ Materialization and schema per layer come from [`dbt/dbt_project.yml`](../dbt/db
 
 | Target | Workspace | Schema | Workspace id variable | Written by |
 |---|---|---|---|---|
-| `dev` | `ws-novademo-dev` | `DBT_SCHEMA` prefix (`dbt_dev`), `pr_<number>` in PR checks | `FABRIC_WS_DEV` | Developer (`CLI` login), PR unit-test job |
-| `test` | `ws-novademo-test` | `dbo` base, layer schemas as is | `FABRIC_WS_TEST` | Job `test` after a push to `main` |
-| `prod` | `ws-novademo-prod` | `dbo` base, layer schemas as is | `FABRIC_WS_PROD` | Job `prod` after `test`, behind the environment approval |
+| `dev` | `ws-fabriclab-dev` | `DBT_SCHEMA` prefix (`dbt_dev`), `pr_<number>` in PR checks | `FABRIC_WS_DEV` | Developer (`CLI` login), PR unit-test job |
+| `test` | `ws-fabriclab-test` | `dbo` base, layer schemas as is | `FABRIC_WS_TEST` | Job `test` after a push to `main` |
+| `prod` | `ws-fabriclab-prod` | `dbo` base, layer schemas as is | `FABRIC_WS_PROD` | Job `prod` after `test`, behind the environment approval |
 
 All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI logs in with `azure/login` through OIDC and the `fabric-lab-cicd` app, so no secret is stored. Azure DevOps runs the same stages in [`pipelines/dbt.yml`](../pipelines/dbt.yml) with service connection `sc-fabric-lab-cicd`.
 
@@ -65,7 +65,7 @@ All targets use database `wh_gold`, `DBT_FABRIC_AUTH=CLI` and `retries: 3`. CI l
 
 - The vars `apply_security` and `apply_grants` (both `true` in `dbt_project.yml`) switch the hooks. The PR job sets both to `false`.
 - The hooks run only for `dbt run` and `dbt build`. `dbt test`, `dbt compile` and the unit-test job do not touch security.
-- A NULL value on a dimension that a user's restriction limits never matches, the same as in `03_rls.sql` and `novademo_lib.scope`. A table without that dimension passes `null` for it, so a user with a `SalesOffice` rule sees no rows of `dim_company`, `fct_dq_results` and `mart_dq_kpi`. `fct_sales.sales_org` and `sales_office` are `not_null`. [`tests/sql/test_dbt_scope.py`](../tests/sql/test_dbt_scope.py) renders `scope_function_sql()` and compares it with `03_rls.sql` on DuckDB.
+- A NULL value on a dimension that a user's restriction limits never matches, the same as in `03_rls.sql` and `fabriclab_lib.scope`. A table without that dimension passes `null` for it, so a user with a `SalesOffice` rule sees no rows of `dim_company`, `fct_dq_results` and `mart_dq_kpi`. `fct_sales.sales_org` and `sales_office` are `not_null`. [`tests/sql/test_dbt_scope.py`](../tests/sql/test_dbt_scope.py) renders `scope_function_sql()` and compares it with `03_rls.sql` on DuckDB.
 - The macro `scope_value_matches()` implements `EQ`, `BT` and `CP` once. The RLS function and the model `int_user_scope` both call it, so the unit tests check the rule the Warehouse enforces.
 - Preview without changes: `dbt run-operation print_scope_security` and `dbt run-operation print_kpi_grants`.
 - Between `on-run-start` and `on-run-end` the marts have no security policy, but `lock_readers()` denies the whole schema to the reader principals, so readers see no rows instead of all rows. Reports on the marts fail for the length of the build. A failed model does not keep the lock, because `on-run-end` still runs on the old tables. When `apply_scope_security()` (missing scoped table) or `apply_kpi_grants()` fails, the `DENY` stays until the next successful `dbt build`. The policy is not kept on during the build, because the schema-bound `security.fn_scope` blocks the rebuild of the `security` tables and the policy blocks the swap of the mart tables.

@@ -4,7 +4,7 @@ data "fabric_capacity" "trial" {
 
 resource "fabric_domain" "sales_quality" {
   display_name = "Sales & Quality"
-  description  = "Nova Demo sales and data quality"
+  description  = "Fabric Lab sales and data quality"
 }
 
 resource "fabric_domain_workspace_assignments" "sales_quality" {

@@ -554,11 +554,11 @@
    "y": 730,
    "w": 190,
    "h": 48,
-   "title": "dp-novademo",
+   "title": "dp-fabriclab",
    "subtitle": "deployment pipeline (compare)",
    "color": "#60a5fa",
    "href": "blob/main/infra/release/main.tf",
-   "tip": "dp-novademo — deployment pipeline (compare)"
+   "tip": "dp-fabriclab — deployment pipeline (compare)"
   },
   {
    "id": "ci_mir",

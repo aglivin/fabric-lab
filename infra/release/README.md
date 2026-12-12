@@ -1,10 +1,10 @@
 # infra/release
 
-Deployment pipeline `dp-novademo`, folders, tags, a shortcut, and the Git binding of the `dev` workspace. Apply order and sign-in: [`infra/README.md`](../README.md).
+Deployment pipeline `dp-fabriclab`, folders, tags, a shortcut, and the Git binding of the `dev` workspace. Apply order and sign-in: [`infra/README.md`](../README.md).
 
-## `dp-novademo` is a comparison tool
+## `dp-fabriclab` is a comparison tool
 
-The Development, Test and Production stages are bound to `ws-novademo-dev`, `ws-novademo-test` and `ws-novademo-prod`. Use the pipeline only to compare stages in the Fabric UI.
+The Development, Test and Production stages are bound to `ws-fabriclab-dev`, `ws-fabriclab-test` and `ws-fabriclab-prod`. Use the pipeline only to compare stages in the Fabric UI.
 
 Never use **Deploy** to Test or Production:
 

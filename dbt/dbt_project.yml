@@ -1,7 +1,7 @@
-name: novademo
+name: fabriclab
 version: 1.0.0
 config-version: 2
-profile: novademo
+profile: fabriclab
 require-dbt-version: [">=1.8.0", "<2.0.0"]
 
 model-paths: [models]
@@ -27,7 +27,7 @@ on-run-end:
   - "{{ unlock_readers() }}"
 
 models:
-  novademo:
+  fabriclab:
     +persist_docs:
       relation: false
       columns: false
@@ -51,6 +51,6 @@ models:
         enforced: true
 
 data_tests:
-  novademo:
+  fabriclab:
     +severity: error
     +store_failures: false

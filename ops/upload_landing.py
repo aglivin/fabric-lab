@@ -35,7 +35,7 @@ def upload_all(session, workspace, lakehouse, data_dir):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--workspace", default="ws-novademo-dev")
+    parser.add_argument("--workspace", default="ws-fabriclab-dev")
     parser.add_argument("--lakehouse", default="lh_bronze")
     parser.add_argument("--data-dir", default="data")
     args = parser.parse_args()

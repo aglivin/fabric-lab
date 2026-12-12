@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip("pyspark")
 chispa = pytest.importorskip("chispa")
 
-from novademo_lib.gold import dq_kpi, sales_agg
+from fabriclab_lib.gold import dq_kpi, sales_agg
 
 SALES_SCHEMA = (
     "order_id string, order_date date, company_code string, sales_org string, sales_office string, "

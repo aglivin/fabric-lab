@@ -63,7 +63,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: >
           uv run --with-requirements ops/requirements.txt
-          python ops/run_item.py notebook nb_90_tests --workspace ws-novademo-test
+          python ops/run_item.py notebook nb_90_tests --workspace ws-fabriclab-test
 
       - name: Publish JUnit
         if: ${{ !cancelled() }}

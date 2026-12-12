@@ -41,6 +41,6 @@ run "only_the_star_is_a_wildcard" {
 
   assert {
     condition     = endswith(output.roles["GovRTest"].rows["/Tables/dbo/sales"], "WHERE (sales_org IN ('A+10') OR sales_org IN ('A[1]'))")
-    error_message = "CP must treat + and brackets as literal characters, as novademo_lib.scope does."
+    error_message = "CP must treat + and brackets as literal characters, as fabriclab_lib.scope does."
   }
 }

@@ -22,9 +22,9 @@ def response(payload=None, headers=None):
 
 
 def test_landing_url():
-    url = upload_landing.landing_url("ws-novademo-dev", "lh_bronze", "sales.csv")
+    url = upload_landing.landing_url("ws-fabriclab-dev", "lh_bronze", "sales.csv")
     assert url == (
-        "https://onelake.dfs.fabric.microsoft.com/ws-novademo-dev/"
+        "https://onelake.dfs.fabric.microsoft.com/ws-fabriclab-dev/"
         "lh_bronze.Lakehouse/Files/landing/sales.csv"
     )
 

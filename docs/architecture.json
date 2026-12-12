@@ -22,7 +22,7 @@
     {
      "id": "l_fab",
      "kind": "blue",
-     "label": "Fabric workspaces ws-novademo-dev / test / prod (one capacity, domain Sales & Quality)",
+     "label": "Fabric workspaces ws-fabriclab-dev / test / prod (one capacity, domain Sales & Quality)",
      "link": "https://github.com/aglivin/fabric-lab/tree/main/workspace",
      "rows": [
       [
@@ -369,7 +369,7 @@
     },
     {
      "id": "c_dp",
-     "label": "dp-novademo\ndeployment pipeline\ndev, test, prod",
+     "label": "dp-fabriclab\ndeployment pipeline\ndev, test, prod",
      "kind": "ci",
      "w": 160,
      "h": 64,

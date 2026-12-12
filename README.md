@@ -66,7 +66,7 @@ Open an image to see it full size; boxes link to the code, dots show the data fl
 | OneLake security (RLS + CLS roles) | roles on `lh_gold` | [`infra/governance`](infra/governance), [`workspace/nb_05_security_sync.Notebook`](workspace/nb_05_security_sync.Notebook) |
 | Domain, tags, folders | `Sales & Quality`, `certified-source`, `pii`, `synthetic` | [`infra/fabric/domain.tf`](infra/fabric/domain.tf), [`infra/release/main.tf`](infra/release/main.tf) |
 | Git integration | dev workspace (GitHub), ado workspace (Azure Repos) | [`infra/release/main.tf`](infra/release/main.tf), [`infra/devops/fabric_git.tf`](infra/devops/fabric_git.tf) |
-| Deployment pipeline | `dp-novademo` (Development, Test, Production) | [`infra/release/main.tf`](infra/release/main.tf) |
+| Deployment pipeline | `dp-fabriclab` (Development, Test, Production) | [`infra/release/main.tf`](infra/release/main.tf) |
 | Workspace identity and connections | `conn-open-meteo-anon`, ADLS and SQL connections | [`infra/fabric/workspaces.tf`](infra/fabric/workspaces.tf), [`infra/azure/fabric_links.tf`](infra/azure/fabric_links.tf) |
 | Admin and Scanner API | workspace inventory | [`ops/scan.py`](ops/scan.py), [`ops/monitoring.md`](ops/monitoring.md) |
 
@@ -125,7 +125,7 @@ The deploy workflow does the same from `main`. Full runbook: [`docs/runbook.md`]
 │   ├── kql/              KQL tables, update policy, materialized views
 │   └── airflow/          extra Airflow DAG
 ├── dbt/                  dbt project on wh_gold (staging, security, intermediate, marts)
-├── lib/                  novademo_lib: silver, gold and scope logic as a tested Python package
+├── lib/                  fabriclab_lib: silver, gold and scope logic as a tested Python package
 ├── deploy/               deploy.py (fabric-cicd) and parameter.yml (ids per environment)
 ├── infra/
 │   ├── bootstrap/        Entra apps, CI/CD service principal, groups, users

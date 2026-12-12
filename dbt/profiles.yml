@@ -1,10 +1,10 @@
-novademo:
+fabriclab:
   target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
     dev:
       type: fabric
       workspace_id: "{{ env_var('FABRIC_WS_DEV', '') }}"
-      workspace_name: ws-novademo-dev
+      workspace_name: ws-fabriclab-dev
       host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
       database: wh_gold
       schema: "{{ env_var('DBT_SCHEMA', 'dbt_dev') }}"
@@ -16,7 +16,7 @@ novademo:
     test:
       type: fabric
       workspace_id: "{{ env_var('FABRIC_WS_TEST', '') }}"
-      workspace_name: ws-novademo-test
+      workspace_name: ws-fabriclab-test
       host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
       database: wh_gold
       schema: dbo
@@ -28,7 +28,7 @@ novademo:
     prod:
       type: fabric
       workspace_id: "{{ env_var('FABRIC_WS_PROD', '') }}"
-      workspace_name: ws-novademo-prod
+      workspace_name: ws-fabriclab-prod
       host: "{{ env_var('DBT_FABRIC_HOST', '') }}"
       database: wh_gold
       schema: dbo

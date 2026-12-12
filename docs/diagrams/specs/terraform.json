@@ -179,7 +179,7 @@
    "w": 180,
    "h": 48,
    "title": "Deployment pipeline",
-   "subtitle": "dp-novademo · 3 stages",
+   "subtitle": "dp-fabriclab · 3 stages",
    "color": "tf",
    "href": "blob/main/infra/release/main.tf"
   },
