@@ -153,6 +153,6 @@ def test_governance_my_access_page_shows_current_user_and_row_count():
 
 
 def test_dq_rates_are_blank_without_checks():
-    text = (ROOT / "workspace/sm_sales.SemanticModel/definition/tables/dq_kpi.tmdl").read_text()
+    text = (Path(__file__).resolve().parents[2] / "workspace/sm_sales.SemanticModel/definition/tables/dq_kpi.tmdl").read_text()
     assert "measure PassRate = IF ( NOT ISBLANK ( [RecordsChecked] ), 1 - DIVIDE ( [RecordsFailed], [RecordsChecked] ) )" in text
     assert "measure FailureRate = DIVIDE ( [RecordsFailed], [RecordsChecked] )" in text
