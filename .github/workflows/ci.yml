@@ -14,20 +14,31 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - run: uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q
+      - run: uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with jsonschema --with requests pytest -q
 
   terraform:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        stack: [infra/bootstrap, infra/fabric]
+        stack:
+          - infra/azure
+          - infra/bootstrap
+          - infra/devops
+          - infra/fabric
+          - infra/governance
+          - infra/release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.4
       - run: terraform fmt -check -recursive
         working-directory: ${{ matrix.stack }}
       - run: terraform init -backend=false -input=false
@@ -35,6 +46,7 @@ jobs:
       - run: terraform validate
         working-directory: ${{ matrix.stack }}
       - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
       - run: tflint --init && tflint
         working-directory: ${{ matrix.stack }}
-        continue-on-error: true

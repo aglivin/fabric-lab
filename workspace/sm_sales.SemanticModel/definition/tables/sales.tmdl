@@ -21,13 +21,16 @@ table sales
 		formatString: 0.0%
 
 	measure CanSeeCostOfSales = ```
-				VAR CurrentUserId =
-				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
 				RETURN
 				    NOT ISEMPTY (
 				        FILTER (
 				            ALL ( TR_AUTH_PERMISSIONS ),
-				            TR_AUTH_PERMISSIONS[User-ID] = CurrentUserId
+				            TR_AUTH_PERMISSIONS[User-ID] IN CurrentUserIds
 				                && TR_AUTH_PERMISSIONS[Criterion] = "KPI"
 				                && TR_AUTH_PERMISSIONS[First Value] = "COST_OF_SALES"
 				        )
@@ -36,13 +39,16 @@ table sales
 		isHidden
 
 	measure CanSeeMaterialMargin = ```
-				VAR CurrentUserId =
-				    LOOKUPVALUE ( user_directory[user_id], user_directory[upn], USERPRINCIPALNAME () )
+				VAR CurrentUserIds =
+				    SELECTCOLUMNS (
+				        FILTER ( ALL ( user_directory ), user_directory[upn] = USERPRINCIPALNAME () && NOT ISBLANK ( user_directory[user_id] ) ),
+				        "UserId", user_directory[user_id]
+				    )
 				RETURN
 				    NOT ISEMPTY (
 				        FILTER (
 				            ALL ( TR_AUTH_PERMISSIONS ),
-				            TR_AUTH_PERMISSIONS[User-ID] = CurrentUserId
+				            TR_AUTH_PERMISSIONS[User-ID] IN CurrentUserIds
 				                && TR_AUTH_PERMISSIONS[Criterion] = "KPI"
 				                && TR_AUTH_PERMISSIONS[First Value] = "MATERIAL_MARGIN"
 				        )

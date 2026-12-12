@@ -44,8 +44,15 @@ The scope rules come from the auth tables. dbt applies them in two hooks:
   - `GRANT`/`DENY SELECT` on each model with `meta.fact_view`, from `TR_AUTH_PERMISSIONS_FACT_VIEW`.
   - `DENY SELECT (column)` on every column with `meta.kpi` when not every group member has
     that KPI (`int_group_denied_kpis`).
-- `on-run-end`: `unlock_readers()` checks that the policy exists and is enabled, then revokes the
-  schema `DENY`s. When the policy is missing, it fails and readers stay denied.
+  - `DENY SELECT ON SCHEMA` on `staging`, `intermediate` and `security` for every group. They hold
+    the auth tables and unmasked rows. The schema-bound policy still reads `security` for readers.
+- `on-run-end`: `unlock_readers()` checks that the policy exists and is enabled and that every
+  column with `meta.mask` is masked, then revokes the schema `DENY`s. When a check fails, readers
+  stay denied.
+
+The post-hook `apply_column_masks()` on `fct_sales` adds the dynamic data mask from `meta.mask`
+(`customer_id`, same function as `workspace/warehouse/04_ddm.sql`) after each build. `UNMASK` is a
+database grant in `04_ddm.sql`, so it also covers the mart.
 
 The hooks run only for `dbt run` and `dbt build`, and only when the vars `apply_security` and
 `apply_grants` are true. `dbt test`, `dbt compile` and the CI unit-test job do not touch security.
@@ -92,7 +99,8 @@ Singular tests reconcile the dbt marts with the Spark outputs (`sales_agg`, `dq_
 margin = net sales - cost of sales, and check the scope matrix.
 
 One relationship test is `warn`: 5 permission rows point to a user that is missing from
-`user_directory`. RLS ignores these rows.
+`user_directory` (`USR0040`, `PRM00154` to `PRM00158`). `datagen` leaves the last user out of the
+directory on purpose as the unmapped persona. RLS ignores these rows.
 
 Package compatibility on `dbt-fabric` 1.12:
 
@@ -131,9 +139,9 @@ export AZURE_CONFIG_DIR=$HOME/.azure-fabric-lab
 az login --tenant <tenant-id>
 export DBT_PROFILES_DIR=$PWD
 cd dbt
-uv run --with "dbt-fabric>=1.12,<2" dbt deps
-uv run --with "dbt-fabric>=1.12,<2" dbt build
-uv run --with "dbt-fabric>=1.12,<2" dbt docs generate && uv run --with "dbt-fabric>=1.12,<2" dbt docs serve
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt deps
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt build
+uv run --with-requirements ../pipelines/requirements-dbt.txt dbt docs generate && uv run --with-requirements ../pipelines/requirements-dbt.txt dbt docs serve
 ```
 
 On macOS `mssql-python` needs OpenSSL 3 on the library path:

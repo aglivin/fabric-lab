@@ -172,3 +172,40 @@ run "fact_view_viewers_skip_existing_assignments" {
     error_message = "Only usergroups without an infra/fabric assignment get a Viewer role."
   }
 }
+
+run "customer_id_only_for_controlling" {
+  command = plan
+
+  module {
+    source = "../../infra/governance"
+  }
+
+  expect_failures = [check.onelake_role_combination]
+
+  assert {
+    condition = [
+      for name, role in module.onelake_roles.roles : name if contains(role.columns["/Tables/dbo/sales"], "customer_id")
+    ] == ["GovRControllingAll"]
+    error_message = "Only the controlling role may read customer_id."
+  }
+}
+
+run "dev_state_keeps_its_addresses" {
+  command = plan
+
+  module {
+    source = "../../infra/governance"
+  }
+
+  expect_failures = [check.onelake_role_combination]
+
+  assert {
+    condition     = output.stage == "dev" && length(azuread_group.restriction) == 5 && length(azuread_group_member.restriction) > 0
+    error_message = "The default Terraform workspace must stay the dev stage and own the gov- groups."
+  }
+
+  assert {
+    condition     = length(data.azuread_group.restriction) == 0
+    error_message = "The dev stage must not look up the groups that it creates."
+  }
+}

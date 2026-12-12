@@ -41,7 +41,7 @@ Example, user `USR0002` in `R_SALES_AT`:
 |---|---|---|---|---|
 | `EQ` | equal | `= [First Value]` | `=` | `col = 'v'` |
 | `BT` | between, inclusive | `BETWEEN [First Value] AND [Second Values]` | `>=` and `<=` | `col IN (...)`: known values between both bounds |
-| `CP` | pattern, `*` = any | `LIKE REPLACE([First Value], '*', '%')` | prefix match with `LEFT` (trailing `*` only) | `col IN (...)`: known values that match |
+| `CP` | pattern, `*` = any | `LIKE REPLACE([First Value], '*', '%')` | `SEARCH` with `*` as wildcard, anchored at both ends | `col IN (...)`: known values that match |
 
 **Live finding.** The OneLake security API rejects `>`, `>=`, `<`, `<=` on string columns, `LIKE` and a bare `FALSE` with `InvalidRLSPredicate` (checked with `dryRun=true`, December 2026), although the [row-level security syntax page](https://learn.microsoft.com/en-us/fabric/onelake/security/row-level-security-syntax) lists them. So `infra/governance/modules/onelake_roles` expands `BT` and `CP` against [`dimension_values.json`](../infra/governance/dimension_values.json). No match renders `(col IS NULL AND col IS NOT NULL)`. A pytest fails when `dimension_values.json` drifts from `data/sales.csv`. Trade-off: a new company code needs a new apply before a `BT` role sees it.
 
@@ -54,7 +54,7 @@ flowchart LR
     Q -->|DAX| SM["sm_sales<br/>role dynamic_scope"]
     Q -->|Spark, SQL endpoint| OL["lh_gold<br/>OneLake roles Scope*"]
     WH --> F1["sec.fn_scope<br/>USER_NAME() → user_directory<br/>→ TR_AUTH_PERMISSIONS"]
-    SM --> F2["USERPRINCIPALNAME()<br/>LOOKUPVALUE user_directory<br/>→ TR_AUTH_PERMISSIONS"]
+    SM --> F2["USERPRINCIPALNAME()<br/>→ user_directory<br/>→ TR_AUTH_PERMISSIONS"]
     OL --> F3["nb_05_security_sync<br/>one role per user"]
     F1 --> R["Rows in scope"]
     F2 --> R
@@ -69,8 +69,9 @@ flowchart LR
 |---|---|---|
 | Warehouse RLS | [`workspace/warehouse/03_rls.sql`](../workspace/warehouse/03_rls.sql) | Inline TVF `sec.fn_scope(company_code, sales_org, sales_office)` matches `LOWER(USER_NAME())` to `sec.user_directory`, then evaluates `EQ`/`BT`/`CP`. Security policy `sec.scope_policy` filters `dbo.sales`, `dbo.sales_agg` (three dimensions) and `dbo.dq_result`, `dbo.dq_kpi` (company code only) |
 | Warehouse CLS | [`workspace/warehouse/gen_grants.py`](../workspace/warehouse/gen_grants.py) → [`05_cls_factview_generated.sql`](../workspace/warehouse/05_cls_factview_generated.sql) | Per Usergroup: `DENY SELECT` on a KPI column when not every member has that KPI row. Applies to `sales`, `sales_agg`, `V_SALES`, `V_SALES_AGG`. FactView rows become view `GRANT`s |
-| Warehouse DDM | [`workspace/warehouse/04_ddm.sql`](../workspace/warehouse/04_ddm.sql) | `customer_id` masked with `partial(1, "XXXX", 2)`; `UNMASK` for `g-controlling-all` and `g-dq-stewards` |
-| Semantic model RLS | [`roles/dynamic_scope.tmdl`](../workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl) | DAX filter on `sales` with `USERPRINCIPALNAME()`, the auth tables are model tables. Needed because the model is Direct Lake on OneLake, which does not apply SQL endpoint RLS |
+| Warehouse DDM | [`workspace/warehouse/04_ddm.sql`](../workspace/warehouse/04_ddm.sql) | `customer_id` masked with `partial(1, "XXXX", 2)`; `UNMASK` for `g-controlling-all` and `g-dq-stewards`. The dbt mart `fct_sales` gets the same mask in a post-hook. OneLake roles have no masking, so only `R_CONTROLLING_ALL` reads `customer_id` there |
+| Auth tables | `05_cls_factview_generated.sql`, dbt `apply_kpi_grants` | `DENY SELECT ON SCHEMA::sec` for every Usergroup. The policy is schema-bound, so it [reads the auth tables without permission checks](https://learn.microsoft.com/en-us/fabric/data-warehouse/row-level-security). In `wh_gold` only: the tables in `lh_gold` need OneLake security |
+| Semantic model RLS | [`roles/dynamic_scope.tmdl`](../workspace/sm_sales.SemanticModel/definition/roles/dynamic_scope.tmdl) | DAX filters with `USERPRINCIPALNAME()`. `sales` uses all three dimensions. `dq_kpi` needs `g-dq-stewards` and the company scope of the warehouse, or `g-controlling-all`. The auth tables are model tables; the role shows each user only the own rows. Needed because the model is Direct Lake on OneLake, which does not apply SQL endpoint RLS |
 | OneLake roles (per user) | [`nb_05_security_sync`](../workspace/nb_05_security_sync.Notebook) | Reads the tables from `lh_gold`, builds one role `Scope<User-ID>` per user (RLS + CLS) and `ScopeControllingAll`, then PUTs the full list to `dataAccessRoles`. `dry_run = True` by default |
 | dbt | [`dbt/models/security`](../dbt/models/security), `dbt/macros/governance` | Security models and a grants macro on `wh_gold` |
 

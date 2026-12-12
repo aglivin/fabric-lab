@@ -1,3 +1,5 @@
+{{ config(post_hook={"sql": "{{ apply_column_masks() }}", "transaction": false}) }}
+
 select
     order_id,
     order_date,

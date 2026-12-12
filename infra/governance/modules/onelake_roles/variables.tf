@@ -1,6 +1,11 @@
 variable "permissions" {
   description = "Rows of TR_AUTH_PERMISSIONS as returned by csvdecode."
   type        = list(map(string))
+
+  validation {
+    condition     = alltrue([for row in var.permissions : contains(["EQ", "BT", "CP"], row["Operator"])])
+    error_message = "Unknown Operator in: ${join(", ", [for row in var.permissions : "${row["Permission-ID"]} (${row["Operator"]})" if !contains(["EQ", "BT", "CP"], row["Operator"])])}. Use EQ, BT or CP."
+  }
 }
 
 variable "user_object_ids" {
@@ -28,12 +33,26 @@ variable "schema_name" {
 }
 
 variable "base_columns" {
-  description = "Columns every role may read, per table."
+  description = "Columns without a KPI condition, per table. Columns in masked_columns stay hidden except for unmasked_restrictions."
   type        = map(list(string))
   default = {
     sales     = ["order_id", "order_date", "company_code", "sales_org", "sales_office", "customer_id", "material_id", "quantity_kg", "net_sales_eur"]
     sales_agg = ["order_month", "company_code", "sales_org", "sales_office", "quantity_kg", "net_sales_eur"]
   }
+}
+
+variable "masked_columns" {
+  description = "Base columns hidden from every role outside unmasked_restrictions, per table."
+  type        = map(list(string))
+  default = {
+    sales = ["customer_id"]
+  }
+}
+
+variable "unmasked_restrictions" {
+  description = "Restrictions whose role may read masked_columns."
+  type        = list(string)
+  default     = ["R_CONTROLLING_ALL"]
 }
 
 variable "kpi_columns" {

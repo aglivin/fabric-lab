@@ -1,5 +1,10 @@
+output "stage" {
+  description = "Stage of the selected Terraform workspace."
+  value       = local.stage
+}
+
 output "restriction_group_ids" {
-  value = { for restriction, group in azuread_group.restriction : restriction => group.object_id }
+  value = local.restriction_group_ids
 }
 
 output "restriction_members" {

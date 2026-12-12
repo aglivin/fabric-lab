@@ -11,3 +11,4 @@ dbt/dbt_packages/
 *.tfvars
 .env.*
 **/*.parquet
+ops/out/

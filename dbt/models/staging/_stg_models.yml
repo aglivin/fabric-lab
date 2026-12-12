@@ -24,7 +24,7 @@ models:
         description: SAP sales office.
         data_tests: [not_null]
       - name: customer_id
-        description: Customer number. Masked by dynamic data masking in the phase 1 warehouse scripts.
+        description: Customer number. Not masked here; reader groups are denied on this schema.
       - name: material_id
         description: Material number.
       - name: quantity_kg

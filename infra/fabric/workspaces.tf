@@ -15,4 +15,8 @@ resource "fabric_workspace" "lab" {
   identity = {
     type = "SystemAssigned"
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }

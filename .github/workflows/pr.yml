@@ -33,11 +33,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - run: uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q ${{ matrix.suite }}
+      - run: uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with jsonschema --with requests pytest -q ${{ matrix.suite }}
 
   terraform:
     runs-on: ubuntu-latest
@@ -54,6 +56,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.4
       - run: terraform fmt -check -recursive
         working-directory: ${{ matrix.stack }}
       - run: terraform init -backend=false -input=false
@@ -66,14 +70,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
       - name: dbt parse
         run: |
           if [ ! -f dbt/dbt_project.yml ]; then
             echo "no dbt project"
             exit 0
           fi
-          uv run --with dbt-fabric dbt deps --project-dir dbt --profiles-dir dbt
-          uv run --with dbt-fabric dbt parse --project-dir dbt --profiles-dir dbt
+          uv run --with-requirements pipelines/requirements-dbt.txt dbt deps --project-dir dbt --profiles-dir dbt
+          uv run --with-requirements pipelines/requirements-dbt.txt dbt parse --project-dir dbt --profiles-dir dbt
 
   secret-scan:
     runs-on: ubuntu-latest

@@ -6,6 +6,7 @@ trigger:
     include:
       - dbt
       - pipelines/dbt.yml
+      - pipelines/requirements-dbt.txt
 
 pr:
   branches:
@@ -15,6 +16,7 @@ pr:
     include:
       - dbt
       - pipelines/dbt.yml
+      - pipelines/requirements-dbt.txt
 
 variables:
   - template: pool.yml
@@ -24,8 +26,8 @@ variables:
     value: $(Build.SourcesDirectory)/dbt
   - name: DBT_FABRIC_AUTH
     value: CLI
-  - name: dbtSpec
-    value: dbt-fabric>=1.12,<2
+  - name: DBT_REQUIREMENTS
+    value: $(Build.SourcesDirectory)/pipelines/requirements-dbt.txt
   - name: UV_PYTHON
     value: "3.12"
 
@@ -45,9 +47,9 @@ stages:
           - template: setup-tools.yml
           - bash: |
               set -euo pipefail
-              uv run --with "$(dbtSpec)" dbt deps
-              uv run --with "$(dbtSpec)" dbt parse --no-partial-parse
-              uv run --with "$(dbtSpec)" dbt ls --resource-type unit_test --output name
+              uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt deps
+              uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt parse --no-partial-parse
+              uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt ls --resource-type unit_test --output name
             workingDirectory: dbt
             displayName: dbt parse
 
@@ -61,8 +63,8 @@ stages:
         steps:
           - checkout: self
           - template: setup-tools.yml
-          - bash: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
-            displayName: Install driver dependencies
+            parameters:
+              sqlDriver: true
           - task: AzureCLI@2
             displayName: dbt unit tests
             inputs:
@@ -72,11 +74,11 @@ stages:
               workingDirectory: dbt
               inlineScript: |
                 set -euo pipefail
-                uv run --with "$(dbtSpec)" dbt deps
-                uv run --with "$(dbtSpec)" dbt run --empty --vars '{apply_security: false, apply_grants: false}'
+                uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt deps
+                uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt run --empty --vars '{apply_security: false, apply_grants: false}'
                 status=0
-                uv run --with "$(dbtSpec)" dbt test --select test_type:unit || status=$?
-                uv run --with "$(dbtSpec)" dbt run-operation drop_ci_schemas
+                uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt test --select test_type:unit || status=$?
+                uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt run-operation drop_ci_schemas
                 exit $status
 
   - ${{ each stage in split('test,prod', ',') }}:
@@ -97,8 +99,8 @@ stages:
                 steps:
                   - checkout: self
                   - template: setup-tools.yml
-                  - bash: sudo apt-get update -q && sudo apt-get install -y -q libltdl7 libkrb5-3 libgssapi-krb5-2
-                    displayName: Install driver dependencies
+                    parameters:
+                      sqlDriver: true
                   - task: AzureCLI@2
                     displayName: dbt build ${{ stage }}
                     inputs:
@@ -109,9 +111,9 @@ stages:
                       inlineScript: |
                         set -euo pipefail
                         export FABRIC_WS_${{ upper(stage) }}="$(FABRIC_WS_ID)"
-                        uv run --with "$(dbtSpec)" dbt deps
-                        uv run --with "$(dbtSpec)" dbt build
-                        uv run --with "$(dbtSpec)" dbt docs generate
+                        uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt deps
+                        uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt build
+                        uv run --with-requirements "$(DBT_REQUIREMENTS)" dbt docs generate
                   - task: PublishPipelineArtifact@1
                     condition: succeededOrFailed()
                     inputs:

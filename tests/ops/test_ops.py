@@ -1,3 +1,4 @@
+import re
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -184,7 +185,7 @@ def test_run_pipeline_gives_up_after_three_busy_attempts(monkeypatch):
     monkeypatch.setattr(seed_env.run_item, "find_item", lambda *args: "item")
     monkeypatch.setattr(seed_env.run_item, "start_job", lambda *args: "loc")
     monkeypatch.setattr(
-        seed_env.run_item, "wait_for_job", lambda *args, **kwargs: {"status": "Failed", "failureReason": "430"}
+        seed_env.run_item, "wait_for_job", lambda *args, **kwargs: {"status": "Failed", "failureReason": "HTTP 430"}
     )
     with pytest.raises(RuntimeError):
         seed_env.run_pipeline_with_retry(MagicMock(), "ws", "pl_daily", sleep=lambda _: None)
@@ -402,3 +403,222 @@ def test_load_warehouse_keeps_old_hash_when_a_pipeline_step_was_tolerated(monkey
     write_csvs(tmp_path, sales="new")
     assert seed_env.load_warehouse(MagicMock(), reload_ok(calls, complete=False), tmp_path, tmp_path) is True
     assert calls == ["reload", "sql"]
+
+
+SPARK_BUSY_MESSAGE = (
+    "[TooManyRequestsForCapacity] HTTP Response code 430: This Spark job can't be run because you have hit "
+    "a Spark compute or API rate limit."
+)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        SPARK_BUSY_MESSAGE,
+        "TooManyRequestsForCapacity",
+        "HTTP 430",
+        "Status code: 430",
+        {"errorCode": "430", "message": "busy"},
+        {"statusCode": 430},
+    ],
+)
+def test_is_spark_busy_reads_the_status_code(reason):
+    import seed_env
+
+    assert seed_env.is_spark_busy(reason)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "order 430 has no customer",
+        "Read 4300 rows, wrote 430 rows",
+        "Activity 8f430c1a-0430-4430-9430-430430430430 failed",
+        "HTTP 4301",
+        {"errorCode": "2430", "message": "loaded 430 files"},
+        None,
+    ],
+)
+def test_is_spark_busy_ignores_430_in_other_text(reason):
+    import seed_env
+
+    assert not seed_env.is_spark_busy(reason)
+
+
+MISSING_GOLD = (
+    "Driver Error: Base table or view not found; DDBC Error: "
+    "[Microsoft][SQL Server]Invalid object name 'lh_gold.dbo.sales'."
+)
+
+
+def test_gold_row_count_is_zero_on_a_fresh_warehouse():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = RuntimeError(MISSING_GOLD)
+    assert seed_env.gold_row_count(connection) == 0
+
+
+def test_gold_row_count_is_zero_for_an_empty_table():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.fetchone.return_value = (0,)
+    assert seed_env.gold_row_count(connection) == 0
+
+
+@pytest.mark.parametrize("message", ["Login timeout expired", "The SELECT permission was denied on the object 'sales'", "Communication link failure"])
+def test_gold_row_count_raises_every_other_error(message):
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.execute.side_effect = RuntimeError(message)
+    with pytest.raises(RuntimeError, match=message[:12]):
+        seed_env.gold_row_count(connection)
+
+
+def test_gold_row_count_raises_when_the_fetch_fails():
+    import seed_env
+
+    connection = MagicMock()
+    connection.cursor.return_value.fetchone.side_effect = RuntimeError("Communication link failure")
+    with pytest.raises(RuntimeError):
+        seed_env.gold_row_count(connection)
+
+
+SQLDB_PROJECT = Path(__file__).resolve().parents[2] / "workspace" / "sqldb_app.SQLDatabase"
+ACCESS_REQUEST_ROWS = [
+    ("request_id", "int", 4, 10, 0, False),
+    ("upn", "nvarchar", 512, 0, 0, False),
+    ("user_group", "nvarchar", 256, 0, 0, False),
+    ("requested_at", "datetime2", 6, 19, 0, False),
+    ("status", "nvarchar", 32, 0, 0, False),
+    ("approver_upn", "nvarchar", 512, 0, 0, True),
+]
+AUDIT_LOG_ROWS = [
+    ("audit_id", "bigint", 8, 19, 0, False),
+    ("request_id", "int", 4, 10, 0, False),
+    ("action", "nvarchar", 64, 0, 0, False),
+    ("actor_upn", "nvarchar", 512, 0, 0, False),
+    ("old_status", "nvarchar", 32, 0, 0, True),
+    ("new_status", "nvarchar", 32, 0, 0, True),
+    ("logged_at", "datetime2", 6, 19, 0, False),
+]
+VIEW_ROWS = [
+    ("upn", "nvarchar", 512, 0, 0, False),
+    ("Usergroup", "nvarchar", 256, 0, 0, False),
+    ("requested_at", "datetime2", 6, 19, 0, False),
+    ("approver_upn", "nvarchar", 512, 0, 0, True),
+]
+
+
+class FakeSqlDatabase:
+    def __init__(self, objects):
+        self.objects = objects
+        self.ddl = []
+        self.result = []
+
+    def cursor(self):
+        return self
+
+    def execute(self, sql):
+        if sql.lstrip().upper().startswith("CREATE"):
+            self.ddl.append(sql)
+            return
+        name = re.search(r"N'([^']+)'", sql).group(1)
+        rows = self.objects.get(name)
+        self.result = [(1 if name in self.objects else None,)] if "sys.columns" not in sql else rows
+
+    def fetchone(self):
+        return self.result[0]
+
+    def fetchall(self):
+        return self.result
+
+
+def seeded_sqldb(**changes):
+    objects = {
+        "app": None,
+        "app.access_request": ACCESS_REQUEST_ROWS,
+        "app.audit_log": AUDIT_LOG_ROWS,
+        "app.v_approved_usergroups": VIEW_ROWS,
+    }
+    return FakeSqlDatabase({**objects, **{f"app.{name}": rows for name, rows in changes.items()}})
+
+
+def test_sqldb_seeded_from_the_same_files_has_no_drift():
+    import seed_env
+
+    database = seeded_sqldb()
+    assert seed_env.apply_sqldb_project(database, SQLDB_PROJECT) == []
+    assert database.ddl == []
+
+
+def test_sqldb_creates_all_objects_in_an_empty_database():
+    import seed_env
+
+    database = FakeSqlDatabase({})
+    created = seed_env.apply_sqldb_project(database, SQLDB_PROJECT)
+    assert created == ["app.sql", "access_request.sql", "audit_log.sql", "v_approved_usergroups.sql"]
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"access_request": ACCESS_REQUEST_ROWS[:-1]}, r"app\.access_request: column approver_upn is missing in the database"),
+        ({"access_request": ACCESS_REQUEST_ROWS + [("note", "int", 4, 10, 0, True)]}, r"app\.access_request: column note is not in the project"),
+        (
+            {"access_request": [ACCESS_REQUEST_ROWS[0], ("upn", "nvarchar", 256, 0, 0, False), *ACCESS_REQUEST_ROWS[2:]]},
+            r"app\.access_request: column upn is nvarchar\(128\) not null, the project has nvarchar\(256\) not null",
+        ),
+        (
+            {"audit_log": [*AUDIT_LOG_ROWS[:-1], ("logged_at", "datetime2", 6, 19, 0, True)]},
+            r"app\.audit_log: column logged_at is datetime2\(0\) null",
+        ),
+        ({"v_approved_usergroups": VIEW_ROWS[:-1]}, r"app\.v_approved_usergroups: column approver_upn is missing"),
+    ],
+)
+def test_sqldb_drift_fails_before_any_ddl(changes, message):
+    import seed_env
+
+    database = seeded_sqldb(**changes)
+    del database.objects["app"]
+    with pytest.raises(RuntimeError, match=message):
+        seed_env.apply_sqldb_project(database, SQLDB_PROJECT)
+    assert database.ddl == []
+
+
+def test_sqldb_drift_ignores_column_order_and_letter_case():
+    import seed_env
+
+    rows = [(name.upper(), *rest) for name, *rest in reversed(ACCESS_REQUEST_ROWS)]
+    assert seed_env.apply_sqldb_project(seeded_sqldb(access_request=rows), SQLDB_PROJECT) == []
+
+
+@pytest.mark.parametrize(
+    ("declared", "row"),
+    [
+        ("NVARCHAR(MAX)", ("nvarchar", -1, 0, 0)),
+        ("varchar (20)", ("varchar", 20, 0, 0)),
+        ("DECIMAL(18, 2)", ("decimal", 9, 18, 2)),
+        ("decimal(10)", ("decimal", 9, 10, 0)),
+        ("DATETIME2", ("datetime2", 8, 27, 7)),
+        ("[uniqueidentifier]", ("uniqueidentifier", 16, 0, 0)),
+        ("BIT", ("bit", 1, 1, 0)),
+        ("FLOAT(53)", ("float", 8, 53, 0)),
+        ("INTEGER", ("int", 4, 10, 0)),
+        ("DATE", ("date", 3, 10, 0)),
+    ],
+)
+def test_declared_and_catalog_types_are_compared_in_one_form(declared, row):
+    import sqldb_schema
+
+    columns = sqldb_schema.project_columns(f"CREATE TABLE app.t ([c] {declared} NOT NULL, CONSTRAINT [PK] PRIMARY KEY ([c]));")
+    assert columns == {"c": f"{sqldb_schema.catalog_type(*row)} not null"}
+
+
+def test_identity_and_inline_primary_key_columns_are_not_null():
+    import sqldb_schema
+
+    columns = sqldb_schema.project_columns("CREATE TABLE app.t (a INT IDENTITY(1, 1), b INT PRIMARY KEY, c INT, d INT NULL)")
+    assert columns == {"a": "int not null", "b": "int not null", "c": "int null", "d": "int null"}

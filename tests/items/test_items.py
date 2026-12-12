@@ -74,3 +74,14 @@ def test_all_notebooks_have_fabric_header():
     for folder in item_folders():
         if folder.suffix == ".Notebook":
             assert (folder / "notebook-content.py").read_text().startswith(NOTEBOOK_HEADER)
+
+
+def test_copy_job_reloads_one_file_into_its_table():
+    activity = json.loads((WORKSPACE / "cj_landing_copy.CopyJob" / "copyjob-content.json").read_text())["activities"][0]["properties"]
+    assert activity["source"]["storeSettings"]["wildcardFileName"] == "sales.csv"
+    assert activity["destination"]["writeBehavior"] == "Overwrite"
+    assert activity["destination"]["datasetSettings"]["table"] == "landing_sales"
+
+
+def test_scan_output_is_ignored_by_git():
+    assert "ops/out/" in (WORKSPACE.parent / ".gitignore").read_text().splitlines()

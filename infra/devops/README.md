@@ -92,7 +92,7 @@ Org `aglivin-fabric-lab` уже имеет 1 бесплатный Microsoft-host
 
 ## Ограничения
 
-- Fabric Git integration с `git_credentials.source = Automatic` работает только с identity user. Поэтому apply делает `andrei@`, не SP.
+- Fabric Git integration с `git_credentials.source = Automatic` работает только с identity user. Поэтому apply делает owner (`owner_upn`), не SP.
 - Commit из Fabric в `main` проходит только у owner (bypass policies). Остальные работают через branch.
 - Service connection name `sc-fabric-lab-cicd` записан и в Terraform, и в `pipelines/deploy.yml`. Менять в двух местах.
 

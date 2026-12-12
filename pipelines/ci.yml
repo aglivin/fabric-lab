@@ -20,7 +20,7 @@ jobs:
       - template: setup-tools.yml
       - bash: uv sync --frozen
         displayName: uv sync
-      - bash: JAVA_HOME=$(JAVA_HOME_17_X64) uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with requests pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml
+      - bash: JAVA_HOME=$(JAVA_HOME_17_X64) uv run --python 3.12 --with-requirements deploy/requirements.txt --with pyyaml --with "pyspark==3.5.*" --with chispa --with duckdb --with "pandas<3" --with jsonschema --with requests pytest -q --junitxml=$(Common.TestResultsDirectory)/pytest.xml
         displayName: pytest
       - task: PublishTestResults@2
         condition: succeededOrFailed()
@@ -44,7 +44,7 @@ jobs:
         displayName: terraform fmt
       - bash: |
           set -euo pipefail
-          for stack in bootstrap fabric devops; do
+          for stack in azure bootstrap devops fabric governance release; do
             terraform -chdir=infra/$stack init -backend=false -input=false
             terraform -chdir=infra/$stack validate
           done

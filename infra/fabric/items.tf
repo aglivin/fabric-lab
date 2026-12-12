@@ -17,6 +17,10 @@ resource "fabric_lakehouse" "lab" {
   configuration = {
     enable_schemas = true
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "fabric_warehouse" "wh_gold" {
@@ -24,6 +28,10 @@ resource "fabric_warehouse" "wh_gold" {
 
   display_name = "wh_gold"
   workspace_id = fabric_workspace.lab[each.key].id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "fabric_eventhouse" "eh_telemetry" {
@@ -31,6 +39,10 @@ resource "fabric_eventhouse" "eh_telemetry" {
 
   display_name = "eh_telemetry"
   workspace_id = fabric_workspace.lab[each.key].id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "fabric_kql_database" "kqldb_telemetry" {
@@ -42,6 +54,10 @@ resource "fabric_kql_database" "kqldb_telemetry" {
   configuration = {
     database_type = "ReadWrite"
     eventhouse_id = fabric_eventhouse.eh_telemetry[each.key].id
+  }
+
+  lifecycle {
+    prevent_destroy = true
   }
 }
 
@@ -99,4 +115,8 @@ resource "fabric_sql_database" "sqldb_app" {
 
   display_name = "sqldb_app"
   workspace_id = fabric_workspace.lab[each.key].id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }

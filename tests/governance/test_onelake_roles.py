@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -300,3 +301,40 @@ def test_apply_roles_defaults_to_dry_run(terraform_roles):
         "/workspaces/ws/items/lh/dataAccessRoles?dryRun=true"
     )
     assert json.loads(request.data)["value"] == terraform_roles
+
+
+def run_terraform(*args, stage=None):
+    environment = {key: value for key, value in os.environ.items() if key != "TF_WORKSPACE"}
+    if stage:
+        environment["TF_WORKSPACE"] = stage
+    return subprocess.run(
+        ["terraform", *args],
+        cwd=FIXTURE_DIR,
+        env=environment,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("stage", "directory"),
+    [(None, "tests"), ("test", "stage_tests"), ("prod", "stage_tests")],
+    ids=["dev", "test", "prod"],
+)
+def test_terraform_suite(stage, directory):
+    if shutil.which("terraform") is None:
+        pytest.skip("terraform is not installed")
+    init = run_terraform("init", "-backend=false", "-input=false", "-no-color", f"-test-directory={directory}")
+    assert init.returncode == 0, init.stderr
+    result = run_terraform("test", "-no-color", f"-test-directory={directory}", stage=stage)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_customer_id_reaches_only_controlling(terraform_roles, notebook_roles):
+    for roles, unrestricted in ((terraform_roles, "GovRControllingAll"), (notebook_roles, "ScopeControllingAll")):
+        for role in roles:
+            constraints = role["decisionRules"][0].get("constraints", {})
+            columns = {name for item in constraints.get("columns", []) for name in item["columnNames"]}
+            if role["name"] != unrestricted:
+                assert columns and "customer_id" not in columns, role["name"]

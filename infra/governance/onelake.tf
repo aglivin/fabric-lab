@@ -3,7 +3,7 @@ module "onelake_roles" {
 
   permissions                  = local.permissions
   user_object_ids              = local.user_object_ids
-  restriction_group_object_ids = { for restriction, group in azuread_group.restriction : restriction => group.object_id }
+  restriction_group_object_ids = local.restriction_group_ids
   dimension_values             = local.dimension_values
   tenant_id                    = var.tenant_id
 }

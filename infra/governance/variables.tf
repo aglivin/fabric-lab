@@ -15,11 +15,6 @@ variable "dimension_values_path" {
   default     = null
 }
 
-variable "stage" {
-  type    = string
-  default = "dev"
-}
-
 variable "lakehouse_name" {
   type    = string
   default = "lh_gold"
@@ -32,7 +27,11 @@ variable "manage_onelake_roles" {
 }
 
 variable "usergroups_with_workspace_role" {
-  description = "Usergroups that infra/fabric already assigns to the workspace; skipped here to avoid a duplicate assignment."
-  type        = list(string)
-  default     = ["g-controlling-all", "g-dq-stewards"]
+  description = "Usergroups that infra/fabric already assigns to the workspace of each stage; skipped here to avoid a duplicate assignment."
+  type        = map(list(string))
+  default = {
+    dev  = ["g-controlling-all", "g-dq-stewards"]
+    test = ["g-controlling-all"]
+    prod = ["g-controlling-all"]
+  }
 }

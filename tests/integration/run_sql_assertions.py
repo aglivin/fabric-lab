@@ -22,11 +22,14 @@ class Assertion:
 @dataclass
 class Result:
     name: str
-    columns: list[str] = field(default_factory=list)
-    rows: list[tuple] = field(default_factory=list)
+    result_sets: list[tuple[list[str], list[tuple]]] = field(default_factory=list)
     error: str | None = None
     skipped: bool = False
     seconds: float = 0.0
+
+    @property
+    def rows(self) -> list[tuple]:
+        return [row for _, rows in self.result_sets for row in rows]
 
     @property
     def passed(self) -> bool:
@@ -69,30 +72,32 @@ def connect(server: str, database: str, credential=None):
     )
 
 
-def last_result_set(cursor) -> tuple[list[str], list[tuple]]:
-    columns, rows = [], []
+def failing_result_sets(cursor) -> list[tuple[list[str], list[tuple]]]:
+    found = []
     while True:
         if cursor.description:
             columns = [column[0] for column in cursor.description]
             rows = [tuple(row) for row in cursor.fetchall()]
+            if rows:
+                found.append((columns, rows))
         if not cursor.nextset():
-            return columns, rows
+            return found
 
 
-def run_batches(cursor, batches: list[str]) -> tuple[list[str], list[tuple]]:
-    columns, rows = [], []
+def run_batches(cursor, batches: list[str]) -> list[tuple[list[str], list[tuple]]]:
+    found = []
     for batch in batches:
         cursor.execute(batch)
-        columns, rows = last_result_set(cursor)
-    return columns, rows
+        found += failing_result_sets(cursor)
+    return found
 
 
 def run_assertion(cursor, assertion: Assertion, clock=time.perf_counter) -> Result:
     started = clock()
     result = Result(assertion.name)
     try:
-        result.columns, result.rows = run_batches(cursor, assertion.batches)
-    except Exception as error:
+        result.result_sets = run_batches(cursor, assertion.batches)
+    except Exception as error:  # noqa: BLE001
         result.error = f"{type(error).__name__}: {error}"
     result.seconds = clock() - started
     return result
@@ -101,8 +106,10 @@ def run_assertion(cursor, assertion: Assertion, clock=time.perf_counter) -> Resu
 def describe_failure(result: Result) -> str:
     if result.error:
         return result.error
-    lines = [f"{len(result.rows)} unexpected row(s); columns: {', '.join(result.columns)}"]
-    lines += [" | ".join(str(value) for value in row) for row in result.rows[:MAX_REPORTED_ROWS]]
+    lines = []
+    for columns, rows in result.result_sets:
+        lines.append(f"{len(rows)} unexpected row(s); columns: {', '.join(columns)}")
+        lines += [" | ".join(str(value) for value in row) for row in rows[:MAX_REPORTED_ROWS]]
     return "\n".join(lines)
 
 

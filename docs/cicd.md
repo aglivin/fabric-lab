@@ -38,6 +38,7 @@ Rules:
 
 - One mechanism promotes to test and prod: `fabric-cicd`. Using the deployment pipeline UI in parallel creates drift between workspaces and git.
 - The deployment pipeline `dp-novademo` stays as a read-only comparison tool and as a documented alternative.
+- Never click **Deploy** to the Production stage of `dp-novademo`. It copies items without `deploy/parameter.yml` and without the seed order. Reason and recovery: [`infra/release/README.md`](../infra/release/README.md).
 - Git integration is never bound to test or prod workspaces. Those receive items only through `fabric-cicd`.
 
 ## 2. Branching strategy
@@ -84,7 +85,7 @@ Fabric can write content that does not pass our rules. Checks catch it before `m
 | Secret in the diff or history | gitleaks (action pinned by SHA) | secret-scan job |
 | A new `infra/*` stack or `tests/*` suite not run by PR checks | `tests/cicd/test_pr_validation.py` | pytest job |
 
-Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). The check above covers the other direction: folders in git without `.platform`.
+Orphan items in a workspace (items deleted from git but still in test or prod) are removed by `fabric-cicd` (`unpublish_all_orphan_items` in `deploy/deploy.py`). Only names that follow the lab pattern are removed: a prefix from `LAB_NAME_PREFIXES` plus lower-case letters, digits and `_` (`rpt_sales`). Items that users make under any other name stay. The pattern is reserved: an item that a user calls `rpt_finance` in test or prod is removed by the next deploy. The check above covers the other direction: folders in git without `.platform`.
 
 Merge conflicts on item definitions:
 
@@ -109,8 +110,19 @@ Required checks (branch protection on `main`): `pytest` (all matrix legs), `terr
 | Fabric Git integration | Supported (provider GitHub, connection `conn-github-fabric-lab`, PAT or app token) | Supported (provider AzureDevOps, automatic credentials, same Entra identity) |
 | Hosted agents | `ubuntu-latest`, free minutes on public repos; 6 h job limit | Microsoft-hosted needs a parallel-job grant on new organizations; 6 h job limit on hosted, no limit on self-hosted |
 | Self-hosted | Not used | Mac agent in pool `fabric-lab-local`, started with `scripts/ado-agent/agent.sh`; `pipelines/pool.yml` switches the pool |
-| Pinning | Actions pinned by commit SHA with a version comment | Task versions (`AzureCLI@2`); tools installed by `pipelines/setup-tools.yml` |
+| Pinning | Actions pinned by commit SHA with a version comment | Task versions (`AzureCLI@2`); tools installed by `pipelines/install-tool.sh`, checked against `pipelines/checksums.txt` |
+| Tool versions | `.tool-versions` (uv, Terraform, tflint) | `.tool-versions` (uv, Terraform, gitleaks) |
+| Python packages | `deploy/requirements.txt`, `ops/requirements.txt`, `pipelines/requirements-dbt.txt` | The same files |
 | Concurrency | `concurrency:` group, cancel old PR runs | Pipeline runs queue; use exclusive lock on the environment |
+
+Bump the Python packages in a PR: edit the `.in` file when a direct package changes, then run this command for each lock and let the PR and the test stage prove the new versions.
+
+```sh
+uv pip compile --universal --python-version 3.12 --no-header --no-annotate --upgrade \
+  deploy/requirements.in -o deploy/requirements.txt
+```
+
+A new version in `.tool-versions` needs the matching SHA-256 values from the official release in `pipelines/checksums.txt`.
 
 ## 4. Promotion, parameterization, rollback, secrets
 
@@ -143,6 +155,8 @@ Rollback:
 4. Revert the bad PR in git so that `main` matches the deployed state.
 
 Limits: data and lakehouse tables are not rolled back by a redeploy. Only item definitions are. Use Delta time travel for data.
+
+SQL database `sqldb_app`: `ops/seed_env.py` creates missing objects and changes nothing that exists. It compares column names, types and nullability of the tables, and column names of the views, with `workspace/sqldb_app.SQLDatabase`. A difference fails the seed with the list of columns. Run the `ALTER` by hand in that stage, then run the deploy again. The check does not see changed constraints, defaults, indexes or the filter of a view.
 
 Secrets policy:
 

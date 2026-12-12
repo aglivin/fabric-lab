@@ -1,6 +1,8 @@
+import logging
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -8,7 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-import deploy  # noqa: E402
+import deploy
 
 PLACEHOLDER = re.compile(r"00000000-0000-0000-0000-0000000000[0-9a-fA-F]{2}")
 TARGET_ENVIRONMENTS = ("test", "prod")
@@ -134,3 +136,93 @@ def test_only_types_limits_scope():
 def test_exclude_types_removes_from_full_scope():
     scope = deploy.item_types_in_scope(exclude_types=["GraphQLApi"])
     assert "GraphQLApi" not in scope and "UserDataFunction" in scope
+
+
+def test_publish_fails_when_the_cooldown_is_above_the_cap(monkeypatch):
+    sleeps = []
+
+    def publish(workspace):
+        raise RuntimeError("DeployCooldownBlock. Please wait 7200 second(s) before publishing again.")
+
+    monkeypatch.setattr(deploy.time, "sleep", sleeps.append)
+    with pytest.raises(RuntimeError, match="7200 s.*cap of 300 s"):
+        deploy.publish_with_cooldown_retry(publish, "ws")
+    assert sleeps == []
+
+
+def test_cooldown_read_from_the_real_publish_error():
+    exceptions = pytest.importorskip("fabric_cicd._common._exceptions")
+    cause = RuntimeError("DeployCooldownBlock. Please wait 78 second(s) before publishing again.")
+    error = exceptions.PublishError([("udf_scope", cause)], logging.getLogger("test"))
+    assert deploy.cooldown_seconds(error) == 78
+
+
+USER_NAMES = [
+    "My Report",
+    "rpt_My Report",
+    "Report rpt_sales",
+    "rpt-finance",
+    "rptfinance",
+    "nb",
+    "Notebook 1",
+    "pl_daily copy",
+    "nb_03_gold (1)",
+    "NB_scratch",
+    "sales_dashboard",
+    "Продажи",
+    "rpt_sales\n",
+    "",
+]
+
+
+def workspace_items():
+    folders = [path for path in (ROOT / "workspace").iterdir() if (path / ".platform").is_file()]
+    return [tuple(folder.name.rsplit(".", 1)) for folder in sorted(folders)]
+
+
+def orphans(deployed, repository):
+    publisher = pytest.importorskip("fabric_cicd._items._base_publisher").ItemPublisher
+    workspace = SimpleNamespace(deployed_items=deployed, repository_items=repository)
+    return {
+        item_type: set(publisher.get_orphaned_items(workspace, item_type, item_name_exclude_regex=deploy.KEEP_USER_ITEMS_REGEX))
+        for item_type in deployed
+    }
+
+
+@pytest.mark.parametrize("name", [name for name, item_type in workspace_items() if item_type in deploy.ITEM_TYPES])
+def test_unpublish_still_removes_a_lab_item_that_left_git(name):
+    assert orphans({"Notebook": {name: None}}, {}) == {"Notebook": {name}}
+
+
+@pytest.mark.parametrize("name", USER_NAMES)
+def test_unpublish_keeps_items_that_users_made(name):
+    assert orphans({"Report": {name: None}}, {}) == {"Report": set()}
+
+
+def test_unpublish_keeps_lab_items_that_are_in_git():
+    items = {"Report": {"rpt_sales": None}}
+    assert orphans(items, items) == {"Report": set()}
+
+
+def test_deploy_passes_the_user_item_filter_to_unpublish(monkeypatch):
+    calls = []
+    fabric_cicd = SimpleNamespace(
+        FabricWorkspace=lambda **kwargs: "workspace",
+        publish_all_items=lambda workspace: calls.append("publish"),
+        unpublish_all_orphan_items=lambda workspace, **kwargs: calls.append(kwargs),
+    )
+    monkeypatch.setitem(sys.modules, "fabric_cicd", fabric_cicd)
+    monkeypatch.setitem(sys.modules, "azure.identity", SimpleNamespace(AzureCliCredential=lambda: None))
+    deploy.deploy("test", "ws", str(ROOT / "workspace"))
+    assert calls == ["publish", {"item_name_exclude_regex": deploy.KEEP_USER_ITEMS_REGEX}]
+
+
+def test_every_item_type_is_deployed_or_listed_as_manual():
+    found = {item_type for _, item_type in workspace_items()}
+    assert found == set(deploy.ITEM_TYPES) | set(deploy.MANUAL_ITEM_TYPES)
+    assert not set(deploy.ITEM_TYPES) & set(deploy.MANUAL_ITEM_TYPES)
+
+
+def test_every_other_workspace_folder_is_listed():
+    folders = {path.name for path in (ROOT / "workspace").iterdir() if path.is_dir() and not (path / ".platform").is_file()}
+    assert folders == set(deploy.NON_ITEM_FOLDERS)

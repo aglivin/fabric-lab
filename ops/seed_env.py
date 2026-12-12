@@ -7,16 +7,24 @@ import time
 from pathlib import Path
 
 import requests
-from azure.identity import AzureCliCredential
-
 import run_item
+import sqldb_schema
 import upload_landing
-from fabric_auth import FABRIC_API, POWERBI_SCOPE, SQL_SCOPE, STORAGE_SCOPE, build_session
+from azure.identity import AzureCliCredential
+from fabric_auth import (
+    FABRIC_API,
+    POWERBI_SCOPE,
+    SQL_SCOPE,
+    STORAGE_SCOPE,
+    build_session,
+)
 
 POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 SPARK_BUSY_STATUS = 430
 TOLERATED_FAILED_TARGETS = ("security_sync",)
-TRANSIENT_MARKERS = (str(SPARK_BUSY_STATUS), "Retriable:true")
+TRANSIENT_FAILURE = re.compile(
+    rf"TooManyRequestsForCapacity|Retriable:true|(?:http|code|status)['\"]?\s*[:=]?\s*['\"]?{SPARK_BUSY_STATUS}\b", re.IGNORECASE
+)
 GOLD_COUNT_QUERY = "SELECT COUNT(*) FROM lh_gold.dbo.sales"
 SPARK_RETRIES = 3
 SPARK_RETRY_WAIT_SECONDS = 60
@@ -26,7 +34,6 @@ SQLDB_FOLDERS = ("Security", "app/Tables", "app/Views")
 SEED_STATE_TABLE = "sec.seed_state"
 MISSING_OBJECT_MARKER = "Invalid object name"
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
-CREATE_OBJECT = re.compile(r"CREATE\s+(SCHEMA|TABLE|VIEW)\s+\[?(\w+)\]?(?:\.\[?(\w+)\]?)?", re.IGNORECASE)
 
 
 def split_batches(script):
@@ -36,7 +43,7 @@ def split_batches(script):
 def is_spark_busy(error):
     if isinstance(error, requests.HTTPError) and error.response is not None:
         return error.response.status_code == SPARK_BUSY_STATUS
-    return any(marker in str(error) for marker in TRANSIENT_MARKERS)
+    return TRANSIENT_FAILURE.search(str(error)) is not None
 
 
 def only_tolerated_target_failed(result):
@@ -76,28 +83,37 @@ def sql_database(session, workspace_id, name):
 
 
 def existence_query(script):
-    kind, first, second = CREATE_OBJECT.search(script).groups()
-    if kind.upper() == "SCHEMA":
-        return f"SELECT SCHEMA_ID(N'{first}')"
-    return f"SELECT OBJECT_ID(N'{first}.{second}')"
+    kind, name = sqldb_schema.created_object(script)
+    return f"SELECT {'SCHEMA_ID' if kind == 'SCHEMA' else 'OBJECT_ID'}(N'{name}')"
 
 
 def sqldb_project_files(project_dir):
     return [path for folder in SQLDB_FOLDERS for path in sorted((project_dir / folder).glob("*.sql"))]
 
 
+def sqldb_drift(cursor, script):
+    kind, name = sqldb_schema.created_object(script)
+    if kind == "SCHEMA":
+        return []
+    return sqldb_schema.column_drift(name, sqldb_schema.project_columns(script), sqldb_schema.database_columns(cursor, name))
+
+
 def apply_sqldb_project(connection, project_dir):
     cursor = connection.cursor()
-    created = []
+    missing, drift = [], []
     for path in sqldb_project_files(project_dir):
         script = path.read_text(encoding="utf-8")
         cursor.execute(existence_query(script))
-        if cursor.fetchone()[0] is not None:
-            continue
+        if cursor.fetchone()[0] is None:
+            missing.append((path.name, script))
+        else:
+            drift += sqldb_drift(cursor, script)
+    if drift:
+        raise RuntimeError("SQL database differs from the project; migrate it by hand, the seed changes nothing: " + "; ".join(drift))
+    for _, script in missing:
         for batch in split_batches(script):
             cursor.execute(batch)
-        created.append(path.name)
-    return created
+    return [name for name, _ in missing]
 
 
 def sql_token_struct(credential):
@@ -129,13 +145,19 @@ def refresh_semantic_model(session, workspace_id, name):
     response.raise_for_status()
 
 
+def is_missing_object(error):
+    return MISSING_OBJECT_MARKER in str(error)
+
+
 def gold_row_count(connection):
     cursor = connection.cursor()
     try:
         cursor.execute(GOLD_COUNT_QUERY)
-        return cursor.fetchone()[0]
-    except Exception:
-        return 0
+    except Exception as error:
+        if is_missing_object(error):
+            return 0
+        raise
+    return cursor.fetchone()[0]
 
 
 def data_hash(data_dir):
@@ -150,7 +172,7 @@ def stored_data_hash(connection):
     try:
         cursor.execute(f"SELECT data_hash FROM {SEED_STATE_TABLE}")
     except Exception as error:
-        if MISSING_OBJECT_MARKER in str(error):
+        if is_missing_object(error):
             return None
         raise
     row = cursor.fetchone()
