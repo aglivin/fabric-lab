@@ -21,10 +21,13 @@ class RefreshingSession(requests.Session):
         self.scope = scope
         self.token = None
 
-    def request(self, method, url, **kwargs):
+    def authenticate(self):
         if self.token is None or self.token.expires_on - time.time() < TOKEN_REFRESH_MARGIN_SECONDS:
             self.token = self.credential.get_token(self.scope)
             self.headers["Authorization"] = f"Bearer {self.token.token}"
+
+    def request(self, method, url, **kwargs):
+        self.authenticate()
         return super().request(method, url, **kwargs)
 
 
