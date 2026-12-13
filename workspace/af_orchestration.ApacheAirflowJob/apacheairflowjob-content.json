@@ -26,7 +26,7 @@
         "computePool": "StarterPool",
         "computeSize": "Small",
         "enableAutoscale": false,
-        "enableAvailabilityZones": false,
+        "enableAvailabilityZones": true,
         "extraNodes": 0
       }
     }
