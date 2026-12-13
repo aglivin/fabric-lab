@@ -204,6 +204,8 @@ def load_warehouse(connection, reload_gold, data_dir, sql_dir, skip_pipeline=Fal
 def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bronze", warehouse="wh_gold", pipeline="pl_daily", model="sm_sales", sqldb_dir=None, sqldb="sqldb_app"):
     credential = AzureCliCredential()
     fabric = build_session(credential=credential)
+    powerbi = build_session(POWERBI_SCOPE, credential)
+    powerbi.authenticate()
     server = warehouse_server(fabric, workspace_id, warehouse)
     connection = connect(server, warehouse, credential)
 
@@ -223,7 +225,7 @@ def seed(workspace_id, data_dir, sql_dir, skip_pipeline=False, lakehouse="lh_bro
             apply_sqldb_project(sqldb_connection, sqldb_dir)
         finally:
             sqldb_connection.close()
-    refresh_semantic_model(build_session(POWERBI_SCOPE, credential), workspace_id, model)
+    refresh_semantic_model(powerbi, workspace_id, model)
 
 
 def seed_with_admins(workspace_id, data_dir, *args, **kwargs):

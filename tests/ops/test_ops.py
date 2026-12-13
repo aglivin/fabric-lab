@@ -234,6 +234,21 @@ def test_refreshing_session_renews_expiring_token(monkeypatch):
     assert credential.get_token.call_count == 2
 
 
+def test_seed_gets_the_power_bi_token_before_the_long_load(monkeypatch):
+    import seed_env
+
+    events = []
+    credential = MagicMock()
+    credential.get_token.side_effect = lambda scope: events.append(scope) or MagicMock(token="t", expires_on=float("inf"))
+    monkeypatch.setattr(seed_env, "AzureCliCredential", lambda: credential)
+    monkeypatch.setattr(seed_env, "warehouse_server", lambda *args: "server")
+    monkeypatch.setattr(seed_env, "connect", lambda *args: MagicMock())
+    monkeypatch.setattr(seed_env, "load_warehouse", lambda *args: events.append("load"))
+    monkeypatch.setattr(seed_env, "refresh_semantic_model", lambda session, *args: events.append(("refresh", session.scope)))
+    seed_env.seed("ws", "data", "sql")
+    assert events == [seed_env.POWERBI_SCOPE, "load", ("refresh", seed_env.POWERBI_SCOPE)]
+
+
 def test_run_pipeline_tolerates_security_sync_failure(monkeypatch):
     import seed_env
 
