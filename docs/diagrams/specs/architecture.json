@@ -88,7 +88,7 @@
    "h": 44,
    "title": "Auth tables",
    "subtitle": "TR_AUTH_* + user_directory",
-   "color": "#a78bfa",
+   "color": "#9a6fd8",
    "href": "blob/main/data/TR_AUTH_PERMISSIONS.csv",
    "tip": "Auth tables — TR_AUTH_* + user_directory"
   },
@@ -100,7 +100,7 @@
    "h": 44,
    "title": "Query-time security",
    "subtitle": "fn_scope · CLS · DDM · DAX RLS",
-   "color": "#a78bfa",
+   "color": "#9a6fd8",
    "href": "blob/main/workspace/warehouse/03_rls.sql",
    "tip": "Query-time security — fn_scope · CLS · DDM · DAX RLS"
   },
@@ -112,7 +112,7 @@
    "h": 44,
    "title": "infra/governance",
    "subtitle": "gov-* groups · OneLake roles",
-   "color": "#b07cff",
+   "color": "#a06fd6",
    "href": "blob/main/infra/governance/locals.tf",
    "tip": "infra/governance — gov-* groups · OneLake roles"
   },
@@ -124,7 +124,7 @@
    "h": 44,
    "title": "Domain, tags, folders",
    "subtitle": "Sales & Quality · pii · synthetic",
-   "color": "#a78bfa",
+   "color": "#9a6fd8",
    "href": "blob/main/infra/fabric/domain.tf",
    "tip": "Domain, tags, folders — Sales & Quality · pii · synthetic"
   },
@@ -136,7 +136,7 @@
    "h": 48,
    "title": "CSV landing",
    "subtitle": "data/*.csv, fixed seed",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "blob/main/datagen/generate.py",
    "tip": "CSV landing — data/*.csv, fixed seed"
   },
@@ -148,7 +148,7 @@
    "h": 48,
    "title": "REST APIs",
    "subtitle": "ECB FX · Open-Meteo",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "blob/main/ops/api_sources.md",
    "tip": "REST APIs — ECB FX · Open-Meteo"
   },
@@ -160,7 +160,7 @@
    "h": 48,
    "title": "Fabric REST API",
    "subtitle": "nb_08 audit snapshot",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "tree/main/workspace/nb_08_api_fabric_admin.Notebook",
    "tip": "Fabric REST API — nb_08 audit snapshot"
   },
@@ -172,7 +172,7 @@
    "h": 48,
    "title": "Azure SQL DB",
    "subtitle": "free offer · swedencentral",
-   "color": "#3b82f6",
+   "color": "#4a8fe0",
    "href": "blob/main/infra/azure/sql.tf",
    "tip": "Azure SQL DB — free offer · swedencentral"
   },
@@ -184,7 +184,7 @@
    "h": 48,
    "title": "ADLS Gen2",
    "subtitle": "shared key off",
-   "color": "#3b82f6",
+   "color": "#4a8fe0",
    "href": "blob/main/infra/azure/storage.tf",
    "tip": "ADLS Gen2 — shared key off"
   },
@@ -196,7 +196,7 @@
    "h": 48,
    "title": "nb_01 + Copy job",
    "subtitle": "bronze ingest",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "tree/main/workspace/nb_01_bronze_ingest.Notebook",
    "tip": "nb_01 + Copy job — bronze ingest"
   },
@@ -208,7 +208,7 @@
    "h": 48,
    "title": "API loaders",
    "subtitle": "nb_07 · nb_08 · pl_api_weather",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "tree/main/workspace/pl_api_weather.DataPipeline",
    "tip": "API loaders — nb_07 · nb_08 · pl_api_weather"
   },
@@ -220,7 +220,7 @@
    "h": 48,
    "title": "Mirroring",
    "subtitle": "workspace identity",
-   "color": "#3b82f6",
+   "color": "#4a8fe0",
    "href": "blob/main/infra/azure/fabric_links.tf",
    "tip": "Mirroring — workspace identity"
   },
@@ -232,7 +232,7 @@
    "h": 48,
    "title": "ADLS shortcut",
    "subtitle": "lh_bronze/Files/external",
-   "color": "#3b82f6",
+   "color": "#4a8fe0",
    "href": "blob/main/infra/azure/fabric_links.tf",
    "tip": "ADLS shortcut — lh_bronze/Files/external"
   },
@@ -244,7 +244,7 @@
    "h": 48,
    "title": "lh_bronze",
    "subtitle": "raw Delta · Files/external",
-   "color": "#d08a4f",
+   "color": "#e08a52",
    "href": "blob/main/infra/fabric/items.tf",
    "tip": "lh_bronze — raw Delta · Files/external"
   },
@@ -256,7 +256,7 @@
    "h": 48,
    "title": "lh_silver",
    "subtitle": "typed · dedup · shortcut",
-   "color": "#a9b7cc",
+   "color": "#8a9ab5",
    "href": "tree/main/workspace/nb_02_silver.Notebook",
    "tip": "lh_silver — typed · dedup · shortcut"
   },
@@ -268,7 +268,7 @@
    "h": 48,
    "title": "lh_gold",
    "subtitle": "MLV · V-Order · OneLake roles",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/nb_03_gold.Notebook",
    "tip": "lh_gold — MLV · V-Order · OneLake roles"
   },
@@ -280,7 +280,7 @@
    "h": 48,
    "title": "md_sqldb_fabric_lab",
    "subtitle": "Mirrored DB (Delta)",
-   "color": "#3b82f6",
+   "color": "#4a8fe0",
    "href": "blob/main/infra/azure/fabric_links.tf",
    "tip": "md_sqldb_fabric_lab — Mirrored DB (Delta)"
   },
@@ -292,7 +292,7 @@
    "h": 48,
    "title": "wh_gold",
    "subtitle": "RLS · CLS · DDM",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/warehouse",
    "tip": "wh_gold — RLS · CLS · DDM"
   },
@@ -304,7 +304,7 @@
    "h": 48,
    "title": "sm_sales",
    "subtitle": "Direct Lake on OneLake",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/sm_sales.SemanticModel",
    "tip": "sm_sales — Direct Lake on OneLake"
   },
@@ -316,7 +316,7 @@
    "h": 48,
    "title": "gql_sales",
    "subtitle": "API for GraphQL",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/gql_sales.GraphQLApi",
    "tip": "gql_sales — API for GraphQL"
   },
@@ -328,7 +328,7 @@
    "h": 48,
    "title": "UDF + sqldb_app",
    "subtitle": "access request app",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/udf_access_request.UserDataFunction",
    "tip": "UDF + sqldb_app — access request app"
   },
@@ -340,7 +340,7 @@
    "h": 48,
    "title": "da_sales",
    "subtitle": "Data agent",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/da_sales.DataAgent",
    "tip": "da_sales — Data agent"
   },
@@ -352,7 +352,7 @@
    "h": 48,
    "title": "dbt marts",
    "subtitle": "dbt-fabric on wh_gold",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "blob/main/dbt/README.md",
    "tip": "dbt marts — dbt-fabric on wh_gold"
   },
@@ -364,7 +364,7 @@
    "h": 48,
    "title": "rpt_sales · rpt_dq",
    "subtitle": "PBIR reports",
-   "color": "#e8b931",
+   "color": "#e6b33c",
    "href": "tree/main/workspace/rpt_sales.Report",
    "tip": "rpt_sales · rpt_dq — PBIR reports"
   },
@@ -376,7 +376,7 @@
    "h": 48,
    "title": "stream_producer.py",
    "subtitle": "--rate · --spike-every",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "blob/main/ops/stream_producer.py",
    "tip": "stream_producer.py — --rate · --spike-every"
   },
@@ -388,7 +388,7 @@
    "h": 48,
    "title": "Sample: Bicycles",
    "subtitle": "built-in source",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json",
    "tip": "Sample: Bicycles — built-in source"
   },
@@ -400,7 +400,7 @@
    "h": 56,
    "title": "es_orders_rt",
    "subtitle": "filter · group-by 1m",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "blob/main/workspace/es_orders_rt.Eventstream/eventstream.json",
    "tip": "es_orders_rt — filter · group-by 1m"
   },
@@ -412,7 +412,7 @@
    "h": 56,
    "title": "eh_telemetry",
    "subtitle": "update policy · MVs",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "blob/main/workspace/kql/03_realtime.kql",
    "tip": "eh_telemetry — update policy · MVs"
   },
@@ -424,7 +424,7 @@
    "h": 48,
    "title": "kqldash_ops",
    "subtitle": "Real-Time Dashboard",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "tree/main/workspace/kqldash_ops.KQLDashboard",
    "tip": "kqldash_ops — Real-Time Dashboard"
   },
@@ -436,7 +436,7 @@
    "h": 56,
    "title": "Alerts and spikes",
    "subtitle": "orders_rt_spikes() · Activator",
-   "color": "#22d3ee",
+   "color": "#2ba8d1",
    "href": "blob/main/workspace/act_orders_spike.Reflex/ReflexEntities.json",
    "tip": "Alerts and spikes — orders_rt_spikes() · Activator"
   },
@@ -448,7 +448,7 @@
    "h": 44,
    "title": "pl_daily",
    "subtitle": "ingest→silver→dq→gold→sync",
-   "color": "#818cf8",
+   "color": "#6674dc",
    "href": "tree/main/workspace/pl_daily.DataPipeline",
    "tip": "pl_daily — ingest→silver→dq→gold→sync"
   },
@@ -460,7 +460,7 @@
    "h": 44,
    "title": "af_orchestration",
    "subtitle": "Airflow: pl_daily → dbt",
-   "color": "#818cf8",
+   "color": "#6674dc",
    "href": "tree/main/workspace/af_orchestration.ApacheAirflowJob",
    "tip": "af_orchestration — Airflow: pl_daily → dbt"
   },
@@ -472,7 +472,7 @@
    "h": 44,
    "title": "sjd_optimize",
    "subtitle": "table maintenance",
-   "color": "#818cf8",
+   "color": "#6674dc",
    "href": "tree/main/workspace/sjd_optimize.SparkJobDefinition",
    "tip": "sjd_optimize — table maintenance"
   },
@@ -484,7 +484,7 @@
    "h": 44,
    "title": "vl_settings",
    "subtitle": "Variable Library",
-   "color": "#818cf8",
+   "color": "#6674dc",
    "href": "tree/main/workspace/vl_settings.VariableLibrary",
    "tip": "vl_settings — Variable Library"
   },
@@ -496,7 +496,7 @@
    "h": 44,
    "title": "nb_90_tests",
    "subtitle": "in-Fabric tests",
-   "color": "#818cf8",
+   "color": "#6674dc",
    "href": "tree/main/workspace/nb_90_tests.Notebook",
    "tip": "nb_90_tests — in-Fabric tests"
   },
@@ -508,7 +508,7 @@
    "h": 48,
    "title": "GitHub PR checks",
    "subtitle": "pr.yml · ci.yml",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/.github/workflows/pr.yml",
    "tip": "GitHub PR checks — pr.yml · ci.yml"
   },
@@ -520,7 +520,7 @@
    "h": 48,
    "title": "deploy.yml",
    "subtitle": "fabric-cicd · OIDC",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/.github/workflows/deploy.yml",
    "tip": "deploy.yml — fabric-cicd · OIDC"
   },
@@ -532,7 +532,7 @@
    "h": 48,
    "title": "ws test",
    "subtitle": "+ integration.yml",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/.github/workflows/integration.yml",
    "tip": "ws test — + integration.yml"
   },
@@ -544,7 +544,7 @@
    "h": 48,
    "title": "ws prod",
    "subtitle": "approval gate",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/.github/workflows/deploy.yml",
    "tip": "ws prod — approval gate"
   },
@@ -556,7 +556,7 @@
    "h": 48,
    "title": "dp-fabriclab",
    "subtitle": "deployment pipeline (compare)",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/infra/release/main.tf",
    "tip": "dp-fabriclab — deployment pipeline (compare)"
   },
@@ -568,7 +568,7 @@
    "h": 48,
    "title": "mirror-ado.yml",
    "subtitle": "push main → Azure Repos",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/.github/workflows/mirror-ado.yml",
    "tip": "mirror-ado.yml — push main → Azure Repos"
   },
@@ -580,7 +580,7 @@
    "h": 48,
    "title": "Azure Pipelines",
    "subtitle": "WIF · environments",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "tree/main/pipelines",
    "tip": "Azure Pipelines — WIF · environments"
   },
@@ -592,7 +592,7 @@
    "h": 48,
    "title": "Git integration",
    "subtitle": "ws dev ↔ GitHub, ws ado ↔ ADO",
-   "color": "#60a5fa",
+   "color": "#5f6f86",
    "href": "blob/main/infra/release/main.tf",
    "tip": "Git integration — ws dev ↔ GitHub, ws ado ↔ ADO"
   },
@@ -604,7 +604,7 @@
    "h": 48,
    "title": "Terraform: 6 stacks",
    "subtitle": "bootstrap → fabric → release → governance → azure → devops",
-   "color": "#b07cff",
+   "color": "#a06fd6",
    "href": "blob/main/infra/README.md",
    "tip": "Terraform: 6 stacks — bootstrap → fabric → release → gov → azure → devops"
   },
@@ -616,7 +616,7 @@
    "h": 48,
    "title": "Identities",
    "subtitle": "Terraform app · one CI/CD app per stage",
-   "color": "#b07cff",
+   "color": "#a06fd6",
    "href": "blob/main/infra/bootstrap/apps.tf",
    "tip": "Identities — Terraform app · one CI/CD app per stage"
   }
