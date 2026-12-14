@@ -2,10 +2,10 @@
 
 The lab runs one platform in three Fabric workspaces (`ws-fabriclab-dev`, `-test`, `-prod`) on one capacity, plus a fourth workspace `ws-fabriclab-ado` bound to Azure Repos. All four workspaces have a system-assigned workspace identity and belong to the domain `Sales & Quality` (`infra/fabric`).
 
-[![Platform architecture](architecture-platform.drawio.svg)](architecture-platform.drawio.svg?raw=true)
+[![Platform architecture](diagrams/architecture.svg)](diagrams/architecture.svg?raw=true)
 
 Click the diagram, every box opens its code. Open it full size first, then click a box.
-Editable source: [`architecture.drawio`](architecture.drawio), generated from [`architecture.json`](architecture.json) with the house-style generator. Hand edits in draw.io are lost on the next generation: change the JSON.
+Source: [`diagrams/specs/architecture.json`](diagrams/specs/architecture.json), built by [`diagrams/build.py`](diagrams/build.py).
 
 ## Clickable flow
 

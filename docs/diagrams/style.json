@@ -1,31 +1,31 @@
 {
   "css": [
-    "svg { --bg: #0a0e16; --bg2: #0f1521; --card: #131b2a; --card2: #182235; --line: #243149; --txt: #dbe4f3; --mut: #8a9ab5; --dim: #5d6d88; --bronze: #d08a4f; --silver: #a9b7cc; --gold: #e8b931; --rt: #22d3ee; --gov: #a78bfa; --ci: #60a5fa; --az: #3b82f6; --orch: #818cf8; --tf: #b07cff; --ok: #34d399; --bad: #f87171; --warn: #fbbf24; --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }",
+    "svg { --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }",
     "* { box-sizing: border-box; }",
     "svg { width: 100%; height: auto; display: block; }",
     "svg .node { cursor: pointer; }",
-    "svg .node rect.box { fill: rgb(18, 27, 44); stroke-width: 1.4; transition: 0.2s; }",
+    "svg .node rect.box { fill: #ffffff; stroke-width: 1.4; stroke-opacity: 0.6; transition: 0.2s; }",
     "svg .node text { pointer-events: none; }",
-    "svg .node .t { fill: rgb(238, 244, 255); font-size: 12.5px; font-weight: 600; }",
-    "svg .node .s { fill: rgb(142, 160, 191); font-size: 10.5px; }",
-    "svg .edge { fill: none; stroke: rgb(51, 71, 107); stroke-width: 1.5; transition: opacity 0.2s, stroke 0.2s; }",
-    "svg .edge.rt { stroke: rgb(27, 107, 125); }",
-    "svg .edge.gov { stroke: rgb(91, 74, 141); stroke-dasharray: 5, 4; }",
-    "svg .edge.ci { stroke: rgb(47, 79, 128); }",
-    "svg .edge.az { stroke: rgb(43, 90, 168); }",
-    "svg .edge.tf { stroke: rgb(98, 72, 150); }",
-    "svg .lanebg { fill: rgb(15, 24, 40); stroke: rgb(29, 42, 66); }",
-    "svg .lanelbl { fill: rgb(94, 113, 147); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }",
+    "svg .node .t { fill: #1e2540; font-size: 12.5px; font-weight: 600; }",
+    "svg .node .s { fill: #505a78; font-size: 10.5px; }",
+    "svg .edge { fill: none; stroke: #a3acc4; stroke-width: 1.5; transition: opacity 0.2s, stroke 0.2s; }",
+    "svg .edge.rt { stroke: #7cc6df; }",
+    "svg .edge.gov { stroke: #bda2e6; stroke-dasharray: 5, 4; }",
+    "svg .edge.ci { stroke: #9aa6b8; }",
+    "svg .edge.az { stroke: #92baec; }",
+    "svg .edge.tf { stroke: #c4a5e6; }",
+    "svg .lanebg { fill: #f6f7fc; stroke: #dde1ee; }",
+    "svg .lanelbl { fill: #505a78; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }",
     "@keyframes dash { ",
     "  100% { stroke-dashoffset: -24; }",
     "}",
     "svg{font-family:-apple-system, \"system-ui\", \"Segoe UI\", Inter, Roboto, sans-serif}",
     "svg .edge.anim { stroke-dasharray: 6 6; animation: dash 1.4s linear infinite; }",
     "svg .edge.gov.anim { stroke-dasharray: 5 4; }",
-    "svg .node:hover rect.box { fill: rgb(24, 36, 58); }",
-    "svg .frame { fill: #0e1a2a; stroke: #2a3e5c; stroke-dasharray: 4 4; }"
+    "svg .node:hover rect.box { fill: #eef1fb; }",
+    "svg .frame { fill: #ffffff; stroke: #c5cbe0; stroke-dasharray: 4 4; }"
   ],
-  "background": "#0b1220",
+  "background": "#ffffff",
   "card_radius": 16,
   "base_url": "https://github.com/aglivin/fabric-lab/",
   "fonts": {
@@ -40,38 +40,38 @@
   "kinds": {
     "default": {
       "class": "",
-      "dot": "#ffd28a"
+      "dot": "#e6b33c"
     },
     "az": {
       "class": "az",
-      "dot": "#7fb0ff"
+      "dot": "#4a8fe0"
     },
     "rt": {
       "class": "rt",
-      "dot": "#22d3ee"
+      "dot": "#2ba8d1"
     },
     "gov": {
       "class": "gov",
-      "dot": "#a78bfa"
+      "dot": "#9a6fd8"
     },
     "ci": {
       "class": "ci",
-      "dot": "#60a5fa"
+      "dot": "#5f6f86"
     },
     "tf": {
       "class": "tf",
-      "dot": "#b07cff"
+      "dot": "#a06fd6"
     }
   },
   "colors": {
-    "bronze": "#d08a4f",
-    "silver": "#a9b7cc",
-    "gold": "#e8b931",
-    "rt": "#22d3ee",
-    "gov": "#a78bfa",
-    "ci": "#60a5fa",
-    "az": "#3b82f6",
-    "orch": "#818cf8",
-    "tf": "#b07cff"
+    "bronze": "#e08a52",
+    "silver": "#8a9ab5",
+    "gold": "#e6b33c",
+    "rt": "#2ba8d1",
+    "gov": "#9a6fd8",
+    "ci": "#5f6f86",
+    "az": "#4a8fe0",
+    "orch": "#6674dc",
+    "tf": "#a06fd6"
   }
 }
