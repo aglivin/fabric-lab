@@ -105,7 +105,7 @@ def render_node(node, style):
     title_attr = "" if node["title_size"] == style["fonts"]["title"] else f' font-size="{num(node["title_size"])}"'
     sub_attr = "" if node["sub_size"] == style["fonts"]["subtitle"] else f' font-size="{num(node["sub_size"])}"'
     return (
-        f'<a href={quoteattr(base + node["href"])} target="_blank"><title>{escape(tip)}</title>'
+        f'<a href={quoteattr(base + node["href"])} target="_top"><title>{escape(tip)}</title>'
         f'<g class="node" data-id={quoteattr(node["id"])}>'
         f'<rect class="box" x="{x}" y="{y}" width="{w}" height="{h}" rx="9" stroke="{color}"/>'
         f'<rect x="{x}" y="{y + 8}" width="3" height="{h - 16}" rx="1.5" fill="{color}"/>'
@@ -123,7 +123,8 @@ def render_edges(spec, nodes, style):
         classes = " ".join(part for part in ["edge", kind["class"], "anim" if animated else ""] if part)
         d = edge_path(edge, nodes)
         ends = f'data-f={quoteattr(edge["from"])} data-t={quoteattr(edge["to"])}'
-        paths.append(f'<path d="{d}" class="{classes}" {ends}/>')
+        marker = f' marker-end="url(#arrow-{edge.get("kind", "default")})"' if style.get("arrows") else ""
+        paths.append(f'<path d="{d}" class="{classes}" {ends}{marker}/>')
         if not animated:
             continue
         dur = 2.4 + 0.3 * (index % 8)
@@ -136,6 +137,17 @@ def render_edges(spec, nodes, style):
     return "<g>" + "".join(paths) + '</g><g class="dots">' + "".join(dots) + "</g>"
 
 
+def render_markers(style):
+    if not style.get("arrows"):
+        return ""
+    markers = "".join(
+        f'<marker id="arrow-{name}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" '
+        f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{kind["dot"]}"/></marker>'
+        for name, kind in style["kinds"].items()
+    )
+    return f"<defs>{markers}</defs>"
+
+
 def build(spec, style):
     width, height = spec["width"], spec["height"]
     nodes_list = [fit_node(node, style) for node in spec["nodes"]]
@@ -146,6 +158,7 @@ def build(spec, style):
         "<style>" + "\n".join(style["css"]) + f"\nsvg{{font-family:{FONT_FAMILY}}}</style>",
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="{style["background"]}" rx="{style["card_radius"]}"/>',
     ]
+    parts.append(render_markers(style))
     parts += [render_lane(lane, style) for lane in spec.get("lanes", [])]
     parts += [
         f'<rect x="{f["x"]}" y="{f["y"]}" width="{f["w"]}" height="{f["h"]}" rx="12" class="frame"/>'
